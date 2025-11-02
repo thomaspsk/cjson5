@@ -1,5 +1,4 @@
 from setuptools import setup, Extension
-import json
 
 
 def main():
