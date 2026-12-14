@@ -155,5 +155,5 @@ product decision. Amend them in docs alongside implementation changes.
 | Performance | Record throughput, latency and peak RSS first | Choose numeric performance targets only after a correct baseline exists. |
 | Distribution | Setuptools extension plus Python facade | Confirm wheel architectures and automation in M2; no publishing is implied by this draft. |
 
-Evidence, acceptance examples and implementation order are in
-[docs/development.md](docs/development.md). This draft changes documentation only.
+Evidence, current milestone status, acceptance examples and implementation order
+are in [docs/development.md](docs/development.md).

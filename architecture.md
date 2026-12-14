@@ -1,7 +1,9 @@
 # cjson5 architecture
 
-Status: proposed architecture, 2026-12-14. The current code is a prototype in
-`src/cjson5.cpp`; the modules below do not exist yet. Requirements live in
+Status: architecture and implementation direction, 2026-12-14. M0 establishes
+`src/cjson5/__init__.py`, `src/native/parser.*` and `src/native/python.cpp` for a
+container-only decoder subset. The lexer, complete arena types, encoder and async
+modules below are still planned. Requirements live in
 [requirements.md](requirements.md), public behavior in [docs/api.md](docs/api.md),
 and baseline findings/release checks in [docs/development.md](docs/development.md).
 
@@ -19,6 +21,13 @@ extension to `cjson5._core` when introducing the facade; remove stale top-level
 extension artifacts during development so imports cannot silently bypass it.
 The facade should own keyword validation, stream orchestration and asyncio.
 The core must still validate internal invariants at its boundary.
+
+M0 uses owned UTF-32 source, a flat arena and an explicit parser stack with a
+fixed 512-container ceiling. Bottom-up Python conversion uses RAII references.
+The GIL remains held for this bootstrap subset; native-only GIL release, public
+limits/errors and hooks belong to M1. The extension has no mutable global parser
+state or module-owned Python references. Its current single-phase module setup
+does not establish subinterpreter or free-threaded support.
 
 Suggested eventual layout:
 

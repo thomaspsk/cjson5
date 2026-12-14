@@ -1,7 +1,10 @@
 # Proposed Python API
 
-Status: first-pass contract for M1–M3; these functions/options are not yet
-implemented. [Requirements](../requirements.md) define scope; this file defines
+Status: first-pass contract for M1–M3. M0 exposes only `loads(s)` for the
+container subset and `dumps(obj)` raising NotImplementedError; the full signatures,
+public exception classes and options below are not yet implemented. M0 structural
+errors temporarily use ValueError and the fixed depth ceiling uses RecursionError;
+these will be replaced by the specified M1 exceptions. [Requirements](../requirements.md) define scope; this file defines
 the project's proposed behavior. Familiar names/defaults take inspiration from
 [Python json](https://docs.python.org/3.14/library/json.html); cjson5 is not a
 drop-in replacement. In particular cls, encoder/decoder classes, raw_decode,
