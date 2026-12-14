@@ -166,9 +166,12 @@ def load(fp, *, object_hook=None, object_pairs_hook=None, parse_float=None,
                    max_size=max_size, max_int_digits=max_int_digits)
     # Validate all options before any caller I/O, without invoking hooks.
     _decode_options(**options)
+    read = getattr(fp, 'read', None)
+    if not callable(read):
+        raise TypeError('fp must provide a callable read(size) method')
     parts, kind, size = [], None, 0
     while True:
-        part = _call(fp.read, 65536)
+        part = _call(read, 65536)
         if not isinstance(part, (str, bytes)):
             raise TypeError('read must return str or bytes')
         current = str if isinstance(part, str) else bytes
@@ -197,10 +200,13 @@ def dump(obj, fp, *, skipkeys=False, ensure_ascii=True, check_circular=True,
                  quote_keys=quote_keys, quote_style=quote_style,
                  trailing_commas=trailing_commas, allow_duplicate_keys=allow_duplicate_keys,
                  max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)
+    write = getattr(fp, 'write', None)
+    if not callable(write):
+        raise TypeError('fp must provide a callable write(str) method')
     for start in range(0, len(text), 65536):
         chunk = text[start:start + 65536]
         while chunk:
-            written = _call(fp.write, chunk)
+            written = _call(write, chunk)
             if written is None:
                 break
             if isinstance(written, bool) or not isinstance(written, int):

@@ -50,7 +50,8 @@ class StreamTests(unittest.TestCase):
         self.assertIs(error, caught.exception)
         async def read(size): return ''
         with self.assertRaises(TypeError): cjson5.load(type('Async', (), {'read': staticmethod(read)})())
-        with self.assertRaises(AttributeError): cjson5.load('path.json5')
+        for reader in ('path.json5', None, type('Invalid', (), {'read': 1})()):
+            with self.assertRaises(TypeError): cjson5.load(reader)
         error = RuntimeError('hook')
         def fail(value): raise error
         with self.assertRaises(RuntimeError) as caught: cjson5.load(io.StringIO('1'), parse_int=fail)
@@ -88,6 +89,8 @@ class StreamTests(unittest.TestCase):
         for value, options in ((object(), {}), ([1], {'max_size': 0}), ({1: 1, '1': 2}, {'allow_duplicate_keys': False})):
             with self.assertRaises((ValueError, TypeError)): cjson5.dump(value, writer, **options)
         self.assertEqual(0, writer.calls)
+        for writer in ('path.json5', None, type('Invalid', (), {'write': 1})()):
+            with self.assertRaises(TypeError): cjson5.dump([], writer)
         fp = io.BytesIO()
         with self.assertRaises(TypeError): cjson5.dump([], fp)
         self.assertFalse(fp.closed)
