@@ -144,9 +144,14 @@ def dumps(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
             seen = set()
             for key, _ in items:
                 text = key_text(key)
-                if not allow_duplicate_keys and text in seen:
-                    raise ValueError('Duplicate converted dictionary key')
-                seen.add(text)
+                if not allow_duplicate_keys:
+                    # Escaped high/low pairs decode to one astral character.
+                    # Compare effective decoded keys without altering output data.
+                    decoded = text.encode('utf-16-le', 'surrogatepass').decode(
+                        'utf-16-le', 'surrogatepass')
+                    if decoded in seen:
+                        raise ValueError('Duplicate converted dictionary key')
+                    seen.add(decoded)
                 keys.append(text)
             nodes.append(('o', '', children, keys))
             pending.extend(('value', child, depth, index, 0) for _, child in reversed(items))

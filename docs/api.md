@@ -145,7 +145,8 @@ keys are always strings in the document. allow_nan=False also rejects nonfinite
 numeric keys. skipkeys=True only skips unsupported key types, not unsupported
 values. sort_keys=True sorts retained original keys using Python comparison
 before string conversion; incomparable mixed types raise TypeError. Escape-equivalent
-or converted key collisions are allowed by default; with
+or converted key collisions (including surrogate-pair spellings that decode to
+the same key) are allowed by default; with
 allow_duplicate_keys=False they raise ValueError before writing. Distinct Python
 keys 1 and '1' demonstrate a possible conversion collision.
 

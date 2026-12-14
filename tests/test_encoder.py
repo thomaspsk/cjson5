@@ -75,6 +75,12 @@ class EncoderTests(unittest.TestCase):
         self.assertEqual('{"1": "a", "1": "b"}', cjson5.dumps({1: 'a', '1': 'b'}))
         for value in ({1: 2, '1': 3}, {None: 2, 'null': 3}, {float('nan'): 2, 'NaN': 3}):
             with self.assertRaises(ValueError): cjson5.dumps(value, allow_duplicate_keys=False)
+        # Distinct Python spellings collide after escaped surrogate pairing.
+        for ascii_ in (True, False):
+            value = {'\ud800\udc00': 1, '𐀀': 2}
+            self.assertEqual({'𐀀': 2}, self.roundtrip(value, ensure_ascii=ascii_))
+            with self.assertRaises(ValueError):
+                cjson5.dumps(value, ensure_ascii=ascii_, allow_duplicate_keys=False)
         self.assertEqual({'1': 2}, self.roundtrip({(): object(), 1: 2}, skipkeys=True))
         with self.assertRaises(TypeError): cjson5.dumps({(): 2})
         with self.assertRaises(TypeError): cjson5.dumps({1: 2, 'x': 3}, sort_keys=True)
