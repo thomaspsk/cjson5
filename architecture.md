@@ -1,11 +1,12 @@
 # cjson5 architecture
 
-Status: architecture and implementation direction, 2026-12-14. M0 establishes
-`src/cjson5/__init__.py`, `src/native/parser.*` and `src/native/python.cpp` for a
-container-only decoder subset. The lexer, complete arena types, encoder and async
-modules below are still planned. Requirements live in
+Status: M1 decoder implemented, 2026-12-14. `src/native/parser.*` contains the
+explicit-stack lexer/parser and complete flat decoder arena; `unicode.hpp` holds
+shared generated category tables. `src/native/python.cpp` converts arena values
+and dispatches per-call policy callbacks to the Python facade. Encoder and async
+modules remain planned. Requirements live in
 [requirements.md](requirements.md), public behavior in [docs/api.md](docs/api.md),
-and baseline findings/release checks in [docs/development.md](docs/development.md).
+and validation records in [docs/development.md](docs/development.md).
 
 ## Design direction
 
@@ -22,12 +23,25 @@ extension artifacts during development so imports cannot silently bypass it.
 The facade should own keyword validation, stream orchestration and asyncio.
 The core must still validate internal invariants at its boundary.
 
-M0 uses owned UTF-32 source, a flat arena and an explicit parser stack with a
-fixed 512-container ceiling. Bottom-up Python conversion uses RAII references.
-The GIL remains held for this bootstrap subset; native-only GIL release, public
-limits/errors and hooks belong to M1. The extension has no mutable global parser
-state or module-owned Python references. Its current single-phase module setup
-does not establish subinterpreter or free-threaded support.
+M1 uses owned UTF-32 source, a flat arena and an explicit parser stack with a
+configurable depth ceiling (512 by default). A source-order postorder list drives
+bottom-up Python conversion with RAII references. Children are released from the
+conversion work array after attachment to their parent. Native parsing releases
+the GIL through an exception-safe thread-state guard. Input copying and Python
+materialization retain the GIL; synchronous hooks execute on the calling thread.
+
+The facade owns public exception/warning types, byte decoding, option validation,
+numeric policies and object hooks. The private binding receives the policy and
+exception types per call, avoiding module-owned Python references and mutable
+process globals. Its single-phase module setup does not establish subinterpreter
+or free-threaded support. A separate lexer translation unit is unnecessary for
+the current implementation; the native scanner and parser share one cursor.
+
+Unicode tables are derived from CPython 3.12's Unicode 15.0.0 database by
+`tools/generate_unicode.py`. Identifier start uses Lu/Ll/Lt/Lm/Lo/Nl plus `$`/`_`;
+continuation adds Mn/Mc/Nd/Pc and U+200C/U+200D. Whitespace uses Zs plus the
+explicit JSON5 whitespace and line terminators. These are category rules, not
+Python's identifier normalization or Other_ID_Start/Other_ID_Continue additions.
 
 Suggested eventual layout:
 

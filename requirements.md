@@ -1,7 +1,8 @@
 # cjson5 requirements
 
 Status: first-pass design draft, 2026-12-14. This describes the intended library,
-not the capabilities of the current prototype. MUST means a release requirement,
+with M0/M1 implemented as recorded in [development](docs/development.md).
+MUST means a release requirement,
 SHOULD means a preferred implementation with documented exceptions, and MAY means
 optional scope. The milestone column identifies when a requirement becomes due.
 Proposed project policies below are working defaults, not claims that JSON5
@@ -151,7 +152,7 @@ product decision. Amend them in docs alongside implementation changes.
 | Compatibility | Function-level familiarity, with documented deviations | cls/JSONEncoder/JSONDecoder, raw_decode and iterencode deferred; do not claim drop-in compatibility. |
 | Async scope | asyncio only, M3 after synchronous core | Trio/AnyIO, true streaming and process executors require separate designs. |
 | Size protection | Depth 512; other caps opt-in; retain interpreter protections | Select recommended untrusted-input profiles using measured workloads. |
-| Unicode data | Commit generated tables shared by decoder and encoder | Pin a Unicode version and generation source before M1; record version in release docs. |
+| Unicode data | Unicode 15.0.0 category tables committed in M1; reusable by encoder | Generated from CPython 3.12 unicodedata; update the pin and regenerate explicitly when upgrading. |
 | Performance | Record throughput, latency and peak RSS first | Choose numeric performance targets only after a correct baseline exists. |
 | Distribution | Setuptools extension plus Python facade | Confirm wheel architectures and automation in M2; no publishing is implied by this draft. |
 

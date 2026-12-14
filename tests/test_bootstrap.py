@@ -53,7 +53,7 @@ class BootstrapTests(unittest.TestCase):
 
     def test_safe_02_depth_boundary(self):
         self.assertIsInstance(cjson5.loads('[' * 512 + ']' * 512), list)
-        with self.assertRaises(RecursionError):
+        with self.assertRaises(cjson5.JSON5LimitError):
             cjson5.loads('[' * 513 + ']' * 513)
 
     def test_arguments_and_explicit_unimplemented_features(self):
@@ -62,9 +62,6 @@ class BootstrapTests(unittest.TestCase):
                              ((None,), {}), (('[]',), {'unknown': True})):
             with self.subTest(args=args, kwargs=kwargs), self.assertRaises(TypeError):
                 cjson5.loads(*args, **kwargs)
-        for text in ('true', '[1]', '{key: []}', '{"a\\u0062": []}'):
-            with self.subTest(text=text), self.assertRaises(NotImplementedError):
-                cjson5.loads(text)
         with self.assertRaises(NotImplementedError):
             cjson5.dumps(obj={})
         with self.assertRaises(TypeError):
