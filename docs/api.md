@@ -1,11 +1,10 @@
-# Proposed Python API
+# Python API
 
-Status: `loads` and decoder exceptions/warnings below are implemented in M1.
-Encoder/file APIs remain M2 and asyncio APIs remain M3; `dumps(obj)` currently
-raises NotImplementedError. [Requirements](../requirements.md) define scope;
-this file defines implemented decoder behavior and the remaining proposed
-contract. Familiar names/defaults take inspiration from
-[Python json](https://docs.python.org/3.14/library/json.html); cjson5 is not a
+Status: the synchronous `loads`, `load`, `dumps`, `dump`, exceptions and warnings
+below are implemented through M2. Asyncio APIs remain proposed for M3.
+[Requirements](../requirements.md) define scope. Familiar names/defaults take
+inspiration from [Python json](https://docs.python.org/3.14/library/json.html);
+cjson5 is not a
 drop-in replacement. cls, encoder/decoder classes, raw_decode, iterencode,
 decoder strict and arbitrary extension keywords remain deferred.
 
@@ -34,6 +33,7 @@ async def adump(obj, fp, *, <same encoder options>): ...
 ```
 
 Angle-bracket entries above are signature shorthand, not executable Python.
+All synchronous options are validated before stream I/O or default callbacks.
 All options are keyword-only; the main arguments can be positional or named.
 Unknown keywords raise TypeError. Flags require bool, hooks require callable or
 None, integer limits require int excluding bool. Invalid values raise ValueError.
@@ -51,6 +51,7 @@ their sync counterparts. They do not start work merely by creating a coroutine.
 | dump | synchronous fp.write(str) | None |
 | adump | await fp.write(str) | None |
 
+Do not mutate input graphs or share streams concurrently during calls.
 No implicit path opening, memoryview acceptance or general iterator protocol in
 the initial API. Readers must return one consistent type; empty str/bytes means
 EOF. A reader may return fewer units than requested without signaling EOF.
@@ -83,7 +84,9 @@ write before starting the next. If the async writer exposes async drain(), await
 it after each accepted chunk. Asyncio's byte-oriented StreamWriter is not a text
 writer under this protocol; use an explicit encoding adapter. Neither adump nor
 dump automatically adds a newline. Serialization errors are detected before
-writing in the initial buffered implementation; I/O failures can leave partial data.
+writing in the initial buffered implementation; `load` also buffers the complete
+remaining input before parsing. `max_size` is checked as chunks arrive or native
+output grows, and does not bound graph/snapshot memory; I/O failures can leave partial data.
 
 ## Decode types and hooks
 
@@ -162,7 +165,10 @@ Formatting restrictions intentionally prevent options from creating invalid
 JSON5. Sorting is not canonicalization. Numeric output is decimal, floats retain
 a point/exponent when necessary to distinguish floating values; NaN sign and
 payload are not preserved. Hexadecimal input spelling and original quotes are
-not retained. Output strings always escape C0 controls, even when input grammar
+not retained. Adjacent high/low surrogate code points serialize as adjacent escapes, which the
+decoder combines into one astral character, as with stdlib JSON; round trips do
+not preserve that two-code-point representation. Isolated surrogates are preserved.
+Output strings always escape C0 controls, even when input grammar
 permits some literally. Exact exception message wording and float exponent layout
 are not compatibility guarantees.
 
@@ -206,7 +212,7 @@ JSON5 recognizes more line separators, line numbers intentionally extend stdlib
 JSON's convention. Warn once per document at the first raw separator inside a
 string; warning filters can turn that warning into an exception.
 
-## Usage (encoder/file/async calls require later milestones)
+## Usage (async calls require M3)
 
 ```python
 import cjson5

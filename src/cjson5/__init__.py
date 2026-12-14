@@ -1,4 +1,4 @@
-"""Synchronous JSON5 decoder backed by a Python-independent C++14 parser."""
+"""Synchronous JSON5 conversion backed by a Python-independent C++14 core."""
 
 import inspect
 import json
@@ -7,7 +7,7 @@ import warnings
 
 from . import _core
 
-__all__ = ['loads', 'dumps', 'JSON5DecodeError', 'JSONDecodeError',
+__all__ = ['loads', 'load', 'dumps', 'dump', 'JSON5DecodeError', 'JSONDecodeError',
            'JSON5LimitError', 'JSON5Warning']
 
 
@@ -73,12 +73,9 @@ def _call(hook, value):
     return result
 
 
-def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
-          parse_int=None, parse_constant=None, allow_duplicate_keys=True,
-          max_depth=512, max_size=None, max_int_digits=None):
-    """Decode one complete JSON5 document. See docs/api.md for option semantics."""
-    if not isinstance(s, (str, bytes, bytearray)):
-        raise TypeError('s must be str, bytes or bytearray')
+def _decode_options(*, object_hook=None, object_pairs_hook=None, parse_float=None,
+                    parse_int=None, parse_constant=None, allow_duplicate_keys=True,
+                    max_depth=512, max_size=None, max_int_digits=None):
     if type(allow_duplicate_keys) is not bool:
         raise TypeError('allow_duplicate_keys must be bool')
     _limit_option('max_depth', max_depth, nullable=False)
@@ -90,6 +87,18 @@ def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
         if hook is not None and (not callable(hook) or inspect.iscoroutinefunction(hook)
                                  or inspect.iscoroutinefunction(getattr(hook, '__call__', None))):
             raise TypeError(f'{name} must be a synchronous callable or None')
+
+
+def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
+          parse_int=None, parse_constant=None, allow_duplicate_keys=True,
+          max_depth=512, max_size=None, max_int_digits=None):
+    """Decode one complete JSON5 document. See docs/api.md for option semantics."""
+    if not isinstance(s, (str, bytes, bytearray)):
+        raise TypeError('s must be str, bytes or bytearray')
+    _decode_options(object_hook=object_hook, object_pairs_hook=object_pairs_hook,
+                    parse_float=parse_float, parse_int=parse_int, parse_constant=parse_constant,
+                    allow_duplicate_keys=allow_duplicate_keys, max_depth=max_depth,
+                    max_size=max_size, max_int_digits=max_int_digits)
     # Use base data semantics for subclasses; snapshot mutable bytearray once.
     if isinstance(s, str):
         s = str.__str__(s)
@@ -143,6 +152,59 @@ def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
     return _core.decode(s, min(max_depth, sys.maxsize), policy, JSON5DecodeError, JSON5LimitError)
 
 
-def dumps(obj):
-    """Reserved encoder entry point; implementation belongs to M2."""
-    raise NotImplementedError('Encoding is not implemented yet (M2)')
+# Import after shared policies/exceptions to keep one sync conversion contract.
+from ._encoder import dumps
+
+
+def load(fp, *, object_hook=None, object_pairs_hook=None, parse_float=None,
+         parse_int=None, parse_constant=None, allow_duplicate_keys=True,
+         max_depth=512, max_size=None, max_int_digits=None):
+    """Read one remaining document in bounded chunks, leaving fp open."""
+    options = dict(object_hook=object_hook, object_pairs_hook=object_pairs_hook,
+                   parse_float=parse_float, parse_int=parse_int, parse_constant=parse_constant,
+                   allow_duplicate_keys=allow_duplicate_keys, max_depth=max_depth,
+                   max_size=max_size, max_int_digits=max_int_digits)
+    # Validate all options before any caller I/O, without invoking hooks.
+    _decode_options(**options)
+    parts, kind, size = [], None, 0
+    while True:
+        part = _call(fp.read, 65536)
+        if not isinstance(part, (str, bytes)):
+            raise TypeError('read must return str or bytes')
+        current = str if isinstance(part, str) else bytes
+        if kind is not None and current is not kind:
+            raise TypeError('read must return a consistent type')
+        kind = current
+        part = str.__str__(part) if kind is str else memoryview(part).tobytes()
+        size += len(part)
+        if max_size is not None and size > max_size:
+            raise JSON5LimitError('max_size', max_size, size)
+        if not part:
+            break
+        parts.append(part)
+    return loads(('' if kind is str else b'').join(parts), **options)
+
+
+def dump(obj, fp, *, skipkeys=False, ensure_ascii=True, check_circular=True,
+         allow_nan=True, indent=None, separators=None, default=None,
+         sort_keys=False, quote_keys=True, quote_style='double',
+         trailing_commas=False, allow_duplicate_keys=True,
+         max_depth=512, max_size=None, max_int_digits=None):
+    """Serialize before writing text chunks; leave fp open and unflushed."""
+    text = dumps(obj, skipkeys=skipkeys, ensure_ascii=ensure_ascii,
+                 check_circular=check_circular, allow_nan=allow_nan, indent=indent,
+                 separators=separators, default=default, sort_keys=sort_keys,
+                 quote_keys=quote_keys, quote_style=quote_style,
+                 trailing_commas=trailing_commas, allow_duplicate_keys=allow_duplicate_keys,
+                 max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)
+    for start in range(0, len(text), 65536):
+        chunk = text[start:start + 65536]
+        while chunk:
+            written = _call(fp.write, chunk)
+            if written is None:
+                break
+            if isinstance(written, bool) or not isinstance(written, int):
+                raise TypeError('write must return None or an integer character count')
+            if written <= 0 or written > len(chunk):
+                raise OSError('invalid write character count')
+            chunk = chunk[written:]

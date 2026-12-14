@@ -2,8 +2,112 @@
 
 This document separates the historical baseline at commit `a593e4a` from current
 implementation and the proposed [requirements](../requirements.md).
-Findings and M0/M1 work were reviewed on 2026-12-14. The M0 section below is
-a historical milestone record; current decoder status is in the M1 section.
+Findings and M0–M2 work were reviewed on 2026-12-14. M0/M1 sections are
+historical milestone records; current synchronous status is recorded below.
+
+## M2 implementation
+
+The synchronous release candidate implements `loads`, `load`, `dumps` and `dump`.
+Python snapshotting and native rendering use explicit stacks; supported subclasses
+use base data semantics. Defaults, numeric/key conversion, sorting, collisions,
+cycles, depth, replacement chains and output growth follow [the API](api.md).
+Unicode identifier categories are shared with the decoder. Only owned native
+rendering releases the GIL; callbacks run on the calling thread with its context.
+File APIs request 65,536-unit reads and write at most 65,536 characters per call,
+retry short writes, preserve caller ownership and propagate failures.
+
+Setuptools remains authoritative. `0.1.0rc1` metadata sets a Python 3.11 floor,
+includes README/project URLs, source/docs/license notices, public stubs and
+`py.typed`, with no runtime dependencies. No packages are published. The
+[CI workflow](../.github/workflows/ci.yml) builds isolated sdist/wheel artifacts,
+runs root discovery and native CMake tests, and installs both artifacts in fresh
+environments for each GIL-enabled CPython 3.11–3.14 on Linux/macOS/Windows.
+This is the proposed validation matrix, not evidence for other architectures,
+free-threaded builds, PyPy or subinterpreters; see the PR's checks for remote results.
+The wheel is built from the sdist. CI also runs native ASan/UBSan fuzz checks.
+
+### M2 local validation record
+
+Validated on macOS arm64, CPython 3.12.8, Apple clang 21.0.0, C++14.
+
+- Editable extension built; imports resolve to this checkout's facade and
+  `_core.cpython-312-darwin.so`. Root discovery passes all 63 tests, with no
+  expected failures. Public stub parameter names/kinds match runtime signatures.
+- Encoder tests exercise 192 formatting combinations, 1,000 finite float round
+  trips, 500 generated strict-JSON trees, all supported types/subclasses, nonfinite
+  values/keys, key sorting/coercion/collisions, default graphs, cycles/shared
+  references, 2,500-level nesting, size/depth/integer limits, callback identity,
+  awaitable rejection/cleanup, reentrancy, caller thread/context and concurrency.
+  A helper-thread check with bytecode switching suppressed verifies native render
+  GIL release. Stream checks include byte-by-byte UTF input, current positions,
+  limits before further reads, short/None writes, bad protocols, partial failures,
+  open streams, unchanged exception identity and silent calls.
+- CMake/CTest passes both independent native targets. Encoder ASan/UBSan passes
+  10,000-level nesting, output-cap boundaries, malformed snapshots and 20,000
+  seeded Unicode/formatting/failure-recovery cases (seed 20261214). Parser fuzz
+  coverage remains 40,000 seeded inputs/mutations. Binding syntax compiles with
+  `-Wall -Wextra -Werror`. An instrumented extension passes all 53 semantic tests
+  (excluding checkout-location/bootstrap tests). LeakSanitizer is disabled for
+  the unsanitized host Python; this is not an allocation-failure audit or sustained
+  coverage-guided fuzz campaign.
+- Isolated `uv build --offline` produces an sdist and a wheel from that sdist.
+  Fresh local installs of each pass all 53 semantic tests in isolated mode.
+  Local Markdown links and `git diff --check` pass.
+- Reproducible distribution checks are provided by `tools/check_archives.py`,
+  `tools/check_installed.py` and `tools/test_distributions.py`. They inspect
+  sources, native headers, docs, typing and license notices; verify isolated
+  imports/metadata; and run all 53 semantic tests separately for wheel and source
+  installations. The bootstrap suite separately checks checkout import paths.
+
+Build artifacts and run fresh-install checks with:
+
+```sh
+python -m pip install build
+python -m build
+python tools/check_archives.py dist
+python tools/test_distributions.py dist
+```
+
+The source installation uses isolated build dependencies and may access the
+package index. Local builds can instead use `uv build --offline --cache-dir
+/tmp/cjson5-uv-cache --out-dir /tmp/cjson5-m2-dist` with a populated build cache.
+For binding sanitizers, adapt the M1 command below to `/tmp/cjson5-m2-binding-asan`
+and copy both `src/cjson5/__init__.py` and `src/cjson5/_encoder.py`; run the
+`test_cjson5`, `test_decoder`, `test_encoder` and `test_streams` modules.
+
+### M2 measured limits (SAFE-04)
+
+Command: `.venv/bin/python benchmarks/encoder.py --count 100000 --repeat 3`.
+Same local runtime/compiler as above, setuptools `-O3`, no warmup, three fresh
+subprocesses per case. Timing includes snapshotting, native copying/rendering
+and Python str construction. Peak RSS includes source graph creation and
+simultaneous Python snapshot/native arena/output; baseline is after import.
+
+| Workload | Output characters | Median seconds | Peak RSS range (bytes) | Peak growth / output character (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| 100,000 decimal integers | 688,890 | 0.1752 | 78,675,968–79,659,008 | 85.5–87.0 |
+| 100,000 Unicode strings, default ASCII escaping | 2,600,000 | 0.1023 | 83,230,720–84,525,056 | 24.5–24.9 |
+| 100,000 numeric object members | 1,577,780 | 0.2237 | 112,640,000–114,163,712 | 58.9–60.0 |
+
+These are high-water observations, not allocation accounting, speed comparisons
+or universal memory bounds. Snapshotting, shallow container copies, numeric
+conversion and final str construction remain GIL-held and can be substantial.
+`max_size` caps output growth, not snapshot/arena memory or callback allocations.
+File calls buffer whole documents. Adjacent high/low surrogate code points become
+one astral character when encoded escapes are decoded; isolated surrogates round
+trip. Async APIs/responsiveness remain M3; optimization remains M4.
+
+### Implemented M2 traceability (QA-01)
+
+| Requirements | Concrete coverage |
+| --- | --- |
+| ENC-01–04, ENC-08 | test_encoder: types_defaults_and_base_subclass_semantics, every_format_combination_and_unicode_identifiers, option_validation_before_callbacks, seeded_strict_json_differential |
+| ENC-05/06 | test_encoder: keys_sorting_skipping_and_collisions, floats_nonfinite_keys_and_finite_roundtrips |
+| ENC-07, SAFE-02/03 | test_encoder: cycles_shared_graphs_and_default_chains, limits_size_growth_and_deep_explicit_stack; native encoder depth/size checks |
+| ENC-09, DEC-11, ERR-02 | test_streams: reads_current_position_short_reads_and_encodings, reader_types_options_limits_and_error_identity, writer_short_counts_none_chunks_ownership_and_options, serialization_before_write_failures_partial_writes_and_silence |
+| SAFE-01 | test_encoder: callback_exception_identity_awaitables_reentrancy_cleanup, concurrent_calls_callback_thread_and_context, native_boundary_rejects_malformed_snapshots, gil_released_during_native_render; native/binding sanitizer checks |
+| SAFE-04 | benchmarks/encoder.py and measured limits above |
+| DIST-01–03 | tools/check_archives.py, tools/check_installed.py, tools/test_distributions.py, public stubs/signature checks, CI matrix and native CMake targets |
 
 ## M0 implementation
 
@@ -249,8 +353,9 @@ diagnostic commands.
    scalar arena values, source-order Python conversion, strict binary decoding,
    public diagnostics/limits, hooks and native-only GIL release. The positive and
    negative decoder matrix and native/binding sanitizer checks pass locally.
-3. M2: implement serializer/snapshotting, formatting, cycles, file protocols,
-   typing and installable distributions. Validate a synchronous release candidate.
+3. M2 (implemented): serializer/snapshotting, formatting, cycles, synchronous file
+   protocols, typing, metadata and isolated wheel/source distribution checks.
+   CI exercises the proposed runtime/platform validation matrix.
 4. M3: add resumable conversion, GIL-free workers, async streams and cancellation;
    exercise responsiveness under large and adversarial inputs.
 5. M4: profile, optimize and expand runtimes/platforms only with evidence.

@@ -1,10 +1,10 @@
 # cjson5 architecture
 
-Status: M1 decoder implemented, 2026-12-14. `src/native/parser.*` contains the
+Status: M2 synchronous decoder/encoder and file APIs implemented, 2026-12-14. `src/native/parser.*` contains the
 explicit-stack lexer/parser and complete flat decoder arena; `unicode.hpp` holds
 shared generated category tables. `src/native/python.cpp` converts arena values
-and dispatches per-call policy callbacks to the Python facade. Encoder and async
-modules remain planned. Requirements live in
+and dispatches per-call policy callbacks to the Python facade. `src/cjson5/_encoder.py` snapshots Python graphs into a flat arena and
+`src/native/encoder.*` renders owned native values. Async modules remain planned. Requirements live in
 [requirements.md](requirements.md), public behavior in [docs/api.md](docs/api.md),
 and validation records in [docs/development.md](docs/development.md).
 
@@ -42,6 +42,23 @@ Unicode tables are derived from CPython 3.12's Unicode 15.0.0 database by
 continuation adds Mn/Mc/Nd/Pc and U+200C/U+200D. Whitespace uses Zs plus the
 explicit JSON5 whitespace and line terminators. These are category rules, not
 Python's identifier normalization or Other_ID_Start/Other_ID_Continue additions.
+
+M2 snapshotting uses an explicit task stack, strong references for active ancestry,
+and per-container shallow copies using base container operations. Supported
+subclasses use their base data; default callbacks run synchronously on the caller
+thread. Converted keys, collisions, sorting, numeric policies, cycles, depth and
+replacement chains are handled before rendering. Integer magnitude caps are
+checked before decimal conversion without changing interpreter settings.
+
+The binding copies the snapshot into native storage, validates that it is a
+forward tree, and detaches only for native validation/rendering. The renderer uses
+an explicit stack, shared identifier tables and checked output growth, including
+indentation multiplication. Scalar lexemes are checked with the native parser.
+The Python snapshot and native arena coexist during rendering; input graphs,
+number conversions, copying and Python str construction still retain the GIL.
+No async responsiveness is claimed. `load`/`dump` buffer complete documents, then
+perform synchronous 64 Ki-unit I/O with explicit short-write retries. Setuptools
+is the only extension build configuration; CMake tests the independent core.
 
 Suggested eventual layout:
 

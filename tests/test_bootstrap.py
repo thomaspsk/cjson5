@@ -56,14 +56,13 @@ class BootstrapTests(unittest.TestCase):
         with self.assertRaises(cjson5.JSON5LimitError):
             cjson5.loads('[' * 513 + ']' * 513)
 
-    def test_arguments_and_explicit_unimplemented_features(self):
+    def test_arguments(self):
         self.assertEqual([], cjson5.loads(s='[]'))
         for args, kwargs in (((), {}), (('[]', '[]'), {}),
                              ((None,), {}), (('[]',), {'unknown': True})):
             with self.subTest(args=args, kwargs=kwargs), self.assertRaises(TypeError):
                 cjson5.loads(*args, **kwargs)
-        with self.assertRaises(NotImplementedError):
-            cjson5.dumps(obj={})
+        self.assertEqual('{}', cjson5.dumps(obj={}))
         with self.assertRaises(TypeError):
             cjson5.dumps()
 
@@ -89,8 +88,7 @@ class BootstrapTests(unittest.TestCase):
              '    try: cjson5.loads(\'{"a": [[],}\')\n'
              '    except ValueError: pass\n'
              '    assert cjson5.loads(\'{"a": [[], {}]}\') == {"a": [[], {}]}\n'
-             '    try: cjson5.dumps({})\n'
-             '    except NotImplementedError: pass\n'],
+             '    assert cjson5.dumps({}) == \'{}\'\n'],
             capture_output=True, text=True, check=True,
         )
         self.assertEqual('', result.stdout)
