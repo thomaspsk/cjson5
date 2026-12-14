@@ -1,0 +1,172 @@
+"""Validated, iterative Python graph snapshotting for the native renderer."""
+
+import inspect
+import math
+import sys
+
+from . import _core, _call, _limit_option, JSON5LimitError
+
+
+def _options(skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators,
+             default, sort_keys, quote_keys, quote_style, trailing_commas,
+             allow_duplicate_keys, max_depth, max_size, max_int_digits):
+    for name, flag in (('skipkeys', skipkeys), ('ensure_ascii', ensure_ascii),
+                       ('check_circular', check_circular), ('allow_nan', allow_nan),
+                       ('sort_keys', sort_keys), ('quote_keys', quote_keys),
+                       ('trailing_commas', trailing_commas),
+                       ('allow_duplicate_keys', allow_duplicate_keys)):
+        if type(flag) is not bool:
+            raise TypeError(f'{name} must be bool')
+    _limit_option('max_depth', max_depth, nullable=False)
+    _limit_option('max_size', max_size)
+    _limit_option('max_int_digits', max_int_digits, positive=True)
+    if default is not None and (not callable(default) or inspect.iscoroutinefunction(default)
+                               or inspect.iscoroutinefunction(getattr(default, '__call__', None))):
+        raise TypeError('default must be a synchronous callable or None')
+    if not isinstance(quote_style, str):
+        raise TypeError('quote_style must be str')
+    quote_style = str.__str__(quote_style)
+    if quote_style not in ('double', 'single'):
+        raise ValueError('quote_style must be double or single')
+    if isinstance(indent, bool) or not isinstance(indent, (str, int, type(None))):
+        raise TypeError('indent must be int, str or None')
+    if isinstance(indent, int):
+        # Avoid allocating an arbitrarily large indentation unit when a size cap
+        # would reject even one unit. Empty/scalar output does not use this unit.
+        indent = min(sys.maxsize, max(0, int.__int__(indent)))
+    elif isinstance(indent, str):
+        indent = str.__str__(indent)
+        if any(c not in ' \t\r\n' for c in indent):
+            raise ValueError('indent must contain only JSON whitespace')
+    if separators is None:
+        separators = (', ' if indent is None else ',', ': ')
+    if not isinstance(separators, tuple) or len(separators) != 2:
+        raise TypeError('separators must be a two-str tuple')
+    cleaned = []
+    for separator, token in zip(separators, ',:'):
+        if not isinstance(separator, str):
+            raise TypeError('separators must be strings')
+        separator = str.__str__(separator)
+        if not separator.startswith(token) or any(c not in ' \t\r\n' for c in separator[1:]):
+            raise ValueError('invalid structural separator')
+        cleaned.append(separator)
+    return indent, tuple(cleaned), quote_style
+
+
+def dumps(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
+          allow_nan=True, indent=None, separators=None, default=None,
+          sort_keys=False, quote_keys=True, quote_style='double',
+          trailing_commas=False, allow_duplicate_keys=True,
+          max_depth=512, max_size=None, max_int_digits=None):
+    """Serialize a supported Python graph to JSON5. See docs/api.md."""
+    indent, separators, quote_style = _options(
+        skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators,
+        default, sort_keys, quote_keys, quote_style, trailing_commas,
+        allow_duplicate_keys, max_depth, max_size, max_int_digits)
+
+    def number(value):
+        if isinstance(value, int):
+            value = int.__int__(value)
+            magnitude = abs(value)
+            interpreter = sys.get_int_max_str_digits()
+            caps = [(cap, name) for cap, name in (
+                (max_int_digits, 'max_int_digits'), (interpreter, 'interpreter_int_digits')) if cap]
+            # Ties retain the project cap. Test before decimal conversion so
+            # CPython's digit-limit ValueError becomes our public limit error.
+            for cap, name in sorted(caps, key=lambda item: item[0]):
+                if magnitude.bit_length() > cap and magnitude >= 10 ** cap:
+                    raise JSON5LimitError(name, cap, cap + 1)
+            return int.__repr__(value)
+        value = float.__float__(value)
+        if not math.isfinite(value):
+            if not allow_nan:
+                raise ValueError('nonfinite floats are disabled')
+            return 'NaN' if math.isnan(value) else ('-Infinity' if value < 0 else 'Infinity')
+        return float.__repr__(value)
+
+    def key_text(key):
+        if isinstance(key, str):
+            return str.__str__(key)
+        if key is True:
+            return 'true'
+        if key is False:
+            return 'false'
+        if key is None:
+            return 'null'
+        if isinstance(key, (int, float)):
+            return number(key)
+        if not skipkeys:
+            raise TypeError('unsupported dictionary key type')
+        return None
+
+    # Flat nodes: (kind, text, children, keys). Keep strong ancestry references,
+    # including default inputs, so id reuse cannot produce false cycle reports.
+    nodes, active = [], set()
+    pending = [('value', obj, 0, None, 0)]
+    while pending:
+        action, value, depth, parent, replacements = pending.pop()
+        if action == 'leave':
+            active.remove(id(value))
+            continue
+        container = isinstance(value, (dict, list, tuple))
+        supported = container or value is None or isinstance(value, (str, int, float))
+        if not supported:
+            if default is None:
+                raise TypeError(f'Object of type {type(value).__name__} is not JSON5 serializable')
+            if check_circular and id(value) in active:
+                raise ValueError('Circular reference detected')
+            if replacements >= 512:
+                raise RecursionError('Too many consecutive default replacements')
+            if check_circular:
+                active.add(id(value))
+                pending.append(('leave', value, depth, None, 0))
+            replacement = _call(default, value)
+            pending.append(('value', replacement, depth, parent, replacements + 1))
+            continue
+        if container:
+            depth += 1
+            if depth > max_depth:
+                raise JSON5LimitError('max_depth', max_depth, depth)
+            if check_circular:
+                if id(value) in active:
+                    raise ValueError('Circular reference detected')
+                active.add(id(value))
+                pending.append(('leave', value, depth, None, 0))
+        children, keys = [], []
+        index = len(nodes)
+        if parent is not None:
+            nodes[parent][2].append(index)
+        if isinstance(value, dict):
+            items = [(key, child) for key, child in dict.items(value)
+                     if isinstance(key, (str, int, float)) or key is None or not skipkeys]
+            if sort_keys:
+                items.sort(key=lambda pair: pair[0])
+            seen = set()
+            for key, _ in items:
+                text = key_text(key)
+                if not allow_duplicate_keys:
+                    # Escaped high/low pairs decode to one astral character.
+                    # Compare effective decoded keys without altering output data.
+                    decoded = text.encode('utf-16-le', 'surrogatepass').decode(
+                        'utf-16-le', 'surrogatepass')
+                    if decoded in seen:
+                        raise ValueError('Duplicate converted dictionary key')
+                    seen.add(decoded)
+                keys.append(text)
+            nodes.append(('o', '', children, keys))
+            pending.extend(('value', child, depth, index, 0) for _, child in reversed(items))
+        elif isinstance(value, (list, tuple)):
+            items = list(list.__iter__(value) if isinstance(value, list) else tuple.__iter__(value))
+            nodes.append(('a', '', children, keys))
+            pending.extend(('value', child, depth, index, 0) for child in reversed(items))
+        elif isinstance(value, str):
+            nodes.append(('s', str.__str__(value), children, keys))
+        else:
+            text = 'null' if value is None else 'true' if value is True else 'false' if value is False else number(value)
+            nodes.append(('n', text, children, keys))
+    # Numeric indentation stays compact across the native boundary, with output
+    # size checked before each append (including indentation multiplication).
+    return _core.encode(nodes, ensure_ascii, quote_keys, quote_style == 'single',
+                        trailing_commas, indent, *separators,
+                        min(max_size, sys.maxsize) if max_size is not None else sys.maxsize,
+                        JSON5LimitError)
