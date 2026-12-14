@@ -1,6 +1,5 @@
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
-
 #include "parser.hpp"
 #include <memory>
 #include <new>
@@ -8,53 +7,96 @@
 namespace {
 struct Decref { void operator()(PyObject* value) const { Py_XDECREF(value); } };
 using Owned = std::unique_ptr<PyObject, Decref>;
-
-PyObject* convert(const std::vector<cjson5::Node>& nodes) {
-    std::vector<Owned> values(nodes.size());
-    // Children follow parents in the arena; reverse traversal is bottom-up.
-    for (std::size_t i = nodes.size(); i-- > 0;) {
-        const auto& node = nodes[i];
-        const bool object = node.kind == cjson5::Kind::object;
-        values[i].reset(object ? PyDict_New() : PyList_New(0));
-        if (!values[i]) return nullptr;
-        for (std::size_t j = 0; j < node.children.size(); ++j) {
-            PyObject* child = values[node.children[j]].get();  // borrowed
-            if (object) {
-                const auto& text = node.keys[j];
-                Owned key(PyUnicode_FromKindAndData(
-                    PyUnicode_4BYTE_KIND, text.data(), static_cast<Py_ssize_t>(text.size())));
-                if (!key || PyDict_SetItem(values[i].get(), key.get(), child) < 0)
-                    return nullptr;
-            } else if (PyList_Append(values[i].get(), child) < 0) {
-                return nullptr;
+struct Detached {
+    PyThreadState* state = PyEval_SaveThread();
+    ~Detached() { PyEval_RestoreThread(state); }
+};
+Owned unicode(const std::u32string& text) {
+    return Owned(PyUnicode_FromKindAndData(
+        PyUnicode_4BYTE_KIND, text.data(), static_cast<Py_ssize_t>(text.size())));
+}
+Owned callback(PyObject* policy, const char* kind, PyObject* payload, std::size_t pos) {
+    return Owned(PyObject_CallFunction(policy, "sOn", kind, payload,
+                                      static_cast<Py_ssize_t>(pos)));
+}
+PyObject* convert(const cjson5::Document& doc, PyObject* policy) {
+    if (doc.raw_separator != std::u32string::npos) {
+        auto warned = callback(policy, "warning", Py_None, doc.raw_separator);
+        if (!warned) return nullptr;
+    }
+    std::vector<Owned> values(doc.nodes.size());
+    for (const auto i : doc.completed) {
+        const auto& node = doc.nodes[i];
+        using cjson5::Kind;
+        if (node.kind == Kind::array || node.kind == Kind::object) {
+            Owned items(PyList_New(static_cast<Py_ssize_t>(node.children.size())));
+            if (!items) return nullptr;
+            for (std::size_t j = 0; j < node.children.size(); ++j) {
+                auto& child = values[node.children[j]];
+                if (node.kind == Kind::object) {
+                    auto key = unicode(node.keys[j]);
+                    if (!key) return nullptr;
+                    Owned triple(Py_BuildValue("OOn", key.get(), child.get(),
+                        static_cast<Py_ssize_t>(node.key_positions[j])));
+                    if (!triple) return nullptr;
+                    PyList_SET_ITEM(items.get(), static_cast<Py_ssize_t>(j), triple.release());
+                    child.reset();
+                } else {
+                    PyList_SET_ITEM(items.get(), static_cast<Py_ssize_t>(j), child.release());
+                }
             }
+            values[i] = node.kind == Kind::object
+                ? callback(policy, "object", items.get(), node.pos) : std::move(items);
+        } else if (node.kind == Kind::null) values[i].reset(Py_NewRef(Py_None));
+        else if (node.kind == Kind::boolean)
+            values[i].reset(PyBool_FromLong(node.text == U"true"));
+        else {
+            auto text = unicode(node.text);
+            if (!text) return nullptr;
+            if (node.kind == Kind::string) values[i] = std::move(text);
+            else values[i] = callback(policy, node.kind == Kind::integer ? "integer" :
+                node.kind == Kind::floating ? "float" : "constant", text.get(), node.pos);
         }
+        if (!values[i]) return nullptr;
     }
     return values[0].release();
 }
 
-PyObject* loads(PyObject*, PyObject* args, PyObject* kwargs) {
-    PyObject* input;
-    static const char* names[] = {"s", nullptr};
-    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "U:loads",
-                                    const_cast<char**>(names), &input)) return nullptr;
+// Private facade boundary: owned Unicode, bounded depth and per-call policy/types.
+PyObject* decode(PyObject*, PyObject* args) {
+    PyObject *input, *policy, *decode_error, *limit_error;
+    Py_ssize_t depth;
+    if (!PyArg_ParseTuple(args, "UnOOO:decode", &input, &depth, &policy,
+                          &decode_error, &limit_error)) return nullptr;
+    if (depth < 0 || !PyCallable_Check(policy) || !PyExceptionClass_Check(decode_error) ||
+        !PyExceptionClass_Check(limit_error)) {
+        PyErr_SetString(PyExc_TypeError, "Invalid internal decode arguments");
+        return nullptr;
+    }
     try {
         std::u32string source;
         const auto length = PyUnicode_GetLength(input);
         if (length < 0) return nullptr;
         source.reserve(static_cast<std::size_t>(length));
-        for (Py_ssize_t i = 0; i < length; ++i) {
-            const auto c = PyUnicode_ReadChar(input, i);
-            if (c == static_cast<Py_UCS4>(-1) && PyErr_Occurred()) return nullptr;
-            source.push_back(static_cast<char32_t>(c));
+        // Input has been decoded/snapshotted. Never borrow writable buffers.
+        const auto kind = PyUnicode_KIND(input);
+        const auto data = PyUnicode_DATA(input);
+        for (Py_ssize_t i = 0; i < length; ++i)
+            source.push_back(static_cast<char32_t>(PyUnicode_READ(kind, data, i)));
+        cjson5::Document doc;
+        {
+            Detached detached;
+            doc = cjson5::parse(source, static_cast<std::size_t>(depth));
         }
-        return convert(cjson5::parse(source));
-    } catch (const cjson5::Unsupported& error) {
-        PyErr_Format(PyExc_NotImplementedError, "%s at character %zu", error.what(), error.pos);
+        return convert(doc, policy);
     } catch (const cjson5::DepthError& error) {
-        PyErr_Format(PyExc_RecursionError, "%s at character %zu", error.what(), error.pos);
+        Owned instance(PyObject_CallFunction(limit_error, "snnOn", "max_depth", depth,
+            static_cast<Py_ssize_t>(error.observed), input, static_cast<Py_ssize_t>(error.pos)));
+        if (instance) PyErr_SetObject(limit_error, instance.get());
     } catch (const cjson5::ParseError& error) {
-        PyErr_Format(PyExc_ValueError, "%s at character %zu", error.what(), error.pos);
+        Owned instance(PyObject_CallFunction(decode_error, "sOn", error.what(), input,
+                                             static_cast<Py_ssize_t>(error.pos)));
+        if (instance) PyErr_SetObject(decode_error, instance.get());
     } catch (const std::bad_alloc&) {
         PyErr_NoMemory();
     } catch (const std::exception& error) {
@@ -64,31 +106,13 @@ PyObject* loads(PyObject*, PyObject* args, PyObject* kwargs) {
     }
     return nullptr;
 }
-
-PyObject* dumps(PyObject*, PyObject* args, PyObject* kwargs) {
-    PyObject* input;
-    static const char* names[] = {"obj", nullptr};
-    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "O:dumps",
-                                    const_cast<char**>(names), &input)) return nullptr;
-    PyErr_SetString(PyExc_NotImplementedError, "Encoding is not implemented yet (M2)");
-    return nullptr;
-}
-
 PyMethodDef methods[] = {
-    // CPython dispatches these through the keyword-call ABI selected by flags.
-    // Cast through a generic function pointer as CPython's method helpers do.
-    {"loads", reinterpret_cast<PyCFunction>(reinterpret_cast<void(*)(void)>(loads)),
-     METH_VARARGS | METH_KEYWORDS,
-     "Decode the M0 container subset; full JSON5 decoding is planned for M1."},
-    {"dumps", reinterpret_cast<PyCFunction>(reinterpret_cast<void(*)(void)>(dumps)),
-     METH_VARARGS | METH_KEYWORDS,
-     "Reserved encoder entry point (M2)."},
+    {"decode", decode, METH_VARARGS, "Private native decode boundary."},
     {nullptr, nullptr, 0, nullptr}
 };
 PyModuleDef module = {
-    PyModuleDef_HEAD_INIT, "_core", "cjson5 native development core", 0, methods,
+    PyModuleDef_HEAD_INIT, "_core", "cjson5 native decoder", 0, methods,
     nullptr, nullptr, nullptr, nullptr
 };
 }  // namespace
-
 PyMODINIT_FUNC PyInit__core() { return PyModule_Create(&module); }

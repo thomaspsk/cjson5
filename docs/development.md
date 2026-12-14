@@ -2,7 +2,8 @@
 
 This document separates the historical baseline at commit `a593e4a` from current
 implementation and the proposed [requirements](../requirements.md).
-Findings and M0 work were reviewed on 2026-12-14.
+Findings and M0/M1 work were reviewed on 2026-12-14. The M0 section below is
+a historical milestone record; current decoder status is in the M1 section.
 
 ## M0 implementation
 
@@ -37,6 +38,114 @@ explicit expected failures for scalar roots, identifier keys, bytes input (M1)
 and encoder output (M2). Remove each marker as its feature lands. These four
 examples are a visible backlog, not exhaustive coverage of missing features.
 
+## M1 implementation
+
+`loads` implements the JSON5 decoder contract in [api.md](api.md), covering
+SYN-01–08, DEC-01–10 and the decoder portions of ERR-01/02 and SAFE-01–04.
+The native parser stores every scalar, numeric lexeme, ordered object member and
+key position in a flat arena. An explicit stack supports configurable nesting
+without native recursion; postorder completion preserves callback order between
+siblings. Full syntax is checked before hooks. Python conversion applies exact
+numeric tokens, arbitrary-size integer/float policies, duplicate checks and
+bottom-up hooks. Isolated escaped surrogates remain code points; adjacent escaped
+pairs combine. Raw string line separators warn once with source coordinates.
+
+The facade validates options, snapshots binary inputs, strictly decodes UTF-8/16/32
+using BOM/stdlib-json detection, and owns public errors and warning types. The
+binding uses per-call references, RAII and an exception-safe GIL guard around
+owned native parsing only. Source copying, conversion and callbacks hold the GIL;
+this does not establish async responsiveness. Byte size limits are checked before
+snapshot allocation; character limits include comments/whitespace. Integer caps
+apply before hooks and retain the active interpreter decimal protection.
+
+Three M0 expected failures are removed; only the M2 encoder test remains expected
+to fail. `load`, encoding and async APIs remain later milestones. No new runtime
+or platform support is claimed.
+
+### Unicode data
+
+Committed [unicode.hpp](../src/native/unicode.hpp) is reproducibly generated with
+CPython 3.12 / Unicode 15.0.0 by
+[generate_unicode.py](../tools/generate_unicode.py). The source categories are from
+[UnicodeData.txt 15.0.0](https://www.unicode.org/Public/15.0.0/ucd/UnicodeData.txt),
+as exposed by stdlib `unicodedata`. ES5 letter categories and continuation
+categories are used directly, without Python identifier normalization or extra
+Other_ID properties. The generator rejects a different Unicode database version.
+Generated data attribution is in [UNICODE-LICENSE.txt](UNICODE-LICENSE.txt);
+the project's CC0 license is unchanged. No external JSON5 corpus or implementation
+code was imported.
+
+### M1 validation record
+
+Validated on macOS arm64, CPython 3.12.8, Apple clang 21.0.0, C++14.
+
+- Editable extension built successfully; imports confirmed the checkout's facade
+  and `_core.cpython-312-darwin.so`.
+- Root unittest discovery: 47 tests, 46 passing and one expected M2 encoder failure.
+  The 24 M1 tests cover accepted/rejected grammar, UTF encodings, exact hook
+  arguments, source-order precedence, exception identity, reentrancy, caller
+  thread/context, awaitable rejection, warning filters, coordinates and boundary
+  limits. They also cover 500 seeded strict-JSON differential documents, 6,000
+  random binary/Unicode inputs, reference/weakref cleanup and concurrent calls.
+- Isolated `uv build --offline --cache-dir /tmp/cjson5-uv-cache --out-dir
+  /tmp/cjson5-m1-dist` produced an sdist and a wheel from that sdist. A fresh
+  environment installed the wheel with no dependencies and passed all 24 M1 tests
+  in isolated mode. The Unicode notice is included in both artifacts. Local
+  Markdown targets, Unicode regeneration and `git diff --check` passed.
+- A helper thread progresses during native parsing while the test suppresses
+  Python bytecode thread switching, checking actual GIL release.
+- CMake/CTest passed with no Python headers in the core. Native ASan/UBSan passed
+  accepted/rejected cases, all prefixes of a mixed JSON5 document, 10,000-level
+  explicit-stack nesting and 40,000 seeded random/mutation inputs (seed 20261214).
+- A separate ASan/UBSan extension build passed all 24 M1 Python tests, including
+  callback-failure cleanup. Binding syntax compiled with `-Wall -Wextra -Werror`.
+  LeakSanitizer was disabled for the unsanitized host Python; Python refcount and
+  weakref checks supplement these bounds/UB checks. This is not an exhaustive
+  allocation-failure audit or sustained coverage-guided fuzz campaign.
+
+To reproduce the instrumented binding check, build into a separate directory:
+
+```sh
+CFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer' \
+CXXFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer' \
+LDFLAGS='-fsanitize=address,undefined' \
+.venv/bin/python setup.py build_ext --force \
+  --build-temp /tmp/cjson5-m1-binding-asan/temp \
+  --build-lib /tmp/cjson5-m1-binding-asan/lib
+cp src/cjson5/__init__.py /tmp/cjson5-m1-binding-asan/lib/cjson5/
+```
+
+On macOS preload the compiler's `libclang_rt.asan_osx_dynamic.dylib` with
+`DYLD_INSERT_LIBRARIES`; use `ASAN_OPTIONS=detect_leaks=0` and
+`UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`. Set `PYTHONPATH` to the separate
+build lib directory, verify `_core.__file__` there, and run root discovery with
+`-p test_decoder.py`. This explicit alternate import is only for the instrumented
+build; ordinary verification must import the checkout's extension.
+
+### Measured limits (SAFE-04)
+
+[benchmarks/decoder.py](../benchmarks/decoder.py) measures end-to-end `loads` time
+and process peak RSS in fresh subprocesses. Command:
+`.venv/bin/python benchmarks/decoder.py --count 100000 --repeat 3`.
+The setuptools build used the host's `-O3` default; three fresh-process measured
+runs per case, no in-process warmup. This includes input creation in peak RSS,
+source/arena coexistence and materialized output. Baseline is measured after
+imports and before input creation. It is a high-water measurement, not exact
+allocation accounting or a memory budget.
+
+| Workload | Source characters | Median seconds | Peak RSS range (bytes) | Peak growth / source character (bytes) |
+| --- | ---: | ---: | ---: | ---: |
+| 100,000 decimal integers | 588,891 | 0.0592 | 56,623,104–58,638,336 | 62.5–65.6 |
+| 100,000 Unicode strings | 900,001 | 0.0149 | 68,304,896–70,696,960 | 54.0–56.4 |
+| 1,000,000-character comment plus scalar | 1,000,005 | 0.00350 | 25,444,352–25,788,416 | 5.85–5.88 |
+
+The arena has substantial per-node overhead. `max_size` limits input units, not
+peak memory. These observations support no speed comparison or universal memory
+bound; optimization remains M4. Parser scanning is linear apart from bounded
+Unicode range searches; hash tables, numeric conversions, hooks and allocations
+have their own costs. Input copying, large scalar conversions and object assembly
+remain indivisible GIL-held work pending the M3 conversion design.
+
 ## Build and verification workflow
 
 From the repository root, with a C++14 compiler and Python development headers:
@@ -63,8 +172,9 @@ clang++ -std=c++14 -Wall -Wextra -Werror -g -O1 -fsanitize=address,undefined -fn
 /tmp/cjson5-sanitized
 ```
 
-The native executable checks structural failures, every prefix of a sample,
-depth boundaries, embedded NUL and 20,000 random inputs with seed 20261214.
+The native executable checks syntax failures, every prefix of a mixed JSON5
+sample, depth boundaries, embedded NUL and 40,000 random/mutated inputs with seed
+20261214.
 This bounded smoke fuzz run is not sustained coverage-guided fuzzing or an
 allocation-failure audit. Python tests also compare 100 seeded container trees
 against stdlib json and exercise repeated error recovery and silent calls.
@@ -135,10 +245,10 @@ diagnostic commands.
 1. M0 (implemented): declared isolated build dependencies, local environment,
    separate core/binding/test dependencies, safe binding exception paths, corrected
    fixtures and root test discovery. Failing functional cases remain explicit.
-2. M1 (next): extend tokenization, add Unicode tables, complete the explicit-stack
-   parser, native value storage and Python conversion. Add limits, errors and
-   hooks alongside their features. No claimed complete JSON5 support before the
-   positive and negative grammar matrix passes.
+2. M1 (implemented): complete decoder grammar, pinned Unicode category tables,
+   scalar arena values, source-order Python conversion, strict binary decoding,
+   public diagnostics/limits, hooks and native-only GIL release. The positive and
+   negative decoder matrix and native/binding sanitizer checks pass locally.
 3. M2: implement serializer/snapshotting, formatting, cycles, file protocols,
    typing and installable distributions. Validate a synchronous release candidate.
 4. M3: add resumable conversion, GIL-free workers, async streams and cancellation;
@@ -177,6 +287,22 @@ planned coverage beyond the initial M0 tests.
 Round trips use string-keyed, acyclic supported values. Account for tuple->list,
 non-string key coercion, custom hooks, nonfinite values and NaN inequality;
 `loads(dumps(x)) == x` is not universal.
+
+### Implemented M1 traceability (QA-01)
+
+| Requirements | Concrete coverage in tests/test_decoder.py unless noted |
+| --- | --- |
+| SYN-01/02, DEC-01/02/03 | mixed_values, reject_extensions_and_incomplete_tokens, strict_json_differential; bootstrap structural failures |
+| SYN-03 | identifier_names_and_categories; native Unicode category boundaries |
+| SYN-04/08, DEC-09 | string_escapes_and_literal_controls, surrogates_and_no_normalization |
+| SYN-05, DEC-05/06 | numbers, numeric_tokens_constants_and_uncoerced_results |
+| SYN-06/07 | comments_and_whitespace; native prefix/fuzz/mutation checks |
+| DEC-04/07 | duplicate_policy_and_positions, hooks_source_order_precedence_and_reentrancy, callback_exception_identity, callback_awaitables_rejected_and_coroutines_closed |
+| DEC-08 | binary_encodings_bom_detection_and_snapshot, seeded_binary_unicode_failure_recovery |
+| DEC-10, ERR-01/02 | single_warning_location_filters, error_subclass_alias_and_coordinates, argument_validation, callback_exception_identity |
+| SAFE-01 | cleanup_partial_results_and_hook_failures, concurrent_calls_hook_thread_and_context, gil_released_only_during_native_parse; native and binding ASan/UBSan |
+| SAFE-02/03 | depth_size_boundaries, integer_caps_before_hooks; native 10,000-level stack check |
+| SAFE-04 | benchmarks/decoder.py and measured-limits record above |
 
 ## Differential tests, fuzzing and benchmarks
 

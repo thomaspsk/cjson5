@@ -1,28 +1,35 @@
 #include "parser.hpp"
+#include "unicode.hpp"
 #include <utility>
 
 namespace cjson5 {
 namespace {
 enum class Phase { first, key, colon, value, comma };
 struct Frame { std::size_t node; Phase phase; };
-
-bool line_end(char32_t c) {
-    return c == U'\r' || c == U'\n' || c == 0x2028 || c == 0x2029;
+bool digit(char32_t c) { return c >= U'0' && c <= U'9'; }
+int hex(char32_t c) {
+    if (digit(c)) return static_cast<int>(c - U'0');
+    if (c >= U'a' && c <= U'f') return static_cast<int>(c - U'a' + 10);
+    if (c >= U'A' && c <= U'F') return static_cast<int>(c - U'A' + 10);
+    return -1;
 }
-
 class Parser {
     const std::u32string& source;
+    const std::size_t max_depth;
     std::size_t pos = 0;
-    std::vector<Node> nodes;
+    Document doc;
     std::vector<Frame> stack;
 
+    char32_t peek() const { return pos < source.size() ? source[pos] : U'\0'; }
+    bool take(char32_t c) {
+        if (pos < source.size() && source[pos] == c) { ++pos; return true; }
+        return false;
+    }
     void trivia() {
         while (pos < source.size()) {
             const auto c = source[pos];
-            if (c == U' ' || c == U'\t' || c == U'\v' || c == U'\f' ||
-                line_end(c) || c == 0xfeff) {
-                ++pos;
-            } else if (c == U'/' && source.size() - pos >= 2) {
+            if (whitespace(c)) ++pos;
+            else if (c == U'/' && source.size() - pos >= 2) {
                 if (source[pos + 1] == U'/') {
                     pos += 2;
                     while (pos < source.size() && !line_end(source[pos])) ++pos;
@@ -33,94 +40,217 @@ class Parser {
                     if (source.size() - pos < 2)
                         throw ParseError("Unterminated comment", source.size());
                     pos += 2;
-                } else {
-                    break;
-                }
-            } else {
-                break;
-            }
+                } else break;
+            } else break;
         }
     }
-
-    void container() {
-        if (pos == source.size()) throw ParseError("Expected value", pos);
-        const auto c = source[pos];
-        if (c != U'{' && c != U'[') {
-            if (c == U'\'' || c == U'"' || c == U'+' || c == U'-' || c == U'.' ||
-                (c >= U'0' && c <= U'9') || c == U't' || c == U'f' ||
-                c == U'n' || c == U'I' || c == U'N')
-                throw Unsupported("Scalar values are not implemented yet (M1)", pos);
-            throw ParseError("Expected container", pos);
+    char32_t hex_escape(std::size_t count) {
+        char32_t result = 0;
+        for (std::size_t i = 0; i < count; ++i) {
+            if (pos == source.size() || hex(source[pos]) < 0)
+                throw ParseError("Invalid hexadecimal escape", pos);
+            result = result * 16 + static_cast<char32_t>(hex(source[pos++]));
         }
-        if (stack.size() >= 512) throw DepthError("Maximum depth exceeded", pos);
-        const auto index = nodes.size();
-        nodes.push_back(Node{c == U'{' ? Kind::object : Kind::array, {}, {}});
-        if (!stack.empty()) nodes[stack.back().node].children.push_back(index);
-        stack.push_back(Frame{index, Phase::first});
-        ++pos;
-    }
-
-    std::u32string key() {
-        const auto quote = source[pos];
-        if (quote != U'\'' && quote != U'"')
-            throw Unsupported("Unquoted keys are not implemented yet (M1)", pos);
-        ++pos;
-        std::u32string result;
-        while (pos < source.size() && source[pos] != quote) {
-            if (source[pos] == U'\r' || source[pos] == U'\n')
-                throw ParseError("Unescaped line break in key", pos);
-            if (source[pos] == U'\\' || source[pos] == 0x2028 || source[pos] == 0x2029)
-                throw Unsupported("Key escapes/separator warnings are not implemented yet (M1)", pos);
-            result.push_back(source[pos++]);
-        }
-        if (pos == source.size()) throw ParseError("Unterminated key", pos);
-        ++pos;
         return result;
     }
-
+    std::u32string string() {
+        const auto quote = source[pos++];
+        std::u32string result;
+        while (pos < source.size()) {
+            const auto at = pos;
+            auto c = source[pos++];
+            if (c == quote) return result;
+            if (c == U'\r' || c == U'\n') throw ParseError("Unescaped line break", at);
+            if (c != U'\\') {
+                if ((c == 0x2028 || c == 0x2029) && doc.raw_separator == std::u32string::npos)
+                    doc.raw_separator = at;
+                result.push_back(c);
+                continue;
+            }
+            if (pos == source.size()) throw ParseError("Incomplete escape", pos);
+            c = source[pos++];
+            if (line_end(c)) {
+                if (c == U'\r') take(U'\n');
+                continue;
+            }
+            switch (c) {
+                case U'b': c = U'\b'; break;
+                case U'f': c = U'\f'; break;
+                case U'n': c = U'\n'; break;
+                case U'r': c = U'\r'; break;
+                case U't': c = U'\t'; break;
+                case U'v': c = U'\v'; break;
+                case U'0':
+                    if (digit(peek())) throw ParseError("Digit after zero escape", pos);
+                    c = U'\0'; break;
+                case U'x': c = hex_escape(2); break;
+                case U'u': {
+                    c = hex_escape(4);
+                    // Combine only adjacent escaped UTF-16 surrogate pairs.
+                    if (c >= 0xd800 && c <= 0xdbff && source.size() - pos >= 6 &&
+                        source[pos] == U'\\' && source[pos + 1] == U'u') {
+                        char32_t low = 0;
+                        bool valid = true;
+                        for (std::size_t j = 2; j < 6; ++j) {
+                            const int h = hex(source[pos + j]);
+                            if (h < 0) { valid = false; break; }
+                            low = low * 16 + static_cast<char32_t>(h);
+                        }
+                        if (valid && low >= 0xdc00 && low <= 0xdfff) {
+                            c = 0x10000 + (c - 0xd800) * 0x400 + low - 0xdc00;
+                            pos += 6;
+                        }
+                    }
+                    break;
+                }
+                default:
+                    if (digit(c)) throw ParseError("Invalid decimal escape", pos - 1);
+            }
+            result.push_back(c);
+        }
+        throw ParseError("Unterminated string", pos);
+    }
+    std::u32string key() {
+        if (peek() == U'\'' || peek() == U'"') return string();
+        std::u32string result;
+        while (pos < source.size()) {
+            const auto at = pos;
+            auto c = source[pos];
+            if (c == U'\\') {
+                ++pos;
+                if (!take(U'u')) throw ParseError("Expected identifier Unicode escape", pos);
+                c = hex_escape(4);
+                if (!(result.empty() ? identifier_start(c) : identifier_part(c)))
+                    throw ParseError("Invalid escaped identifier character", at);
+            } else {
+                if (!(result.empty() ? identifier_start(c) : identifier_part(c))) break;
+                ++pos;
+            }
+            result.push_back(c);
+        }
+        if (result.empty()) throw ParseError("Expected object key", pos);
+        return result;
+    }
+    bool word(const std::u32string& text) {
+        if (source.compare(pos, text.size(), text) != 0) {
+            const auto remaining = source.size() - pos;
+            if (remaining && remaining < text.size() &&
+                text.compare(0, remaining, source, pos, remaining) == 0)
+                throw ParseError("Incomplete token", source.size());
+            return false;
+        }
+        pos += text.size();
+        return true;
+    }
+    Kind number() {
+        if (!take(U'+')) take(U'-');
+        if (word(U"Infinity") || word(U"NaN")) return Kind::constant;
+        if (take(U'0')) {
+            if (take(U'x') || take(U'X')) {
+                const auto start = pos;
+                while (pos < source.size() && hex(source[pos]) >= 0) ++pos;
+                if (pos == start) throw ParseError("Expected hexadecimal digit", pos);
+                return Kind::integer;
+            }
+            if (digit(peek())) throw ParseError("Leading decimal zero", pos);
+        } else {
+            const auto start = pos;
+            while (pos < source.size() && digit(source[pos])) ++pos;
+            if (start == pos && peek() != U'.') throw ParseError("Expected number", pos);
+        }
+        bool floating = false;
+        if (take(U'.')) {
+            floating = true;
+            const auto start = pos;
+            while (pos < source.size() && digit(source[pos])) ++pos;
+            // A leading dot requires a following decimal digit.
+            if (start == pos && (start < 2 || !digit(source[start - 2])))
+                throw ParseError("Expected fractional digit", pos);
+        }
+        if (take(U'e') || take(U'E')) {
+            floating = true;
+            if (!take(U'+')) take(U'-');
+            const auto start = pos;
+            while (pos < source.size() && digit(source[pos])) ++pos;
+            if (start == pos) throw ParseError("Expected exponent digit", pos);
+        }
+        return floating ? Kind::floating : Kind::integer;
+    }
+    void value() {
+        if (pos == source.size()) throw ParseError("Expected value", pos);
+        const auto start = pos;
+        const auto c = peek();
+        const auto index = doc.nodes.size();
+        Node node{Kind::null, start, {}, {}, {}, {}};
+        const bool container = c == U'{' || c == U'[';
+        if (container) {
+            if (stack.size() >= max_depth) throw DepthError(pos, stack.size() + 1);
+            node.kind = c == U'{' ? Kind::object : Kind::array;
+            ++pos;
+        } else if (c == U'\'' || c == U'"') {
+            node.kind = Kind::string;
+            node.text = string();
+        } else if (word(U"true") || word(U"false")) {
+            node.kind = Kind::boolean;
+            node.text = source.substr(start, pos - start);
+        } else if (word(U"null")) node.kind = Kind::null;
+        else if (c == U'+' || c == U'-' || c == U'.' || digit(c) || c == U'I' || c == U'N') {
+            node.kind = number();
+            node.text = source.substr(start, pos - start);
+        } else throw ParseError("Expected value", pos);
+        doc.nodes.push_back(std::move(node));
+        if (!stack.empty()) doc.nodes[stack.back().node].children.push_back(index);
+        if (container) stack.push_back(Frame{index, Phase::first});
+        else doc.completed.push_back(index);
+    }
+    void close() {
+        ++pos;
+        doc.completed.push_back(stack.back().node);
+        stack.pop_back();
+    }
 public:
-    explicit Parser(const std::u32string& text) : source(text) {}
-    std::vector<Node> run() {
+    Parser(const std::u32string& text, std::size_t depth) : source(text), max_depth(depth) {}
+    Document run() {
         trivia();
-        container();
+        value();
         while (!stack.empty()) {
             trivia();
             if (pos == source.size()) throw ParseError("Unclosed container", pos);
             const auto index = stack.back().node;
             const auto phase = stack.back().phase;
-            const bool object = nodes[index].kind == Kind::object;
-            const auto close = object ? U'}' : U']';
-            const auto c = source[pos];
+            const bool object = doc.nodes[index].kind == Kind::object;
+            const auto end = object ? U'}' : U']';
+            const auto c = peek();
             if (phase == Phase::first || phase == Phase::key) {
-                if (c == close) { ++pos; stack.pop_back(); continue; }
-                if (c == U',' || c == U'}' || c == U']')
-                    throw ParseError("Expected key or value", pos);
+                if (c == end) { close(); continue; }
                 if (object) {
-                    nodes[index].keys.push_back(key());
+                    doc.nodes[index].key_positions.push_back(pos);
+                    auto text = key();
+                    doc.nodes[index].keys.push_back(std::move(text));
                     stack.back().phase = Phase::colon;
                 } else {
                     stack.back().phase = Phase::comma;
-                    container();
+                    value();
                 }
             } else if (phase == Phase::colon) {
-                if (c != U':') throw ParseError("Expected ':'", pos);
-                ++pos;
+                if (!take(U':')) throw ParseError("Expected ':'", pos);
                 stack.back().phase = Phase::value;
             } else if (phase == Phase::value) {
                 stack.back().phase = Phase::comma;
-                container();
+                value();
             } else {
-                if (c == close) { ++pos; stack.pop_back(); }
-                else if (c == U',') { ++pos; stack.back().phase = Phase::key; }
+                if (c == end) close();
+                else if (take(U',')) stack.back().phase = Phase::key;
                 else throw ParseError("Expected ',' or closing delimiter", pos);
             }
         }
         trivia();
         if (pos != source.size()) throw ParseError("Extra data", pos);
-        return std::move(nodes);
+        return std::move(doc);
     }
 };
 }  // namespace
-
-std::vector<Node> parse(const std::u32string& source) { return Parser(source).run(); }
+Document parse(const std::u32string& source, std::size_t max_depth) {
+    return Parser(source, max_depth).run();
+}
 }  // namespace cjson5
