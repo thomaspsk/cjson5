@@ -1,5 +1,5 @@
 from pathlib import Path
-from unittest import TestCase, expectedFailure
+from unittest import TestCase
 
 
 DATA = Path(__file__).resolve().parent / "data"
@@ -55,7 +55,6 @@ class TestCJSON5(TestCase):
         loaded = cjson5.loads(file_contents)
         self.assertEqual(list(), loaded)
 
-    @expectedFailure  # ENC-01, M2: do not accept the old placeholder as output.
     def test_cjson5_dumps(self):
         import cjson5
         self.assertEqual('{}', cjson5.dumps(dict()))

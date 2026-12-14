@@ -1,0 +1,32 @@
+"""Assert source/typing/docs/license coverage without installing artifacts."""
+from pathlib import Path
+import sys
+import tarfile
+import zipfile
+
+
+def main(directory):
+    directory = Path(directory)
+    sources = list(directory.glob('*.tar.gz'))
+    wheels = list(directory.glob('*.whl'))
+    assert len(sources) == len(wheels) == 1, (sources, wheels)
+    with tarfile.open(sources[0]) as archive:
+        names = {name.split('/', 1)[1] for name in archive.getnames() if '/' in name}
+    for path in ('LICENSE', 'README.md', 'pyproject.toml', 'setup.py', 'docs/api.md',
+                 'docs/development.md', 'docs/UNICODE-LICENSE.txt',
+                 'src/native/parser.cpp', 'src/native/parser.hpp', 'src/native/encoder.cpp',
+                 'src/native/encoder.hpp', 'src/native/python.cpp', 'src/native/unicode.hpp',
+                 'src/cjson5/__init__.pyi', 'src/cjson5/py.typed'):
+        assert path in names, path
+    with zipfile.ZipFile(wheels[0]) as archive:
+        names = archive.namelist()
+    for path in ('cjson5/__init__.py', 'cjson5/_encoder.py', 'cjson5/__init__.pyi', 'cjson5/py.typed'):
+        assert path in names, path
+    for license in ('LICENSE', 'UNICODE-LICENSE.txt'):
+        assert any(name.endswith('/' + license) for name in names), license
+    assert any(name.startswith('cjson5/_core') and name.endswith(('.so', '.pyd')) for name in names)
+    print('Distribution contents checked:', sources[0].name, wheels[0].name)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])
