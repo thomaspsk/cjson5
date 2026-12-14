@@ -1,0 +1,159 @@
+# cjson5 architecture
+
+Status: proposed architecture, 2026-12-14. The current code is a prototype in
+`src/cjson5.cpp`; the modules below do not exist yet. Requirements live in
+[requirements.md](requirements.md), public behavior in [docs/api.md](docs/api.md),
+and baseline findings/release checks in [docs/development.md](docs/development.md).
+
+## Design direction
+
+Parse JSON5 directly into a native representation, then construct Python values.
+Do not use comment stripping plus JSON rewriting as the production parser:
+rewriting complicates source locations, numeric hooks and Unicode correctness.
+A distinct native phase permits GIL-free work and reuse by synchronous and async
+entry points. It costs additional memory; measure that cost before optimizing.
+
+Use a C++14 core independent of Python and a thin CPython binding with a Python
+package facade. Keep `import cjson5` and the public function names. Move the
+extension to `cjson5._core` when introducing the facade; remove stale top-level
+extension artifacts during development so imports cannot silently bypass it.
+The facade should own keyword validation, stream orchestration and asyncio.
+The core must still validate internal invariants at its boundary.
+
+Suggested eventual layout:
+
+```text
+src/cjson5/                 Python facade, _async.py, type stubs, py.typed
+src/native/lexer.*         tokens, trivia, decoded source spans
+src/native/parser.*        explicit container stack, native value arena
+src/native/unicode.*       generated identifier/whitespace tables
+src/native/encoder.*       native value -> JSON5 text
+src/native/python.*        CPython entry points, references, value conversion
+tests/                     Python semantic and integration tests
+tests/native/              core-only tests and fuzz entry points
+benchmarks/                reproducible workloads and reporting
+```
+
+Names are recommendations, not a requirement to create empty scaffolding.
+Keep packaging changes focused on enabling real implementation milestones.
+
+## Data flow and state
+
+Decode pipeline:
+
+```text
+input -> validate/snapshot -> decode bytes -> owned Unicode source
+      -> lexer/parser -> native arena -> Python conversion + hooks -> result
+```
+
+Encode pipeline:
+
+```text
+Python value -> validated snapshot + default callbacks -> native arena
+             -> native renderer -> Python str -> optional stream writer
+```
+
+The arena stores ordered object pairs, arrays, booleans, nulls, strings and numeric
+lexemes. Preserve duplicate members until conversion policy is applied. Preserve
+original numeric spelling and source positions for hooks and errors. Do not
+pre-convert all numbers to double. Keep strings capable of representing isolated
+surrogates without passing them through strict UTF-8 encoding.
+
+Use owned Unicode code points or an equally precise representation with an index
+map to Python character positions. UTF-8 bytes, UTF-16 code units and Python
+character indices are different coordinate systems. The implementation must not
+assume they are interchangeable. Unicode tables are generated, versioned and
+shared by key validation and output formatting.
+
+Each parse/render call owns its options, source, arena, stack, error and cancel
+state. Prefer explicit stacks for nesting. A token must either advance the
+cursor, complete a production or fail; every EOF state is validated. Comments
+are trivia accepted only at token boundaries. String/comment contents must never
+be interpreted as structural punctuation. No `strlen` on parser input.
+
+## CPython ownership and errors
+
+Use RAII for owned Python references and native allocations. Store `PyObject*`
+with explicit borrowed/new-reference semantics; never copy a `PyObject` struct.
+Container assembly, insertion, hook calls and error creation require an attached
+Python thread state and the GIL on supported builds. No Python C API access is
+allowed in detached native work. See
+[CPython thread-state guidance](https://docs.python.org/3.14/c-api/threads.html).
+
+Bindings translate syntax/limit errors to public exceptions, `std::bad_alloc`
+to MemoryError and unexpected native failures to a Python exception. Preserve
+already-set Python errors and user callback exceptions. Return NULL only with an
+exception set. Release all partially constructed objects on every error path.
+Module state owns exception types and other Python references; avoid mutable
+process globals. Multi-phase initialization is preferred, but do not advertise
+subinterpreter/free-threaded safety without the corresponding audits and tests.
+
+Release the GIL only after input and options are safely owned. Mutable bytearray
+input must be copied before detaching; native workers never borrow writable
+Python buffers. Do not share a live Python container graph with a native renderer.
+Reentrant calls from hooks get fresh state and must not corrupt the outer call.
+
+## Sync and async execution
+
+The synchronous path completes the same pipeline inline, releasing the GIL during
+native-only phases. Python hooks run in the calling thread. The async facade uses
+the running loop and a shared executor (initially asyncio's default executor),
+with no new event loop or executor per call.
+
+For aloads, validate input and make owned source state, run native parse in a
+worker with the GIL released, then build Python values in resumable batches on
+the loop thread. For adumps, snapshot the Python graph in resumable batches on
+the loop thread, then render the immutable snapshot in a native worker. Propagate
+contextvars to worker orchestration where needed. User hooks run on the loop
+thread and remain synchronous; awaiting from a hook is not supported.
+
+Initial internal batch targets: yield after 256 converted nodes or 64 Ki code
+points of string copying, whichever comes first. Check native cancellation at
+least every 64 Ki source/output units and every 256 nodes, including long comments
+and strings. These are tunable implementation budgets, not public latency claims.
+Tokenization, input decoding/copying and output assembly must also be examined
+for long GIL-held operations. Chunk where possible; document and measure remaining
+indivisible allocations/numeric conversions. Async support cannot be declared
+responsive based only on a small awaitable smoke test.
+
+Caller-owned graphs must remain unmodified until a sync call returns or an async
+call finishes. The async encoder snapshot is not an atomic snapshot of concurrent
+mutations; document this rather than implying locks protect caller data. Custom
+default return values are subject to the same cycle, depth and type checks.
+
+## Cancellation and I/O lifetime
+
+Use a native cancellation token whose ownership outlives executor submission.
+Catch task cancellation only to signal native work and arrange cleanup, then
+re-raise CancelledError. Cancelling an asyncio Future does not forcibly stop its
+thread. The worker retains owned source/arena/output until it observes the token;
+do not free those resources when the coroutine exits. Retrieve/discard eventual
+worker exceptions so cancellation does not leak warnings or native memory.
+
+No hooks or new stream reads/writes run after cancellation is observed. The library
+cannot undo a write or cancel arbitrary external I/O already in progress. Do not
+shield a whole dump and silently continue writing after the caller cancels.
+An incomplete dump is not transactional.
+
+aload reads chunks and enforces the input cap before adding more buffered content.
+adump finishes serialization, then writes chunks sequentially with backpressure.
+Buffering is explicit: neither API claims constant memory or incremental parsing.
+Only async stream methods are supported by these functions; callers can explicitly
+offload synchronous load/dump when working with ordinary files. Never close or
+flush caller streams. Optional writer drain is awaited as defined in the API.
+
+## Build and performance decisions
+
+Retain C++14 as the minimum until a concrete feature justifies changing it. Start
+with setuptools as the extension build authority, adding pyproject.toml for build
+isolation. CMake may build the independent core and native tests; it must not
+diverge into a second Python packaging definition. Keep `main` in a test/driver
+translation unit, not the Python extension source.
+
+Time and memory include source decoding, intermediate storage, Python object
+construction, callbacks and output conversion. Benchmark these phases separately
+and end to end. A native arena may temporarily coexist with both input and output;
+there is no zero-copy or low-memory promise. Sorting is O(k log k), and Python
+numeric conversions/hooks may dominate parser time. Apply optimizations only
+after conformance and failure cleanup are covered. SIMD, direct Python object
+construction and eliminating the arena are later experiments, not prerequisites.

@@ -1,0 +1,57 @@
+# Agent guidance for cjson5
+
+This file applies to the whole repository. Use the conventional uppercase
+`AGENTS.md` filename so coding agents can discover it; do not maintain a separate
+lowercase copy with conflicting instructions.
+
+## Read before implementation
+
+- [requirements.md](requirements.md): scope, requirement IDs, milestones and
+  proposed defaults/open decisions.
+- [architecture.md](architecture.md): intended native/Python boundary and async model.
+- [docs/api.md](docs/api.md): proposed public signatures and exact semantics.
+- [docs/development.md](docs/development.md): observed prototype defects, coverage
+  plan, baseline limitations and implementation order.
+
+These are a first-pass design draft. Implement within the requested task scope;
+do not treat every unimplemented requirement as permission for a repository-wide
+rewrite. Resolve routine choices using the working defaults. Update relevant
+docs when a concrete implementation decision changes them; flag material API
+changes and explain the tradeoff. Open decisions do not block unrelated work.
+Do not add an approval gate merely because a decision is still a draft.
+
+## Coding constraints
+
+- Keep import cjson5 and the documented sync API stable as the prototype evolves.
+  Do not preserve the placeholder string-return behavior as intended compatibility.
+- Use the actual JSON5 grammar. Do not replace parsing with eval, regex comment
+  stripping or undocumented JavaScript extensions.
+- Keep the core C++14-compatible and independent of Python headers. Keep Python
+  conversion in bindings; use explicit input lengths and checked indexing.
+- Use owned PyObject pointers/RAII, never copied PyObject structs. Catch C++
+  exceptions at the binding boundary and clean up partial results.
+- Release the GIL only around native code that cannot access Python objects or
+  invoke Python callbacks. Avoid shared mutable parser/module state.
+- No stdout/stderr output from library calls. No implicit path opening, stream
+  close/flush, event-loop creation or background work during import.
+- Share syntax/conversion policies between sync and async. Awaitable wrappers
+  must not be presented as proof of nonblocking behavior. Preserve cancellation
+  and worker-buffer lifetime semantics.
+- Do not add runtime dependencies, change the license, claim new runtime support
+  or publish packages as incidental cleanup.
+
+## Verification and reporting
+
+Inspect git status before edits and preserve unrelated changes. Make focused
+changes. For behavioral changes, cover meaningful accepted/rejected cases and
+relevant failure cleanup; documentation-only changes need link/consistency checks,
+not new runtime tests. Use root-based unittest discovery once a built extension
+is importable; confirm which artifact is imported. Never report tests as passing
+when dependency/build failures prevented execution.
+
+For native changes, run the relevant build and tests; use sanitizer/fuzz checks
+when touching parser bounds, lifetimes or exception handling. For async changes,
+also check responsiveness, cancellation, hook thread/context and concurrent calls.
+See the development document for the planned matrix and known baseline failures.
+Keep benchmarks reproducible and describe measured limits without inventing speed
+claims. Report what changed, checks run and unresolved blockers plainly.
