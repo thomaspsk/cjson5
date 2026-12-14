@@ -4,3 +4,9 @@ cmake-build-info
 cjson5.egg-info
 build
 cmake-build-debug
+.venv/
+__pycache__/
+*.py[cod]
+*.so
+*.pyd
+*.egg-info/
