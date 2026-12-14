@@ -1,0 +1,4 @@
+include LICENSE README.md AGENTS.md CMakeLists.txt requirements.md architecture.md
+recursive-include docs *.md
+recursive-include src/native *.hpp *.cpp
+recursive-include tests *.py *.cpp *.txt

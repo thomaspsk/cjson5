@@ -1,4 +1,6 @@
-from setuptools import setup, Extension
+import os
+
+from setuptools import Extension, find_packages, setup
 
 
 def main():
@@ -7,7 +9,16 @@ def main():
           description="C++ implementation of a JSON5 serializer/deserializer",
           author="Thomas Kearvell",
           author_email="tom.kearvell@gmail.com",
-          ext_modules=[Extension("cjson5", ["src/cjson5.cpp"])])
+          package_dir={"": "src"},
+          packages=find_packages("src"),
+          ext_modules=[Extension(
+              "cjson5._core",
+              ["src/native/parser.cpp", "src/native/python.cpp"],
+              depends=["src/native/parser.hpp"],
+              language="c++",
+              extra_compile_args=["/std:c++14"] if os.name == "nt"
+              else ["-std=c++14", "-Wall", "-Wextra"],
+          )])
 
 
 if __name__ == "__main__":

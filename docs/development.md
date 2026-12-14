@@ -1,9 +1,99 @@
 # Development baseline and verification plan
 
-This document separates observed behavior at commit `a593e4a` from the proposed
-[requirements](../requirements.md). Findings were reviewed on 2026-12-14.
+This document separates the historical baseline at commit `a593e4a` from current
+implementation and the proposed [requirements](../requirements.md).
+Findings and M0 work were reviewed on 2026-12-14.
 
-## What exists
+## M0 implementation
+
+Setuptools is the authoritative extension build, with isolated build dependencies
+in pyproject.toml. The extension is now `cjson5._core`, behind the `cjson5` Python
+package. The unsafe rewriting prototype was replaced with a bounded,
+Python-independent C++14 container parser, a flat node arena and a separate
+binding with owned references and C++ exception translation. No main function or
+Python headers enter the native core. CMake builds only the core and native tests.
+
+This deliberately small implementation accepts dict/list trees with quoted,
+unescaped keys, comments, ASCII JSON5 whitespace, U+FEFF/line separators between
+tokens and trailing commas. It preserves decoded Unicode keys (including embedded
+NUL and isolated surrogates), insertion order and last-wins duplicates. It checks
+EOF and punctuation and uses explicit lengths throughout. Parsing and conversion
+currently retain the GIL. The fixed depth limit is 512 containers.
+
+This establishes M0 and the container foundation for M1, not JSON5 conformance.
+Scalar values, key escapes, bare identifiers, complete Unicode grammar, binary
+input, configurable limits, public errors/warnings and hooks remain M1 work.
+`loads` raises NotImplementedError when it reaches recognized but unimplemented
+constructs; malformed supported structure raises ValueError, and depth overflow
+raises RecursionError. Full error classification and locations are M1 work.
+`dumps` now raises NotImplementedError instead of returning placeholder text.
+These temporary exceptions are an intentional API transition; the planned
+signatures and exception classes remain in [api.md](api.md). No file or async
+APIs are advertised as implemented.
+
+Both existing fixture paths now resolve relative to the test file, and the object
+fixture expectation matches `{'facePalm': [[], []]}`. Root discovery includes
+explicit expected failures for scalar roots, identifier keys, bytes input (M1)
+and encoder output (M2). Remove each marker as its feature lands. These four
+examples are a visible backlog, not exhaustive coverage of missing features.
+
+## Build and verification workflow
+
+From the repository root, with a C++14 compiler and Python development headers:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/python -c 'import cjson5; from cjson5 import _core; print(cjson5.__file__); print(_core.__file__)'
+.venv/bin/python -m unittest discover -s tests -v
+cmake -S . -B /tmp/cjson5-native -DCMAKE_BUILD_TYPE=Debug
+cmake --build /tmp/cjson5-native
+ctest --test-dir /tmp/cjson5-native --output-on-failure
+```
+
+The editable import should resolve to `src/cjson5/__init__.py` and the built
+`src/cjson5/_core` extension in this checkout. Remove any old top-level cjson5
+extension artifacts from earlier builds if they shadow the facade. Do not use
+`PYTHONPATH` to mask a failed extension build. No runtime dependencies are added.
+
+Native bounds/lifetime checks, using a compiler with ASan/UBSan support:
+
+```sh
+clang++ -std=c++14 -Wall -Wextra -Werror -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc/native src/native/parser.cpp tests/native/test_parser.cpp -o /tmp/cjson5-sanitized
+/tmp/cjson5-sanitized
+```
+
+The native executable checks structural failures, every prefix of a sample,
+depth boundaries, embedded NUL and 20,000 random inputs with seed 20261214.
+This bounded smoke fuzz run is not sustained coverage-guided fuzzing or an
+allocation-failure audit. Python tests also compare 100 seeded container trees
+against stdlib json and exercise repeated error recovery and silent calls.
+
+## M0 validation record
+
+Validated locally on macOS arm64, CPython 3.12.8 and Apple clang 21.0.0.
+The local environment used setuptools 84.2.1 and wheel 0.48.0. After fetching
+these declared build dependencies, isolated editable installation and
+`uv build --offline --cache-dir /tmp/cjson5-uv-cache --out-dir /tmp/cjson5-m0-dist`
+both succeeded using the populated cache. The ordinary pip workflow above uses
+the same setuptools backend and build requirements.
+
+- Root discovery: 23 tests, comprising 19 passes and four expected failures for
+  documented M1/M2 features. Confirmed the checkout's facade and `_core` imports.
+- CMake/CTest: native core compiled without Python headers; native checks passed.
+- ASan/UBSan: native checks, prefix truncations and 20,000 seeded fuzz cases passed
+  without sanitizer diagnostics. Binding syntax also compiled with warnings
+  treated as errors.
+- Built an sdist and a wheel from that sdist. Installed the wheel without
+  dependencies into a fresh environment and verified imports and container
+  decoding using Python's isolated mode. This validates only the local runtime;
+  the proposed distribution matrix remains M2 work.
+- Local Markdown links and `git diff --check` passed. The host Python linker
+  emitted duplicate-rpath warnings; builds and wheel smoke checks succeeded.
+
+No performance or complete-conformance claims follow from these checks.
+
+## Historical prototype baseline
 
 | File | Observation |
 | --- | --- |
@@ -24,7 +114,7 @@ repeated strlen creates avoidable rescanning; end-of-input validity is not
 checked. Unicode, escapes, identifiers, scalar roots and primitive values need
 substantial implementation. Existing fixtures are not a conformance suite.
 
-## Checks performed for this documentation pass
+## Historical documentation-pass checks
 
 Host interpreter: Python 3.12.8.
 
@@ -37,16 +127,16 @@ The extension build stopped at ModuleNotFoundError: setuptools. This is an
 environment prerequisite failure; it does not prove the extension compiles or
 fails compilation. The C++ standalone syntax check failed with unknown PyObject /
 PyDict_New and warned about a non-void function missing a return. No native runtime
-tests were executed. No installation or native-code fixes are included in this pass.
+tests were executed in that pass. The M0 workflow above supersedes these baseline
+diagnostic commands.
 
 ## Implementation order
 
-1. M0: choose/install declared build dependencies in a local environment; add
-   isolated build metadata. Separate core/driver/binding dependencies, eliminate
-   ABI-unsafe exception paths, fix fixture expectations/paths and establish root
-   test discovery. Keep failing functional cases explicit while the decoder lands.
-2. M1: implement tokenization, Unicode tables, explicit-stack parser, complete EOF
-   validation, native value storage and Python conversion. Add limits, errors and
+1. M0 (implemented): declared isolated build dependencies, local environment,
+   separate core/binding/test dependencies, safe binding exception paths, corrected
+   fixtures and root test discovery. Failing functional cases remain explicit.
+2. M1 (next): extend tokenization, add Unicode tables, complete the explicit-stack
+   parser, native value storage and Python conversion. Add limits, errors and
    hooks alongside their features. No claimed complete JSON5 support before the
    positive and negative grammar matrix passes.
 3. M2: implement serializer/snapshotting, formatting, cycles, file protocols,
@@ -58,15 +148,14 @@ tests were executed. No installation or native-code fixes are included in this p
 Use `python -m unittest discover -s tests -v` from the repository root once the
 extension is built and importable. Resolve fixtures relative to `__file__`.
 Do not mask a broken native build by importing an unrelated installed cjson5.
-The final build commands should be documented when pyproject.toml and the facade
-exist; the commands above record diagnostics, not a recommended release workflow.
+Use the current workflow above; the historical commands are baseline evidence.
 
 ## Acceptance coverage
 
 Each implemented feature should reference its requirement ID in test names,
 comments or a small coverage index. Test semantics and failure behavior rather
 than duplicating parser state transitions. The following examples are test vectors,
-not new tests added during this documentation pass.
+planned coverage beyond the initial M0 tests.
 
 | Requirements | Representative acceptance cases |
 | --- | --- |

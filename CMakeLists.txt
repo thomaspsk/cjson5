@@ -1,8 +1,16 @@
 cmake_minimum_required(VERSION 3.22)
-project(cjson5)
+project(cjson5 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_compile_definitions(RUNNING_MAIN)
+add_library(cjson5_native STATIC src/native/parser.cpp)
+target_include_directories(cjson5_native PUBLIC src/native)
 
-add_executable(cjson5 src/cjson5.cpp)
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(cjson5_native_tests tests/native/test_parser.cpp)
+    target_link_libraries(cjson5_native_tests PRIVATE cjson5_native)
+    add_test(NAME native_parser COMMAND cjson5_native_tests)
+endif()
