@@ -1,10 +1,13 @@
 # cjson5 architecture
 
-Status: M2 synchronous decoder/encoder and file APIs implemented, 2026-12-14. `src/native/parser.*` contains the
-explicit-stack lexer/parser and complete flat decoder arena; `unicode.hpp` holds
+Status: M2 synchronous decoder/encoder and file APIs implemented, 2026-12-14.
+`src/native/parser.*` contains the explicit-stack lexer/parser and complete flat
+decoder arena; `unicode.hpp` holds
 shared generated category tables. `src/native/python.cpp` converts arena values
-and dispatches per-call policy callbacks to the Python facade. `src/cjson5/_encoder.py` snapshots Python graphs into a flat arena and
-`src/native/encoder.*` renders owned native values. Async modules remain planned. Requirements live in
+and dispatches per-call policy callbacks to the Python facade.
+`src/cjson5/_encoder.py` snapshots Python graphs into a flat arena and
+`src/native/encoder.*` renders owned native values. Async modules remain planned.
+Requirements live in
 [requirements.md](requirements.md), public behavior in [docs/api.md](docs/api.md),
 and validation records in [docs/development.md](docs/development.md).
 

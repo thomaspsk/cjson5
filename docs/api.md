@@ -4,8 +4,7 @@ Status: the synchronous `loads`, `load`, `dumps`, `dump`, exceptions and warning
 below are implemented through M2. Asyncio APIs remain proposed for M3.
 [Requirements](../requirements.md) define scope. Familiar names/defaults take
 inspiration from [Python json](https://docs.python.org/3.14/library/json.html);
-cjson5 is not a
-drop-in replacement. cls, encoder/decoder classes, raw_decode, iterencode,
+cjson5 is not a drop-in replacement. cls, encoder/decoder classes, raw_decode, iterencode,
 decoder strict and arbitrary extension keywords remain deferred.
 
 ## Function surface

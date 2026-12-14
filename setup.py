@@ -29,7 +29,7 @@ def main():
               ["src/native/parser.cpp", "src/native/encoder.cpp", "src/native/python.cpp"],
               depends=["src/native/parser.hpp", "src/native/encoder.hpp", "src/native/unicode.hpp"],
               language="c++",
-              extra_compile_args=["/std:c++14"] if os.name == "nt"
+              extra_compile_args=["/std:c++14", "/utf-8"] if os.name == "nt"
               else ["-std=c++14", "-Wall", "-Wextra"],
           )])
 

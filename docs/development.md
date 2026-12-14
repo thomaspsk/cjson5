@@ -25,6 +25,8 @@ environments for each GIL-enabled CPython 3.11–3.14 on Linux/macOS/Windows.
 This is the proposed validation matrix, not evidence for other architectures,
 free-threaded builds, PyPy or subinterpreters; see the PR's checks for remote results.
 The wheel is built from the sdist. CI also runs native ASan/UBSan fuzz checks.
+MSVC builds explicitly select UTF-8 source encoding in setuptools and CMake,
+including native tests, so Unicode literals do not depend on the ANSI code page.
 
 ### M2 local validation record
 

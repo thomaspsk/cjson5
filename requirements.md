@@ -147,7 +147,7 @@ product decision. Amend them in docs alongside implementation changes.
 
 | Decision | Recommendation | Remaining work |
 | --- | --- | --- |
-| Python floor | 3.11; 3.11–3.14 initial CI matrix | Confirm desired audience; the historical Pipfile pins 3.10.3, not a documented support range. |
+| Python floor | M2 metadata sets 3.11; CI exercises 3.11–3.14 | Historical Pipfile pins 3.10.3; it is not the support policy. |
 | Output style | JSON-compatible defaults with opt-in JSON5 formatting | Review whether human-edited config output should instead be the default before a stable API. |
 | Compatibility | Function-level familiarity, with documented deviations | cls/JSONEncoder/JSONDecoder, raw_decode and iterencode deferred; do not claim drop-in compatibility. |
 | Async scope | asyncio only, M3 after synchronous core | Trio/AnyIO, true streaming and process executors require separate designs. |
