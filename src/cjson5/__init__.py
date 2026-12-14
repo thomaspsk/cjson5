@@ -1,5 +1,148 @@
-"""JSON5 development prototype; see docs/development.md for current coverage."""
+"""Synchronous JSON5 decoder backed by a Python-independent C++14 parser."""
 
-from ._core import dumps, loads
+import inspect
+import json
+import sys
+import warnings
 
-__all__ = ["loads", "dumps"]
+from . import _core
+
+__all__ = ['loads', 'dumps', 'JSON5DecodeError', 'JSONDecodeError',
+           'JSON5LimitError', 'JSON5Warning']
+
+
+def _coordinates(doc, pos):
+    line, start, i = 1, 0, 0
+    while i < pos:
+        c = doc[i]
+        if c in '\r\n\u2028\u2029':
+            if c == '\r' and i + 1 < pos and doc[i + 1] == '\n':
+                i += 1
+            line, start = line + 1, i + 1
+        i += 1
+    return line, pos - start + 1
+
+
+class JSON5DecodeError(json.JSONDecodeError):
+    """Invalid JSON5 with decoded character coordinates and JSON5 line breaks."""
+
+    def __init__(self, msg, doc, pos):
+        self.msg, self.doc, self.pos = msg, doc, pos
+        self.lineno, self.colno = _coordinates(doc, pos)
+        ValueError.__init__(self, f'{msg}: line {self.lineno} column {self.colno} (char {pos})')
+
+
+JSONDecodeError = JSON5DecodeError
+
+
+class JSON5LimitError(ValueError):
+    """A project or interpreter limit was exceeded before conversion/hooks."""
+
+    def __init__(self, limit_name, limit, observed, doc=None, pos=None):
+        self.limit_name, self.limit, self.observed = limit_name, limit, observed
+        self.doc, self.pos = doc, pos
+        self.lineno, self.colno = _coordinates(doc, pos) if pos is not None else (None, None)
+        super().__init__(f'{limit_name} limit {limit} exceeded (observed {observed})')
+
+
+class JSON5Warning(UserWarning):
+    """Raw U+2028/U+2029 inside a string (with first occurrence coordinates)."""
+
+    def __init__(self, doc, pos):
+        self.doc, self.pos = doc, pos
+        self.lineno, self.colno = _coordinates(doc, pos)
+        super().__init__(f'Raw Unicode line separator in string: line {self.lineno} '
+                         f'column {self.colno} (char {pos})')
+
+
+def _limit_option(name, value, *, nullable=True, positive=False):
+    if value is None and nullable:
+        return
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TypeError(f'{name} must be an integer' + (' or None' if nullable else ''))
+    if value < (1 if positive else 0):
+        raise ValueError(f'{name} must be ' + ('positive' if positive else 'nonnegative'))
+
+
+def _call(hook, value):
+    result = hook(value)
+    if inspect.isawaitable(result):
+        if inspect.iscoroutine(result):
+            result.close()
+        raise TypeError('JSON5 callbacks must return synchronous values')
+    return result
+
+
+def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
+          parse_int=None, parse_constant=None, allow_duplicate_keys=True,
+          max_depth=512, max_size=None, max_int_digits=None):
+    """Decode one complete JSON5 document. See docs/api.md for option semantics."""
+    if not isinstance(s, (str, bytes, bytearray)):
+        raise TypeError('s must be str, bytes or bytearray')
+    if type(allow_duplicate_keys) is not bool:
+        raise TypeError('allow_duplicate_keys must be bool')
+    _limit_option('max_depth', max_depth, nullable=False)
+    _limit_option('max_size', max_size)
+    _limit_option('max_int_digits', max_int_digits, positive=True)
+    for name, hook in (('object_hook', object_hook), ('object_pairs_hook', object_pairs_hook),
+                       ('parse_float', parse_float), ('parse_int', parse_int),
+                       ('parse_constant', parse_constant)):
+        if hook is not None and (not callable(hook) or inspect.iscoroutinefunction(hook)
+                                 or inspect.iscoroutinefunction(getattr(hook, '__call__', None))):
+            raise TypeError(f'{name} must be a synchronous callable or None')
+    # Use base data semantics for subclasses; snapshot mutable bytearray once.
+    if isinstance(s, str):
+        s = str.__str__(s)
+        size = len(s)
+    else:
+        with memoryview(s) as view:
+            size = view.nbytes
+            if max_size is not None and size > max_size:
+                raise JSON5LimitError('max_size', max_size, size)
+            s = view.tobytes()
+    if max_size is not None and size > max_size:
+        raise JSON5LimitError('max_size', max_size, size)
+    if isinstance(s, bytes):
+        s = s.decode(json.detect_encoding(s), errors='strict')
+
+    def policy(kind, value, pos):
+        if kind == 'warning':
+            warnings.warn(JSON5Warning(s, pos), stacklevel=3)
+            return None
+        if kind == 'object':
+            if not allow_duplicate_keys:
+                seen = set()
+                for key, _, key_pos in value:
+                    if key in seen:
+                        raise JSON5DecodeError('Duplicate object key', s, key_pos)
+                    seen.add(key)
+            pairs = [(key, child) for key, child, _ in value]
+            if object_pairs_hook is not None:
+                return _call(object_pairs_hook, pairs)
+            result = dict(pairs)
+            return _call(object_hook, result) if object_hook is not None else result
+        if kind == 'integer':
+            magnitude = value.lstrip('+-')
+            base = 16 if magnitude.lower().startswith('0x') else 10
+            digits = len(magnitude) - (2 if base == 16 else 0)
+            interpreter_cap = sys.get_int_max_str_digits() if base == 10 else 0
+            # Report the smaller active cap; ties prefer the explicit project cap.
+            if max_int_digits is not None and digits > max_int_digits and (
+                    not interpreter_cap or max_int_digits <= interpreter_cap):
+                raise JSON5LimitError('max_int_digits', max_int_digits, digits, s, pos)
+            if interpreter_cap and digits > interpreter_cap:
+                raise JSON5LimitError('interpreter_int_digits', interpreter_cap, digits, s, pos)
+            if max_int_digits is not None and digits > max_int_digits:
+                raise JSON5LimitError('max_int_digits', max_int_digits, digits, s, pos)
+            return _call(parse_int, value) if parse_int is not None else int(value, base)
+        if kind == 'float':
+            return _call(parse_float, value) if parse_float is not None else float(value)
+        canonical = 'NaN' if value.endswith('NaN') else value.lstrip('+')
+        return _call(parse_constant, canonical) if parse_constant is not None else float(canonical)
+
+    return _core.decode(s, min(max_depth, sys.maxsize), policy, JSON5DecodeError, JSON5LimitError)
+
+
+def dumps(obj):
+    """Reserved encoder entry point; implementation belongs to M2."""
+    raise NotImplementedError('Encoding is not implemented yet (M2)')

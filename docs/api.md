@@ -1,14 +1,13 @@
 # Proposed Python API
 
-Status: first-pass contract for M1–M3. M0 exposes only `loads(s)` for the
-container subset and `dumps(obj)` raising NotImplementedError; the full signatures,
-public exception classes and options below are not yet implemented. M0 structural
-errors temporarily use ValueError and the fixed depth ceiling uses RecursionError;
-these will be replaced by the specified M1 exceptions. [Requirements](../requirements.md) define scope; this file defines
-the project's proposed behavior. Familiar names/defaults take inspiration from
+Status: `loads` and decoder exceptions/warnings below are implemented in M1.
+Encoder/file APIs remain M2 and asyncio APIs remain M3; `dumps(obj)` currently
+raises NotImplementedError. [Requirements](../requirements.md) define scope;
+this file defines implemented decoder behavior and the remaining proposed
+contract. Familiar names/defaults take inspiration from
 [Python json](https://docs.python.org/3.14/library/json.html); cjson5 is not a
-drop-in replacement. In particular cls, encoder/decoder classes, raw_decode,
-iterencode, decoder strict and arbitrary extension keywords are deferred.
+drop-in replacement. cls, encoder/decoder classes, raw_decode, iterencode,
+decoder strict and arbitrary extension keywords remain deferred.
 
 ## Function surface
 
@@ -62,6 +61,9 @@ them; do not guess whether a synchronous method will block by calling it. Invali
 synchronous methods raise TypeError. Functions that merely return a Future require
 an explicit async-def adapter under this initial policy.
 
+Identifier and whitespace categories are pinned to Unicode 15.0.0; see
+[development](development.md#unicode-data) for generation and attribution.
+
 Text input is used as supplied. Binary input accepts UTF-8, UTF-16 and UTF-32,
 detecting a BOM first (UTF-32 before UTF-16), otherwise using the stdlib-json-style
 leading-byte zero patterns, then defaulting to UTF-8. Decode strictly; malformed
@@ -109,7 +111,9 @@ plus is removed and either NaN sign maps to 'NaN'. It is not called for booleans
 null or overflow of an ordinary decimal token. Limits and syntax are checked
 before a numeric hook; hook return values are used without type coercion.
 
-Complete child values before invoking an object's hook, bottom up. If supplied,
+All document syntax is validated before any hooks run. Complete child values
+before invoking an object's hook, bottom up, processing sibling values in source
+order. If supplied,
 object_pairs_hook receives a list of (decoded key, value) tuples in source order,
 including duplicates, and takes precedence over object_hook. Otherwise build a
 dict, then apply object_hook. Empty objects also trigger hooks. Duplicate rejection
@@ -188,7 +192,8 @@ Public exceptions/warnings:
 - JSON5LimitError subclasses ValueError and exposes limit_name, limit and observed;
   observed is the first amount known to exceed the limit, not necessarily total
   final size. Decode failures SHOULD also expose the source position if known.
-- JSON5Warning subclasses UserWarning for raw Unicode separators in strings.
+- JSON5Warning subclasses UserWarning for raw Unicode separators in strings;
+  warning instances carry doc/pos/lineno/colno for the first occurrence.
 - Wrong arguments/protocols use TypeError; invalid options, disallowed nonfinite
   output, duplicate output keys and detected cycles use ValueError.
 
@@ -201,7 +206,7 @@ JSON5 recognizes more line separators, line numbers intentionally extend stdlib
 JSON's convention. Warn once per document at the first raw separator inside a
 string; warning filters can turn that warning into an exception.
 
-## Intended usage (after implementation)
+## Usage (encoder/file/async calls require later milestones)
 
 ```python
 import cjson5

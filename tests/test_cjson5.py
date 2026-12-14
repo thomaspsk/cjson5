@@ -60,17 +60,14 @@ class TestCJSON5(TestCase):
         import cjson5
         self.assertEqual('{}', cjson5.dumps(dict()))
 
-    @expectedFailure  # SYN-01 / DEC-01, M1
     def test_scalar_root(self):
         import cjson5
         self.assertIs(True, cjson5.loads('true'))
 
-    @expectedFailure  # SYN-03, M1
     def test_identifier_key(self):
         import cjson5
         self.assertEqual({'key': []}, cjson5.loads('{key: []}'))
 
-    @expectedFailure  # DEC-08, M1
     def test_binary_input(self):
         import cjson5
         self.assertEqual([], cjson5.loads(b'[]'))
