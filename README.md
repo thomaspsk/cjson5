@@ -32,27 +32,37 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-Candidate `0.1.0rc1` has passed the TestPyPI rehearsal. Production PyPI publication
-is pending; see the verified
-[release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence).
+The current candidate version is `0.1.0rc2`. Check the
+[release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
+for build and package-index availability.
 
-Install from a checkout with Python 3.11+ and a C++14 compiler:
+After publication to PyPI, install the exact prerelease with:
+
+```sh
+python -m pip install cjson5==0.1.0rc2
+```
+
+For a source checkout, use Python 3.11+ and a C++14 compiler:
 
 ```sh
 python -m pip install .
 ```
 
-To test the reviewed candidate from TestPyPI without source compilation:
+Once `0.1.0rc2` is listed on TestPyPI, test that exact candidate without source
+compilation:
 
 ```sh
-python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.0rc1
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.0rc2
 ```
 
-The candidate wheels were built and tested for GIL-enabled CPython 3.11–3.14 on:
+The wheel targets are GIL-enabled CPython 3.11–3.14 on:
 
 - Linux x86-64 and arm64, glibc 2.28+.
 - macOS Intel and Apple silicon, macOS 11+.
 - Windows x64.
+
+CI builds and tests the full matrix. Tagged release builds and package-index
+installation checks establish availability for each candidate separately.
 
 Source installation also requires Python development headers. PyPy,
 free-threaded builds, subinterpreters and Alpine/musl wheels are outside the

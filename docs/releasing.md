@@ -2,17 +2,20 @@
 
 The implementation plan M0–M4 is complete. Release preparation adds the work
 needed to distribute cjson5 publicly; it does not expand the parser or async API.
-The first candidate remains `0.1.0rc1`, followed by `0.1.0` after feedback and
-release validation. Publishing is an explicit maintainer action.
+The current candidate in preparation is `0.1.0rc2`, followed by `0.1.0` after
+feedback and release validation. It incorporates the repository and CI work
+completed since the `rc1` TestPyPI rehearsal. Publishing is an explicit
+maintainer action. The release gates below apply to `rc2`; prior `rc1` evidence
+is recorded separately and cannot substitute for a new candidate rehearsal.
 
 ## Rollout
 
 | Stage | Deliverable and exit criteria | Current status |
 | --- | --- | --- |
-| R0: repository readiness | User README, contribution/security guidance, changelog, authoritative metadata/version, license notices; local build and fresh wheel/source installation checks. | Implemented in release preparation; validation recorded below. |
-| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Complete tagged build passed, including all 20 wheels, source-install matrix, sanitizers and artifact manifest. See release evidence below. |
-| R2: index rehearsal | PyPI/TestPyPI accounts and trusted publishers; publish the candidate to TestPyPI; successful binary-only index installs and semantics on every target architecture. | Complete: candidate uploaded, exact file/hash set verified and all five index-install jobs passed. |
-| R3: public candidate | Promote the exact rehearsed artifacts to PyPI; verify index installs; publish release notes; collect real-user feedback. | Pending production promotion and public release notes. |
+| R0: repository readiness | User README, contribution/security guidance, changelog, authoritative metadata/version, license notices; local build and fresh wheel/source installation checks. | Version and release documentation prepared for `0.1.0rc2`; local/PR validation accompanies the preparation PR. |
+| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Pending a reviewed `v0.1.0rc2` tag and successful release-build run. PR/main CI bundles are previews. |
+| R2: index rehearsal | PyPI/TestPyPI accounts and trusted publishers; publish the candidate to TestPyPI; successful binary-only index installs and semantics on every target architecture. | Pending for `rc2`. The publisher was exercised with `rc1`, but these new files need their own upload and installation checks. |
+| R3: public candidate | Promote the exact rehearsed artifacts to PyPI; verify index installs; publish release notes; collect real-user feedback. | Pending the `rc2` build/rehearsal, production promotion and public release notes. |
 | R4: stable 0.1.0 | Resolve candidate bugs, review API/defaults and support evidence, rebuild under version 0.1.0, repeat the rehearsal and promote. | Pending candidate feedback. |
 
 Use roughly one to two weeks of candidate feedback as a starting point, extending
@@ -34,8 +37,10 @@ Each target builds GIL-enabled CPython 3.11, 3.12, 3.13 and 3.14: **20 wheels pl
 one sdist**. cibuildwheel repairs Linux wheel dependencies/tags and runs all
 semantic/async modules against each installed wheel. Native and binding sanitizer
 checks and the existing source-install matrix also gate non-PR release builds.
-The tagged release build has validated all targets below on TestPyPI; production
-availability still requires PyPI promotion and index-install checks. The sdist requires a C++14 compiler and Python development headers.
+CI exercises the matrix for each candidate. The historical `rc1` TestPyPI record
+does not establish index availability for `rc2`; a new tagged build and index
+checks are required. The sdist requires a C++14 compiler and Python development
+headers.
 
 The [M4 CI run](https://github.com/thomaspsk/cjson5/actions/runs/49432041822)
 passed the existing Python 3.11–3.14 Linux x86-64/arm64, macOS arm64 and Windows
@@ -45,9 +50,9 @@ subinterpreters, abi3, Windows arm64 and 32-bit platforms are outside this rollo
 
 ## One-time maintainer setup
 
-TestPyPI setup and publication are complete. The `pypi` and `testpypi` GitHub
-environments exist with release-tag restrictions; `pypi` requires maintainer
-approval. The production PyPI project is not yet published. See
+The TestPyPI publisher was exercised successfully with `rc1`. The `pypi` and
+`testpypi` GitHub environments exist with release-tag restrictions; `pypi`
+requires maintainer approval. The production PyPI project is not yet published. See
 [release evidence](#release-evidence) for the checked state; the instructions
 below also apply when setting up a replacement repository or publisher.
 
@@ -77,23 +82,25 @@ release tools read the version without importing cjson5 during a build.
 The SPDX expression describes the existing CC0 project dedication and bundled
 Unicode License v3 data; both original license notices remain included.
 
-1. Merge release preparation and any candidate fixes into `main`. Update
-   [CHANGELOG.md](../CHANGELOG.md), the README release status and this runbook's
-   evidence. Keep the candidate version until there is a reason to increment it.
+1. Merge the `0.1.0rc2` preparation PR and any candidate fixes into `main`.
+   Review [CHANGELOG.md](../CHANGELOG.md), the README release status and this
+   runbook's evidence. Published files cannot be replaced; later candidates
+   must use a new version.
 2. Follow [verification setup](verification.md#setup), then retain the checked
    artifacts in a new or empty output directory:
 
    ```sh
-   python tools/verify.py --output-dir /tmp/cjson5-release
+   python tools/verify.py --output-dir /tmp/cjson5-0.1.0rc2
    ```
 
 3. Review the green aggregate **CI** check, including its distribution builds.
    PR artifacts are previews and cannot be published. Build failures must be resolved rather
    than silently removing a platform or Python version from the advertised matrix.
-4. For a new candidate, create an immutable tag matching its version on the
-   reviewed main commit and push it. `v0.1.0rc1` already identifies commit
-   `0920e78b13f2a41af355869597f733de3c4d3b51`; do not move it to include later
-   cleanup. Pushing a new tag starts [wheels.yml](../.github/workflows/wheels.yml),
+4. Create the new immutable tag `v0.1.0rc2` on the reviewed main commit and push
+   it. The tag, build-run head and artifact manifest must all identify that same
+   commit. Do not move or reuse `v0.1.0rc1`; its current provenance mismatch is
+   recorded below. Pushing the new tag starts
+   [wheels.yml](../.github/workflows/wheels.yml),
    which calls the same complete CI workflow and builds all wheels from one
    sdist. A manual run on the same commit is also supported. Creating a tag does not upload to either package index.
 5. Record the successful run ID, commit, matrix results and downloadable
@@ -115,7 +122,7 @@ using the release tag as the selected ref. Set `index=testpypi` and
 workflow and creating the tag:
 
 ```sh
-gh workflow run publish.yml --ref v0.1.0rc1 -f index=testpypi -f build_run_id=RUN_ID
+gh workflow run publish.yml --ref v0.1.0rc2 -f index=testpypi -f build_run_id=RUN_ID
 ```
 
 The workflow rejects untagged refs, tags outside main history, unsuccessful or
@@ -142,11 +149,11 @@ TestPyPI smoke results and the production environment deployment, then approve
 publication. The exact files are promoted; nothing is rebuilt.
 
 ```sh
-gh workflow run publish.yml --ref v0.1.0rc1 -f index=pypi -f build_run_id=RUN_ID
+gh workflow run publish.yml --ref v0.1.0rc2 -f index=pypi -f build_run_id=RUN_ID
 ```
 
 After the five production index-install jobs pass, publish GitHub release notes
-from the changelog, marking `0.1.0rc1` as a prerelease. Add the final PyPI install
+from the changelog, marking `0.1.0rc2` as a prerelease. Add the final PyPI install
 command/link and actual support evidence to the README. Announce the candidate
 and ask for installation, compatibility and API feedback before `0.1.0`.
 
@@ -171,34 +178,42 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 
 ## Release evidence
 
-Checked on 2026-12-15 through GitHub's API and the package indexes:
+Checked on 2026-12-15 through GitHub's API and the package indexes.
 
-| Item | Observed result |
+### Current candidate: 0.1.0rc2
+
+| Item | Observed result or remaining gate |
 | --- | --- |
-| Candidate identity | `0.1.0rc1`, tag `v0.1.0rc1`, commit `0920e78b13f2a41af355869597f733de3c4d3b51`. Release preparation was merged in [PR #13](https://github.com/thomaspsk/cjson5/pull/13). |
-| Tagged build | [Run 49441537394](https://github.com/thomaspsk/cjson5/actions/runs/49441537394) succeeded: all 16 source-install/runtime jobs, native/binding sanitizers, five wheel-build jobs and final collection. |
-| Artifact bundle | The run's `release-distributions` artifact contains 20 wheels, one sdist and `manifest.json`. The complete bundle passes `tools/check_release.py`; every filename and SHA-256 matches TestPyPI. |
-| TestPyPI rehearsal | [Run 49469825168](https://github.com/thomaspsk/cjson5/actions/runs/49469825168) succeeded, including upload and installed semantics on all five architecture targets using CPython 3.12. [Candidate files](https://test.pypi.org/project/cjson5/0.1.0rc1/) are available for testing. |
+| Version | `pyproject.toml` selects `0.1.0rc2`; README, changelog and active runbook commands use that version. |
+| Source baseline | Preparation starts from main commit `796810122415da1758acfcd165664ee0e70d19e9`. Its [CI run 49501909967](https://github.com/thomaspsk/cjson5/actions/runs/49501909967) passed the complete unified workflow. This is baseline evidence, not an rc2 release build. |
+| Preparation checks | Local package checks and the preparation PR's **CI** result establish readiness for review. PR/main bundles are previews and are not publishable release provenance. |
+| Tag and release build | No `v0.1.0rc2` tag or release-build identity is assigned during preparation. After merge, record the new tag commit, successful `wheels.yml` run and its 21-file `release-distributions` bundle/manifest. |
+| TestPyPI | Only `0.1.0rc1` is currently listed. `rc2` needs its own upload, exact filename/SHA-256 comparison and five architecture installation checks. |
 | Production PyPI | The public project JSON endpoint returns HTTP 404; no production publication is established. |
-| GitHub release | `v0.1.0rc1` has an unpublished draft prerelease. |
-| Release protections | Active tag rules prevent updates/deletion of `v*`. Both publishing environments allow only `v*` tags; `pypi` requires the maintainer reviewer. Successful TestPyPI publication establishes that its trusted publisher works. Production trusted-publisher account configuration has not been independently inspected. |
-| Main branch protections | One approving review is required, with code-owner review enabled. Strict status checks are enabled but the required check list is empty; administrators are exempt. Select the aggregate **CI** check described in [verification](verification.md) once the unified workflow has run successfully. |
-| Integration failure and repair | [Run 49488119414](https://github.com/thomaspsk/cjson5/actions/runs/49488119414) at `fd52366` failed during editable installation because pip rejects `PIP_BUILD_CONSTRAINT` with `--no-build-isolation`. This is later than the successful candidate build. The shared checker now clears that setting for editable installation and enables it only for fresh isolated distribution installs; a regression test covers an inherited setting. Local verification with pip 26.3.1 passes. Review current-head remote checks separately. |
+| GitHub release | The prior `rc1` prerelease remains an unpublished draft. No `rc2` release is published. |
+| Branch protection | Strict required checks select **CI** from GitHub Actions (app ID 15368). One approving review and code-owner review are required; administrators remain exempt. |
+| Publishing protections | Active `v*` tag rules prevent updates/deletion. Both publishing environments allow `v*` tags; `pypi` requires a reviewer. The TestPyPI publisher worked for `rc1`; production account-side trusted-publisher configuration has not been independently inspected. |
 
-To recheck the reviewed candidate without rebuilding it, download the retained
-bundle and run:
+The next release actions, after this PR is reviewed and merged, are a new
+`v0.1.0rc2` tag, its successful release-build run, TestPyPI rehearsal and exact-file
+PyPI promotion. Record each gate's actual commit/run/manifest rather than copying
+an earlier candidate's results. This preparation changes metadata and release
+documentation, with no library API or execution-policy changes.
 
-```sh
-gh run download 49441537394 -n release-distributions -D /tmp/cjson5-reviewed-rc1
-python tools/check_release.py /tmp/cjson5-reviewed-rc1/dist --tag v0.1.0rc1 --commit 0920e78b13f2a41af355869597f733de3c4d3b51 --manifest /tmp/cjson5-reviewed-rc1/manifest.json --testpypi
-```
+### Historical candidate: 0.1.0rc1
 
-Outstanding release work is production publisher verification/promotion, PyPI
-index-install checks, public GitHub release notes and candidate feedback. Use
-build run **49441537394** for any promotion of these exact candidate files.
-Later repository cleanup does not change the already tagged artifacts. If a new
-candidate is needed, choose a new version and repeat the release gates.
+| Item | Recorded evidence |
+| --- | --- |
+| Saved build source | [Release build 49441537394](https://github.com/thomaspsk/cjson5/actions/runs/49441537394) succeeded for commit `0920e78b13f2a41af355869597f733de3c4d3b51`, including the runtime/platform matrix, sanitizers, all 20 wheels and collection. The saved manifest identifies this same commit. |
+| Current tag mismatch | The current `v0.1.0rc1` tag resolves to `7f13dc219467a382d44ad53bee60380e15608ded`, which differs from the saved build/manifest source. The release verifier rejects this pairing; do not promote that bundle under the current tag or move the tag to repair it. |
+| Artifact bytes | The downloaded `release-distributions` bundle still passes complete matrix/metadata validation as `0.1.0rc1`. All 21 filenames and SHA-256 hashes match TestPyPI. Byte integrity does not resolve the tag/source mismatch. |
+| TestPyPI rehearsal | [Run 49469825168](https://github.com/thomaspsk/cjson5/actions/runs/49469825168) succeeded for the saved source, including upload and installed semantics on all five architecture targets with CPython 3.12. [The files](https://test.pypi.org/project/cjson5/0.1.0rc1/) remain historical rehearsal artifacts. |
+| Integration repair | [Run 49488119414](https://github.com/thomaspsk/cjson5/actions/runs/49488119414) exposed pip's rejection of `PIP_BUILD_CONSTRAINT` with `--no-build-isolation`. The repaired checker now clears that setting for editable installs and enables it only for fresh isolated installs; regression coverage is included in `rc2`. |
 
-Original local preparation evidence remains in
-[the implementation archive](history.md#release-preparation). No production
-upload, tag change or release announcement is performed by this housekeeping.
+Current CLI validation reads the version from `pyproject.toml`, so it expects
+`rc2` artifacts. Reproducing the original `rc1` validation requires that saved
+source/version context and manifest. Neither the prior build run ID nor its
+TestPyPI installation results may be reused as `rc2` acceptance evidence.
+
+The original implementation and preparation records remain in
+[the implementation archive](history.md#release-preparation).

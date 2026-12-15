@@ -1,9 +1,33 @@
 # Changelog
 
-## 0.1.0rc1 — unreleased
+## 0.1.0rc2 — unreleased
 
-First release candidate. Published to TestPyPI with all 20 wheels and the sdist;
-production PyPI publication is pending. The tagged build, artifact hashes and
+Second release candidate, incorporating the repository and release-readiness
+work completed after the first TestPyPI rehearsal. Library behavior, public API,
+platform targets, runtime dependencies and license terms are unchanged.
+
+- Repair development verification on current pip by applying dedicated build
+  constraints only to isolated source installations, with regression coverage
+  for inherited settings.
+- Unify runtime/platform tests, sanitizers, maintenance checks and portable wheel
+  builds under one required **CI** check; retain manual publication and artifact
+  provenance validation.
+- Pin Actions to full commit SHAs, add weekly dependency-update PRs, and validate
+  Markdown links and workflows automatically.
+- Simplify the README, add bug/feature issue forms, remove obsolete Pipenv files,
+  and separate current development guidance from historical milestone records.
+- Include referenced workflow configuration and historical records in checked
+  source distributions; refresh candidate status and release instructions.
+
+The `rc1` tag no longer matches its saved build/manifest commit. Its recorded
+TestPyPI rehearsal is historical evidence, not an rc2 release gate. This candidate
+requires a fresh tag/build, complete artifact manifest and TestPyPI installation
+rehearsal before PyPI promotion; see [release evidence](docs/releasing.md#release-evidence).
+
+## 0.1.0rc1 — TestPyPI rehearsal
+
+First release candidate, published only to TestPyPI with all 20 wheels and the
+sdist. Public rollout now targets `0.1.0rc2`. The tagged build, artifact hashes and
 five architecture installation checks are recorded in
 [release evidence](docs/releasing.md#release-evidence).
 
