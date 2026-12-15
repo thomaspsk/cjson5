@@ -25,6 +25,8 @@ def main(directory):
                  'requirements/dev.txt', 'requirements/dev.in', 'requirements/build.txt',
                  '.github/pull_request_template.md',
                  '.github/dependabot.yml', '.github/workflows/maintenance.yml',
+                 '.github/workflows/ci.yml', '.github/workflows/verification.yml',
+                 '.github/workflows/distributions.yml', '.github/workflows/wheels.yml',
                  '.github/ISSUE_TEMPLATE/bug_report.yml',
                  '.github/ISSUE_TEMPLATE/feature_request.yml',
                  '.github/ISSUE_TEMPLATE/config.yml',

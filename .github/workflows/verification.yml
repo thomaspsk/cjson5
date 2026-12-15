@@ -1,0 +1,59 @@
+name: Library verification
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  distributions:
+    name: CPython ${{ matrix.python }} / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        python: ['3.11', '3.12', '3.13', '3.14']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install pinned development tools
+        run: python -m pip install --require-hashes -r requirements/dev.txt
+      - name: Run the same verification as contributors
+        run: python tools/verify.py --output-dir dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cjson5-${{ matrix.os }}-cp${{ matrix.python }}
+          path: dist/*
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Native parser and renderer bounds and fuzz checks
+        shell: bash
+        run: |
+          for part in parser encoder; do
+            clang++ -std=c++14 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc/native src/native/parser.cpp src/native/encoder.cpp tests/native/test_$part.cpp -o /tmp/cjson5-$part
+            /tmp/cjson5-$part
+          done
+      - name: Build instrumented Python bindings
+        shell: bash
+        run: |
+          python -m pip install --require-hashes -r requirements/dev.txt
+          python -m pip install --no-build-isolation --no-deps -e .
+          CC=clang CXX=clang++ CFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer' CXXFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer' LDFLAGS='-fsanitize=address,undefined' python setup.py build_ext --force --inplace
+      - name: Check binding cleanup and surviving async workers
+        shell: bash
+        run: |
+          LD_PRELOAD="$(clang++ -print-file-name=libclang_rt.asan-x86_64.so)"
+          export LD_PRELOAD
+          export ASAN_OPTIONS=detect_leaks=0
+          export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+          python -m unittest discover -s tests -v
