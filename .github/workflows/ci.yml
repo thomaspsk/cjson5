@@ -22,22 +22,10 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install build
-      # build creates an sdist, then builds the wheel from that sdist.
-      - run: python -m build
-      - name: Check distribution contents
-        run: python tools/check_archives.py dist
-      - name: Build editable extension and check checkout imports
-        run: python -m pip install -e .
-      - run: python -m unittest discover -s tests -v
-      - name: Smoke check benchmark reports without timing thresholds
-        run: python benchmarks/suite.py --count 10 --repeat 1 --warmup 0 --output benchmark-smoke.json
-      - name: Build independent C++14 core
-        run: cmake -S . -B native-build -DCMAKE_BUILD_TYPE=Debug -DCJSON5_BUILD_BENCHMARKS=ON
-      - run: cmake --build native-build --config Debug
-      - run: ctest --test-dir native-build -C Debug --output-on-failure
-      - name: Test fresh wheel and source installations
-        run: python tools/test_distributions.py dist
+      - name: Install pinned development tools
+        run: python -m pip install --require-hashes -r requirements/dev.txt
+      - name: Run the same verification as contributors
+        run: python tools/verify.py --output-dir dist
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: cjson5-${{ matrix.os }}-cp${{ matrix.python }}
@@ -59,8 +47,8 @@ jobs:
       - name: Build instrumented Python bindings
         shell: bash
         run: |
-          python -m pip install 'setuptools>=68' wheel
-          python -m pip install -e .
+          python -m pip install --require-hashes -r requirements/dev.txt
+          python -m pip install --no-build-isolation --no-deps -e .
           CC=clang CXX=clang++ CFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer' CXXFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer' LDFLAGS='-fsanitize=address,undefined' python setup.py build_ext --force --inplace
       - name: Check binding cleanup and surviving async workers
         shell: bash

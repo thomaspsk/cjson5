@@ -1,0 +1,97 @@
+# Local and CI verification
+
+Use GIL-enabled CPython 3.11–3.14, a C++14 compiler, CMake 3.22+ and Git. Windows
+needs the MSVC C++ build tools; macOS needs Xcode command-line tools; Linux needs
+C++/Python development headers. The lock pins Python development dependencies,
+not the host compiler/SDK; this is not a byte-for-byte reproducible build claim.
+
+## Setup
+
+From the repository root:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install --require-hashes -r requirements/dev.txt
+.venv/bin/python tools/verify.py
+```
+
+On Windows replace `.venv/bin/python` with `.venv\Scripts\python.exe` and use
+`python` to create the environment. `uv` is optional; pip is sufficient to run
+the committed lock. The historical Pipfile/Pipfile.lock are not the development
+environment contract. The optional `release` dependency group selects release
+tools but does not replace the verification lock.
+
+Setup downloads the hashed dependencies. The checker rebuilds the editable
+extension without build isolation, prints and checks both checkout import paths,
+runs root unittest discovery and a deterministic benchmark smoke workload,
+builds/tests the independent native core, builds an sdist and a wheel from that
+sdist, checks archive contents and metadata, and runs fresh wheel/source install
+tests outside the checkout. It finishes with `git diff --check`. No timing
+threshold or performance claim follows from the benchmark smoke run.
+
+Fresh source installation may download the exact backend versions in
+[requirements/build.txt](../requirements/build.txt); the checker passes those
+constraints to nested pip processes using `PIP_BUILD_CONSTRAINT` and, for older
+bundled pip versions, `PIP_CONSTRAINT`. Tests use local generated/committed data and
+need no service accounts. This workflow does not claim a fully offline bootstrap.
+It stops on the first failed command and returns nonzero. Missing tools,
+dependency/index failures and compilation failures are blockers, not test passes.
+
+Artifacts and native builds use a fresh temporary directory, cleaned on exit.
+To keep distributions, use `python tools/verify.py --output-dir PATH` with a new
+or empty directory. Existing artifacts are never deleted. Editable installation
+updates only the active Python environment and the checkout's generated build
+files; run in a virtual environment. Do not run two builds in one checkout at once.
+
+[ci.yml](../.github/workflows/ci.yml) invokes this same command on its runtime/OS
+matrix. A local pass demonstrates only the host tested. Check the actual PR head's
+matrix, sanitizer job and [portable-wheel workflow](../.github/workflows/wheels.yml)
+before claiming CI green. No Python/platform support is added by this workflow.
+
+## Additional checks by change
+
+| Change | Required evidence |
+| --- | --- |
+| Markdown only | Check local file/fragment links and consistency; `git diff --check`. |
+| Python/API or verification tools | Shared checker; meaningful acceptance/failure tests. |
+| Native bounds, ownership, exceptions or parser behavior | Shared checker plus native and binding ASan/UBSan below. |
+| Async | Include responsiveness, cancellation, hook thread/context and concurrent-call tests already in root discovery; native lifetime changes also need sanitizers. |
+| Packaging/release | Shared checker plus actual portable-wheel CI; follow [releasing](releasing.md) for publication. |
+| Performance | [Reproducible benchmarks](performance.md), raw measurements and limits, with no ordinary unit-test timing thresholds. |
+
+Native sanitizer smoke checks on macOS/Linux with Clang:
+
+```sh
+clang++ -std=c++14 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc/native src/native/parser.cpp src/native/encoder.cpp tests/native/test_parser.cpp -o /tmp/cjson5-parser-asan
+/tmp/cjson5-parser-asan
+clang++ -std=c++14 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc/native src/native/parser.cpp src/native/encoder.cpp tests/native/test_encoder.cpp -o /tmp/cjson5-encoder-asan
+/tmp/cjson5-encoder-asan
+```
+
+Use the `sanitizers` job in ci.yml for instrumented Python binding cleanup and
+surviving-worker checks. Reproduce its commands in a disposable checkout so an
+instrumented extension does not replace a normal local build. Linux uses
+`LD_PRELOAD` with Clang's ASan runtime; macOS uses `DYLD_INSERT_LIBRARIES` and
+must re-export it inside the Python parent for subprocess tests (see the
+[M3 record](development.md#m3-local-validation-record)). LeakSanitizer is disabled
+for the unsanitized host Python. Windows verification does not replace the Linux
+sanitizer job. Record the check as pending if the host lacks the required tooling.
+
+## Dependency updates and diagnosis
+
+[dev.in](../requirements/dev.in) owns direct verification-tool versions and
+[build.txt](../requirements/build.txt) owns backend versions. The generated
+[dev.txt](../requirements/dev.txt) pins transitives/hashes across supported Python
+versions and platforms. To update deliberately, use uv 0.9.29 (the generator used
+for the initial lock), review the resulting diff, reinstall and run the checker:
+
+```sh
+uv pip compile requirements/dev.in --generate-hashes --universal --python-version 3.11 --output-file requirements/dev.txt
+```
+
+For a stale import, inspect the printed facade and `_core` paths and remove only
+identified obsolete build artifacts; never set `PYTHONPATH` to hide a broken
+build. For a focused rerun, use root discovery with `-p test_decoder.py` (or the
+affected module), then rerun the shared checker after behavior changes. Confirm
+`cmake`/compiler availability separately from Python dependency errors. A check
+failure report includes the failed command, error, host and what did not execute.

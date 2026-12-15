@@ -79,16 +79,11 @@ Unicode License v3 data; both original license notices remain included.
 1. Merge release preparation and any candidate fixes into `main`. Update
    [CHANGELOG.md](../CHANGELOG.md), the README release status and this runbook's
    evidence. Keep the candidate version until there is a reason to increment it.
-2. Run local verification from an empty artifact output directory:
+2. Follow [verification setup](verification.md#setup), then retain the checked
+   artifacts in a new or empty output directory:
 
    ```sh
-   python -m pip install -e . build twine
-   python -c 'import cjson5; from cjson5 import _core; print(cjson5.__file__); print(_core.__file__)'
-   python -m unittest discover -s tests -v
-   python -m build --outdir /tmp/cjson5-release
-   python -m twine check --strict /tmp/cjson5-release/*
-   python tools/check_archives.py /tmp/cjson5-release
-   python tools/test_distributions.py /tmp/cjson5-release
+   python tools/verify.py --output-dir /tmp/cjson5-release
    ```
 
 3. Review green PR checks, including **Build release distributions**. PR artifacts
