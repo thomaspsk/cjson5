@@ -1,0 +1,45 @@
+name: Bug report
+description: Report an installation problem or unexpected library behavior.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For suspected vulnerabilities, including native crashes or memory corruption,
+        use [private security reporting](https://github.com/thomaspsk/cjson5/blob/main/SECURITY.md).
+        Keep credentials and private configuration out of reports.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Expected and actual behavior
+      description: What did you expect, and what happened instead? Include the error or traceback when available.
+    validations:
+      required: true
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: Minimal reproducer
+      description: Include a small Python example and JSON5 input, or the failing installation command and output.
+      render: python
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: cjson5 version or source commit
+      description: Use importlib.metadata.version('cjson5') for an installed package, or git rev-parse HEAD for a checkout.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Python, OS and architecture
+      placeholder: CPython 3.12.8, macOS 11+, arm64
+    validations:
+      required: true
+  - type: textarea
+    id: installation
+    attributes:
+      label: Installation method
+      description: Give the pip command, package index (PyPI or TestPyPI), and whether you installed a wheel, source archive or editable checkout. Include the compiler version for a source build.
+    validations:
+      required: true
