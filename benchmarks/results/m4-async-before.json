@@ -1,0 +1,288 @@
+{
+  "python": "3.12.8 (main, Feb 21 2025, 14:40:26) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "python_compiler": "Clang 16.0.0 (clang-1600.0.26.6)",
+  "native_compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+  "cflags": "-fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall",
+  "facade": "/Users/thomaspsk/Documents/thomaspsk/cjson5/src/cjson5/__init__.py",
+  "extension": "/Users/thomaspsk/Documents/thomaspsk/cjson5/src/cjson5/_core.cpython-312-darwin.so",
+  "count": 100000,
+  "repeat": 3,
+  "warmup": 0,
+  "heartbeat_ms": 1,
+  "runs": [
+    {
+      "source_copy": {
+        "seconds": 0.0021636669989675283,
+        "heartbeat_ticks": 1,
+        "before_peak_rss_bytes": 46645248,
+        "after_peak_rss_bytes": 51707904,
+        "max_gap_ms": 1.4837919734418392
+      },
+      "native_parse": {
+        "seconds": 0.016432834090664983,
+        "heartbeat_ticks": 13,
+        "before_peak_rss_bytes": 51707904,
+        "after_peak_rss_bytes": 79626240,
+        "max_gap_ms": 1.5517091378569603
+      },
+      "python_materialization": {
+        "seconds": 0.19868258386850357,
+        "heartbeat_ticks": 111,
+        "before_peak_rss_bytes": 79626240,
+        "after_peak_rss_bytes": 86310912,
+        "max_gap_ms": 2.2661250550299883
+      },
+      "python_snapshot": {
+        "seconds": 0.31569149997085333,
+        "heartbeat_ticks": 203,
+        "before_peak_rss_bytes": 86310912,
+        "after_peak_rss_bytes": 121339904,
+        "max_gap_ms": 10.675042169168591
+      },
+      "snapshot_transfer": {
+        "seconds": 0.23302858415991068,
+        "heartbeat_ticks": 147,
+        "before_peak_rss_bytes": 121339904,
+        "after_peak_rss_bytes": 146522112,
+        "max_gap_ms": 2.8813329990953207
+      },
+      "native_render": {
+        "seconds": 0.02497354196384549,
+        "heartbeat_ticks": 21,
+        "before_peak_rss_bytes": 146522112,
+        "after_peak_rss_bytes": 154451968,
+        "max_gap_ms": 1.2735840864479542
+      },
+      "aloads_total": {
+        "seconds": 0.2132147499360144,
+        "heartbeat_ticks": 126,
+        "before_peak_rss_bytes": 154451968,
+        "after_peak_rss_bytes": 178192384,
+        "max_gap_ms": 2.212833845987916
+      },
+      "adumps_total": {
+        "seconds": 0.6078575409483165,
+        "heartbeat_ticks": 374,
+        "before_peak_rss_bytes": 178192384,
+        "after_peak_rss_bytes": 225673216,
+        "max_gap_ms": 20.232417155057192
+      },
+      "blocking_callback_5ms": {
+        "seconds": 0.006630874937400222,
+        "heartbeat_ticks": 0,
+        "before_peak_rss_bytes": 225673216,
+        "after_peak_rss_bytes": 225673216,
+        "max_gap_ms": 6.630874937400222
+      },
+      "cancel_materialization": {
+        "task_ms": 0.030082883313298225,
+        "completed_before_cancel": false
+      },
+      "cancel_snapshot": {
+        "task_ms": 0.081624835729599,
+        "completed_before_cancel": false
+      },
+      "comment_parse": {
+        "seconds": 0.008570333011448383,
+        "heartbeat_ticks": 7,
+        "before_peak_rss_bytes": 246972416,
+        "after_peak_rss_bytes": 246972416,
+        "max_gap_ms": 1.1944589205086231
+      },
+      "cancel_parse": {
+        "task_ms": 0.03679119981825352,
+        "worker_stop_ms": 0.4151661414653063,
+        "completed_before_cancel": false
+      },
+      "cancel_render": {
+        "task_ms": 0.03479211591184139,
+        "worker_stop_ms": 0.20429212599992752,
+        "completed_before_cancel": false
+      },
+      "peak_rss_bytes": 298270720
+    },
+    {
+      "source_copy": {
+        "seconds": 0.0020605840254575014,
+        "heartbeat_ticks": 1,
+        "before_peak_rss_bytes": 46514176,
+        "after_peak_rss_bytes": 51527680,
+        "max_gap_ms": 1.454249955713749
+      },
+      "native_parse": {
+        "seconds": 0.015559417195618153,
+        "heartbeat_ticks": 13,
+        "before_peak_rss_bytes": 51527680,
+        "after_peak_rss_bytes": 78479360,
+        "max_gap_ms": 1.4462920371443033
+      },
+      "python_materialization": {
+        "seconds": 0.19682854204438627,
+        "heartbeat_ticks": 112,
+        "before_peak_rss_bytes": 78479360,
+        "after_peak_rss_bytes": 85344256,
+        "max_gap_ms": 2.140875207260251
+      },
+      "python_snapshot": {
+        "seconds": 0.315857290988788,
+        "heartbeat_ticks": 205,
+        "before_peak_rss_bytes": 85344256,
+        "after_peak_rss_bytes": 121126912,
+        "max_gap_ms": 10.10929187759757
+      },
+      "snapshot_transfer": {
+        "seconds": 0.22946329112164676,
+        "heartbeat_ticks": 145,
+        "before_peak_rss_bytes": 121126912,
+        "after_peak_rss_bytes": 145965056,
+        "max_gap_ms": 2.850916935130954
+      },
+      "native_render": {
+        "seconds": 0.025766583858057857,
+        "heartbeat_ticks": 22,
+        "before_peak_rss_bytes": 145965056,
+        "after_peak_rss_bytes": 153944064,
+        "max_gap_ms": 1.201292034238577
+      },
+      "aloads_total": {
+        "seconds": 0.21245204098522663,
+        "heartbeat_ticks": 125,
+        "before_peak_rss_bytes": 153944064,
+        "after_peak_rss_bytes": 177340416,
+        "max_gap_ms": 2.242499962449074
+      },
+      "adumps_total": {
+        "seconds": 0.6041858750395477,
+        "heartbeat_ticks": 372,
+        "before_peak_rss_bytes": 177340416,
+        "after_peak_rss_bytes": 224591872,
+        "max_gap_ms": 21.038000006228685
+      },
+      "blocking_callback_5ms": {
+        "seconds": 0.005333583103492856,
+        "heartbeat_ticks": 0,
+        "before_peak_rss_bytes": 224591872,
+        "after_peak_rss_bytes": 224591872,
+        "max_gap_ms": 5.333583103492856
+      },
+      "cancel_materialization": {
+        "task_ms": 0.033499905839562416,
+        "completed_before_cancel": false
+      },
+      "cancel_snapshot": {
+        "task_ms": 0.07895892485976219,
+        "completed_before_cancel": false
+      },
+      "comment_parse": {
+        "seconds": 0.008803792065009475,
+        "heartbeat_ticks": 7,
+        "before_peak_rss_bytes": 246939648,
+        "after_peak_rss_bytes": 246939648,
+        "max_gap_ms": 1.1903748381882906
+      },
+      "cancel_parse": {
+        "task_ms": 0.03579212352633476,
+        "worker_stop_ms": 0.34012505784630775,
+        "completed_before_cancel": false
+      },
+      "cancel_render": {
+        "task_ms": 0.03704219125211239,
+        "worker_stop_ms": 0.21783402189612389,
+        "completed_before_cancel": false
+      },
+      "peak_rss_bytes": 298844160
+    },
+    {
+      "source_copy": {
+        "seconds": 0.002274958183988929,
+        "heartbeat_ticks": 1,
+        "before_peak_rss_bytes": 46809088,
+        "after_peak_rss_bytes": 52019200,
+        "max_gap_ms": 1.6615830827504396
+      },
+      "native_parse": {
+        "seconds": 0.01536999992094934,
+        "heartbeat_ticks": 12,
+        "before_peak_rss_bytes": 52019200,
+        "after_peak_rss_bytes": 78856192,
+        "max_gap_ms": 1.6103328671306372
+      },
+      "python_materialization": {
+        "seconds": 0.1980114581529051,
+        "heartbeat_ticks": 113,
+        "before_peak_rss_bytes": 78856192,
+        "after_peak_rss_bytes": 85786624,
+        "max_gap_ms": 2.159584080800414
+      },
+      "python_snapshot": {
+        "seconds": 0.3210192921105772,
+        "heartbeat_ticks": 205,
+        "before_peak_rss_bytes": 85786624,
+        "after_peak_rss_bytes": 121503744,
+        "max_gap_ms": 10.36945916712284
+      },
+      "snapshot_transfer": {
+        "seconds": 0.23333800002001226,
+        "heartbeat_ticks": 146,
+        "before_peak_rss_bytes": 121503744,
+        "after_peak_rss_bytes": 146358272,
+        "max_gap_ms": 2.9910001903772354
+      },
+      "native_render": {
+        "seconds": 0.025527084013447165,
+        "heartbeat_ticks": 22,
+        "before_peak_rss_bytes": 146358272,
+        "after_peak_rss_bytes": 154320896,
+        "max_gap_ms": 1.178625039756298
+      },
+      "aloads_total": {
+        "seconds": 0.21289645810611546,
+        "heartbeat_ticks": 125,
+        "before_peak_rss_bytes": 154320896,
+        "after_peak_rss_bytes": 177717248,
+        "max_gap_ms": 2.14562495239079
+      },
+      "adumps_total": {
+        "seconds": 0.6066875830292702,
+        "heartbeat_ticks": 374,
+        "before_peak_rss_bytes": 177717248,
+        "after_peak_rss_bytes": 224968704,
+        "max_gap_ms": 20.69799997843802
+      },
+      "blocking_callback_5ms": {
+        "seconds": 0.006582541856914759,
+        "heartbeat_ticks": 0,
+        "before_peak_rss_bytes": 224968704,
+        "after_peak_rss_bytes": 224968704,
+        "max_gap_ms": 6.582541856914759
+      },
+      "cancel_materialization": {
+        "task_ms": 0.033207936212420464,
+        "completed_before_cancel": false
+      },
+      "cancel_snapshot": {
+        "task_ms": 0.07791584357619286,
+        "completed_before_cancel": false
+      },
+      "comment_parse": {
+        "seconds": 0.00884333299472928,
+        "heartbeat_ticks": 7,
+        "before_peak_rss_bytes": 247349248,
+        "after_peak_rss_bytes": 247349248,
+        "max_gap_ms": 1.2148329988121986
+      },
+      "cancel_parse": {
+        "task_ms": 0.034750206395983696,
+        "worker_stop_ms": 0.3594581503421068,
+        "completed_before_cancel": false
+      },
+      "cancel_render": {
+        "task_ms": 0.035041943192481995,
+        "worker_stop_ms": 0.20012515597045422,
+        "completed_before_cancel": false
+      },
+      "peak_rss_bytes": 299220992
+    }
+  ]
+}

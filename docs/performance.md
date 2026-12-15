@@ -1,0 +1,212 @@
+# Performance measurements and limits
+
+M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
+build, not a speed guarantee. The public API and default limits remain unchanged.
+
+## Reproduction
+
+Build an editable extension as in [development](development.md#build-and-verification-workflow)
+and confirm the facade and `_core` import from the checkout. Record the actual
+extension build command and flags alongside each report; Python's sysconfig
+flags alone cannot establish how a previously built extension was compiled.
+
+```sh
+.venv/bin/python benchmarks/suite.py --count 100000 --repeat 5 --warmup 1 --output /tmp/before.json
+.venv/bin/python benchmarks/asyncio_phases.py --count 100000 --repeat 3 > /tmp/async-before.json
+.venv/bin/python benchmarks/suite.py --case numbers --operation dumps --repeat 1 --profile /tmp/encode.prof --output /tmp/profile.json
+.venv/bin/python -c 'import pstats; pstats.Stats("/tmp/encode.prof").strip_dirs().sort_stats("cumulative").print_stats(25)'
+```
+
+Apply the candidate, rebuild if native code changed, then run the same commands
+with `after` filenames. Run benchmarks sequentially with other heavy work stopped;
+do not run profiling, builds or tests alongside timing observations. Reports
+include each sample, median end-to-end latency, characters/second, corpus version,
+source SHA-256, source/output character counts, interpreter/compiler/OS/architecture,
+build configuration/environment, import paths and Git state. `--compare` checks
+compatible contexts and workloads and prints candidate/baseline latency ratios:
+
+```sh
+.venv/bin/python benchmarks/suite.py --compare /tmp/before.json /tmp/after.json
+```
+
+The generated corpus is version 1, defined in [suite.py](../benchmarks/suite.py);
+no external corpus or reference implementation is vendored. It includes a tiny
+JSON5 config, arrays of small arrays, wide objects, integer arrays, Unicode and
+escaped strings, a long block comment, nesting up to the default 512 limit and an
+unterminated comment. Comment lengths are 64 times `count`. Only decoding applies
+to the invalid case; it measures rejection, not successful throughput. Tiny config
+samples average 1,000 calls; other samples time one call. Each sample uses a fresh
+subprocess with the configured number of discarded warmup calls. Validation and
+size traversal happen after timing/RSS capture. cProfile is diagnostic and its
+instrumented timings must not be used for speed comparisons.
+
+## Memory and async phases
+
+End-to-end RSS is process high-water RSS on macOS/Linux, normalized to bytes;
+Windows reports null for this unavailable metric. It includes imports, workload
+construction, warmup, intermediate representations and results. Peak growth
+subtracts the post-import, pre-workload high water. Growth/character is not bytes
+per allocation, a constant amplification factor or a total-memory limit.
+`source_object_bytes` uses `sys.getsizeof`; `python_graph_bytes` sums shallow sizes
+of unique objects in the workload's reference/input graph, excluding allocator
+overhead. The generated reference graph remains alive during decoding, so these
+RSS observations include it as well as the decoded result. Sharing and
+interned/singleton objects affect the graph estimate.
+
+The independent C++14 tool reports source/output capacities and native arena
+capacity estimates without Python headers:
+
+```sh
+cmake -S . -B /tmp/cjson5-storage -DCMAKE_BUILD_TYPE=Release -DCJSON5_BUILD_BENCHMARKS=ON
+cmake --build /tmp/cjson5-storage --config Release
+/tmp/cjson5-storage/cjson5_storage 100000
+```
+
+On multi-configuration generators the executable is under `Release/`. Record
+CMake's compiler and flags with the output. Arena accounting includes Node vector
+capacity, completion order, children, keys, key positions and text capacities.
+String capacity estimates also count inline storage already present in object
+sizes, so these are conservative nominal capacity totals, not exact live bytes.
+Allocator metadata, parser stacks and transient reallocation peaks are excluded.
+The tool's deterministic workloads are related to, but not byte-identical to,
+the Python suite; compare each tool only against itself.
+
+[asyncio_phases.py](../benchmarks/asyncio_phases.py) measures source transfer,
+native parse, Python materialization, Python snapshot, snapshot transfer, native
+render and end-to-end operations independently with a 1 ms heartbeat. It records
+monotonic process high-water RSS before/after each phase, not independent per-phase
+memory peaks. Cancellation reports distinguish caller delivery from native worker
+completion and flag operations that finished before cancellation. A separately
+labelled callback deliberately sleeps for 5 ms to expose caller-code delays.
+Preparation and other retained jobs count toward RSS; timings exclude preparation.
+The harness calls private phase interfaces for diagnosis; they are not public APIs.
+
+## Targets and input profiles
+
+For this optimization, the selected target is at least 10% lower median
+end-to-end encoding time on the fixed 100,000-integer and wide-object workloads
+on the recorded host, plus lower median snapshot time,
+without changing output, limits, hook behavior or cooperative work budgets. Check
+the entire suite, RSS, phase heartbeats and cancellation for tradeoffs. A result
+within run-to-run noise is inconclusive. These targets are review criteria for
+this experiment and never ordinary unit-test timing assertions.
+
+An initial profile for small untrusted configuration documents is
+`max_size=65536, max_depth=32, max_int_digits=128, allow_duplicate_keys=False`.
+Use the same options on decode and encode where applicable. This is an application
+starting point, not a universal security or memory guarantee: size caps constrain
+input/output units, and callbacks, Python graph snapshots, key sorting and single
+scalar conversions can still dominate memory or latency. Choose tighter values
+when an application's legitimate documents allow them. The raw dense-array
+measurements below explain why multi-megabyte caps need explicit memory planning.
+
+Measure a dense input at this profile's size boundary with
+`python benchmarks/suite.py --case bounded --count 32767 --repeat 5 --output /tmp/bounded.json`.
+This uses 32,767 zeros in a 65,535-character array, the profile options above and
+compact separators for encoding. Larger counts are clamped to this workload size;
+it is a size-boundary probe, not a representative config or a worst-case proof.
+
+## Broader platform validation
+
+M4 proposes Linux arm64 separately from the existing Linux x86-64, macOS arm64
+and Windows CI jobs. The `ubuntu-24.04-arm` jobs exercise GIL-enabled CPython
+3.11–3.14, isolated sdist/wheel builds, fresh installations of both, the full
+semantic/async suite and the independent C++14 core. The PR checks are the source
+of remote validation evidence. A configured job alone does not establish support.
+No PyPy, free-threaded, subinterpreter, abi3 or other runtime support is added.
+
+## M4 observations
+
+Observed on 2026-12-14: Apple M1 Max, 64 GiB RAM, macOS 27.2.1 arm64,
+GIL-enabled CPython 3.12.8, Apple clang 21.0.0, setuptools extension using
+`-O3 -DNDEBUG -g -std=c++14 -Wall -Wextra` (plus Python's platform flags).
+The existing M3 extension is identical for both runs; only Python snapshot cap
+selection changes. The native storage tool uses CMake Release
+`-O3 -DNDEBUG -std=c++14`.
+
+Baseline is merged M3 commit `8d6df2929f595047decfcfe8a92913e8a96d8af9`.
+To reproduce the baseline on another checkout, copy the benchmark tools from this
+PR into that checkout, build/install it, then run the commands above. The
+candidate is this PR's `_encoder.py` change. Both reports identify the baseline
+Git HEAD plus a dirty worktree; the optimization had not yet been committed.
+The CPU query was unavailable inside the benchmark sandbox; the model and RAM
+above were read separately with `sysctl`.
+
+Raw observations: [sync before](../benchmarks/results/m4-before.json),
+[sync after](../benchmarks/results/m4-after.json),
+[async before](../benchmarks/results/m4-async-before.json),
+[async after](../benchmarks/results/m4-async-after.json),
+[bounded input profile](../benchmarks/results/m4-bounded.json),
+[native storage](../benchmarks/results/m4-storage.jsonl).
+Sync: five fresh processes per operation/workload, one discarded warmup per
+process, count 100,000. Async: three fresh processes, no warmup, count 100,000.
+The sync and async harnesses ran sequentially, without concurrent builds/tests.
+
+| Encode workload | Baseline median (s) | Candidate median (s) | Candidate/baseline |
+| --- | ---: | ---: | ---: |
+| Tiny config (per call, 1,000-call samples) | 0.00001154 | 0.00001093 | 0.947 |
+| Arrays of small arrays | 0.67907 | 0.63225 | 0.931 |
+| Wide object | 0.23910 | 0.18871 | 0.789 |
+| Integer array | 0.19056 | 0.14992 | 0.787 |
+| Unicode strings | 0.12573 | 0.12610 | 1.003 |
+| Depth 512 | 0.0007163 | 0.0007045 | 0.984 |
+
+The two targeted sync workloads improved by about 21% in these runs. Decode
+medians stayed within 2.2% of baseline across this suite; string encoding was
+within 0.3%. These are observations, not general speed claims. cProfile on the
+100,000-integer encode identified 100,000 calls to `number` and `sorted`, plus
+100,000 sorting-key lambda calls. The candidate removes those 200,000 sorting
+and key calls. Profiling timings are excluded from the comparison.
+
+| Async phase | Baseline median (s) | Candidate median (s) | Largest gap before/after (ms) |
+| --- | ---: | ---: | ---: |
+| Source transfer | 0.00216 | 0.00212 | 1.662 / 1.558 |
+| Native parse | 0.01556 | 0.01563 | 1.610 / 1.532 |
+| Python materialization | 0.19801 | 0.19715 | 2.266 / 2.294 |
+| Python object snapshot | 0.31586 | 0.27612 | 10.675 / 11.751 |
+| Snapshot transfer | 0.23303 | 0.23064 | 2.991 / 3.009 |
+| Native render | 0.02553 | 0.02545 | 1.274 / 1.328 |
+| End-to-end aloads | 0.21290 | 0.21172 | 2.242 / 2.165 |
+| End-to-end adumps | 0.60669 | 0.56636 | 21.038 / 21.118 |
+| Long comment parse | 0.00880 | 0.00877 | 1.215 / 1.324 |
+
+Async snapshot time fell about 13%, and adumps about 7%. Maximum gaps did not
+improve: unchanged batching, allocation, hashing and cleanup still matter. All
+large phases show independent heartbeat progress in every run. The deliberately
+blocking 5 ms callback produced no heartbeat ticks during its short operation,
+with observed gaps of 5.33–7.84 ms across before/after runs.
+Native parse/render cancellation occurred before completion in all samples.
+Candidate median caller/worker-stop latencies were 0.036/0.374 ms for parsing and
+0.041/0.219 ms for rendering; baseline was 0.036/0.359 ms and 0.035/0.204 ms.
+Snapshot cancellation delivery medians were 0.079 ms before and 0.084 ms after.
+No tighter cancellation or heartbeat guarantee follows from these observations.
+
+Candidate sync process peaks were 69.7–73.7 MB for decoding integer arrays and
+87.0–88.2 MB for encoding them. Wide-object encoding peaked at 124.5–126.8 MB;
+Unicode-string encoding at 126.5–130.4 MB. Async combined-workload peaks were
+297.5–300.5 MB, versus 298.3–299.2 MB before. There is no demonstrated RSS
+improvement. Output/source size alone is an inadequate total-memory budget.
+
+Native-only capacity accounting for 100,000 integers: 588,891 input characters,
+2.62 MB source capacity, 20.58 MB arena estimate and 5.24 MB output capacity
+coexist. Each Node occupies 112 bytes before variable storage. A wide object
+uses a 28.77 MB arena estimate; 100,000 short Unicode strings use 20.78 MB.
+The long-comment source is 6,400,005 characters and has 51.20 MB capacity while
+its one-node arena estimate is only 196 bytes. These distinctions motivate the
+small initial configuration cap above; they do not establish an allocation bound.
+The 65,535-character dense bounded-profile probe decoded in a median 0.0165 s
+with 36.4–40.6 MB process peaks and encoded in 0.0451 s with 43.6–44.3 MB peaks
+(same five-process, one-warmup method). Even this small input can need tens of
+megabytes including the interpreter, source, reference graph and conversion.
+
+Local validation: checkout facade/extension import confirmed; root unittest
+discovery passes 76 tests. New SAFE-03 coverage checks project/interpreter cap
+precedence and ties, positive/negative values and keys, exact boundaries,
+disabled interpreter caps, huge project caps, and callback changes during both
+sync and async encoding. Existing round trips, hook/error/cleanup, concurrency,
+responsiveness and cancellation checks remain passing. CMake/CTest passes the
+independent core and builds/runs storage accounting; native ASan/UBSan passes
+40,000 parser and 20,000 renderer seeded fuzz/mutation cases. Isolated sdist/wheel
+builds, archive checks and fresh wheel/source installs pass all 66 semantic tests
+per artifact. No timing thresholds are added to ordinary tests, and no public
+signatures, defaults, conversion policies or native ownership rules change.

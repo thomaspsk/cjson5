@@ -56,6 +56,7 @@ The first-pass design defines the intended behavior separately from today's code
 - [Architecture](architecture.md): C++ core, Python bindings, ownership and async execution.
 - [API](docs/api.md): signatures, defaults, hooks, errors and file protocols.
 - [Development baseline](docs/development.md): existing defects, verification plan and next steps.
+- [Performance measurements](docs/performance.md): M4 workloads, profiling, memory accounting and measured limits.
 - [Agent guidance](AGENTS.md): repository instructions for coding agents.
 
 All documented sync and asyncio calls are implemented. Async calls parse/render

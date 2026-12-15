@@ -215,3 +215,10 @@ there is no zero-copy or low-memory promise. Sorting is O(k log k), and Python
 numeric conversions/hooks may dominate parser time. Apply optimizations only
 after conformance and failure cleanup are covered. SIMD, direct Python object
 construction and eliminating the arena are later experiments, not prerequisites.
+
+M4's [performance suite](docs/performance.md) records end-to-end samples, phase
+heartbeats/cancellation and separate native capacity/Python graph estimates.
+Profiling identified per-integer encoder cap sorting: snapshotting now selects
+the stricter cap directly, retaining project precedence on ties and reading the
+active interpreter cap for every integer. It does not cache interpreter-global
+state or change conversion batches, native storage or the GIL model.
