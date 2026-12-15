@@ -265,19 +265,44 @@ Callback and I/O exceptions propagate; async cancellation propagates as
 [limits and errors](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md#limits-and-errors)
 for precise diagnostics and failure behavior.
 
-## Development and contributing
+## How to contribute
+
+Open a [pull request](https://github.com/thomaspsk/cjson5/pulls) against
+`thomaspsk/cjson5`, targeting `main`, or
+[create an issue](https://github.com/thomaspsk/cjson5/issues/new) to report a bug,
+suggest an improvement or propose work for another contributor to pick up.
+Issues provide a place to discuss the value and scope of proposed work; the
+maintainers prioritize changes that fit the library. A separate issue is optional
+when opening a PR.
+
+Describe the problem and intended outcome. For bugs, include a minimal example
+and expected versus actual behavior. Before pushing code changes, run the
+verification command below and any additional checks relevant to the change;
+include the results in your PR. Documentation-only changes need link and
+consistency checks.
+
+Humans and agents use the same guidance:
+
+- [Contribution guide](CONTRIBUTING.md) and [workflow](docs/workflow.md).
+- [Agent guidance and repository skills](AGENTS.md).
+- [Verification skill](.agents/skills/how-to-verify/SKILL.md) and
+  [verification guide](docs/verification.md) for setup, checks and troubleshooting.
+- [PR template](.github/pull_request_template.md) for behavior, validation, risks
+  and AI assistance.
+
+## Development
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install -e .
-.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -m pip install --require-hashes -r requirements/dev.txt
+.venv/bin/python tools/verify.py
 ```
 
-Setuptools builds `cjson5._core`; CMake is optional and tests the independent
-native core. Development commands above use POSIX paths; on Windows use
+Setuptools builds `cjson5._core`. Full verification uses CMake 3.22+ to test the
+independent native core; see the [verification guide](docs/verification.md).
+Development commands above use POSIX paths; on Windows use
 `.venv\Scripts\python.exe`.
 
-- [Contributing](https://github.com/thomaspsk/cjson5/blob/main/CONTRIBUTING.md)
 - [API reference](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md)
 - [Changelog](https://github.com/thomaspsk/cjson5/blob/main/CHANGELOG.md)
 - [Release rollout](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md)

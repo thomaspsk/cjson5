@@ -420,36 +420,11 @@ remain indivisible GIL-held work pending the M3 conversion design.
 
 ## Build and verification workflow
 
-From the repository root, with a C++14 compiler and Python development headers:
-
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -e .
-.venv/bin/python -c 'import cjson5; from cjson5 import _core; print(cjson5.__file__); print(_core.__file__)'
-.venv/bin/python -m unittest discover -s tests -v
-cmake -S . -B /tmp/cjson5-native -DCMAKE_BUILD_TYPE=Debug
-cmake --build /tmp/cjson5-native
-ctest --test-dir /tmp/cjson5-native --output-on-failure
-```
-
-The editable import should resolve to `src/cjson5/__init__.py` and the built
-`src/cjson5/_core` extension in this checkout. Remove any old top-level cjson5
-extension artifacts from earlier builds if they shadow the facade. Do not use
-`PYTHONPATH` to mask a failed extension build. No runtime dependencies are added.
-
-Native bounds/lifetime checks, using a compiler with ASan/UBSan support:
-
-```sh
-clang++ -std=c++14 -Wall -Wextra -Werror -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc/native src/native/parser.cpp tests/native/test_parser.cpp -o /tmp/cjson5-sanitized
-/tmp/cjson5-sanitized
-```
-
-The native executable checks syntax failures, every prefix of a mixed JSON5
-sample, depth boundaries, embedded NUL and 40,000 random/mutated inputs with seed
-20261214.
-This bounded smoke fuzz run is not sustained coverage-guided fuzzing or an
-allocation-failure audit. Python tests also compare 100 seeded container trees
-against stdlib json and exercise repeated error recovery and silent calls.
+Current setup, the shared local/CI checker, pinned dependencies, sanitizer
+commands and troubleshooting live in [verification.md](verification.md).
+Use [workflow.md](workflow.md) for contribution and review procedures.
+Commands and measurements in the milestone sections below/above are historical
+records, not alternate current setup procedures.
 
 ## M0 validation record
 

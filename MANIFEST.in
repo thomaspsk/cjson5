@@ -1,6 +1,9 @@
 include LICENSE README.md AGENTS.md CMakeLists.txt requirements.md architecture.md
 include CHANGELOG.md CONTRIBUTING.md SECURITY.md
+include .github/pull_request_template.md
 recursive-include docs *.md *.txt
+recursive-include requirements *.in *.txt
+recursive-include .agents/skills *.md
 recursive-include src/native *.hpp *.cpp
 recursive-include tests *.py *.cpp *.txt
 recursive-include tools *.py

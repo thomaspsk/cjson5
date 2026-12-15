@@ -20,7 +20,11 @@ def main(directory):
                  'src/native/parser.cpp', 'src/native/parser.hpp', 'src/native/encoder.cpp',
                  'src/native/encoder.hpp', 'src/native/async.cpp', 'src/native/python.cpp', 'src/native/unicode.hpp',
                  'src/cjson5/__init__.pyi', 'src/cjson5/py.typed',
-                 'tools/check_release.py', 'tools/test_installed.py'):
+                 'tools/check_release.py', 'tools/test_installed.py', 'tools/verify.py',
+                 'docs/verification.md', 'docs/workflow.md',
+                 'requirements/dev.txt', 'requirements/dev.in', 'requirements/build.txt',
+                 '.github/pull_request_template.md',
+                 '.agents/skills/how-to-verify/SKILL.md'):
         assert path in names, path
     with zipfile.ZipFile(wheels[0]) as archive:
         names = archive.namelist()
