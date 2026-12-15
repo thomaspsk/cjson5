@@ -13,19 +13,21 @@ import cjson5
 from cjson5 import _core
 
 
-def main():
+def main(expected_version=None):
     package = Path(cjson5.__file__).resolve().parent
     assert package == Path(_core.__file__).resolve().parent
     assert package.parent.name in ('site-packages', 'dist-packages'), package
     assert (package / 'py.typed').is_file()
     assert (package / '__init__.pyi').is_file()
     dist = metadata.distribution('cjson5')
-    assert dist.version == '0.1.0rc1'
+    if expected_version is not None:
+        assert dist.version == expected_version, (dist.version, expected_version)
     assert not dist.requires, dist.requires
     files = [str(file).replace('\\', '/') for file in dist.files]
     for name in ('LICENSE', 'UNICODE-LICENSE.txt'):
         assert any(file.endswith('/' + name) for file in files), (name, files)
     assert dist.metadata['Requires-Python'] == '>=3.11'
+    assert dist.metadata['License-Expression'] == 'CC0-1.0 AND Unicode-3.0'
     settings = {'name': 'é😀', 'items': [1, 2.5, True, None]}
     text = cjson5.dumps(settings, quote_keys=False, quote_style='single', trailing_commas=True)
     assert cjson5.loads(text) == settings

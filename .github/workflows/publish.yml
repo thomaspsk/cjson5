@@ -1,0 +1,119 @@
+name: Publish reviewed distributions
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful wheels.yml run for this release tag's commit
+        type: string
+        required: true
+      index:
+        description: Package index (production requires matching TestPyPI hashes)
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish-${{ github.ref }}-${{ inputs.index }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Require a release tag on main and a successful build
+        env:
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+          RELEASE_INDEX: ${{ inputs.index }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF" == refs/tags/v* ]]
+          [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$RELEASE_INDEX" == testpypi || "$RELEASE_INDEX" == pypi ]]
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" > build-run.json
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-distributions
+          path: release
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+      - name: Check build identity, version, complete matrix and hashes
+        run: >-
+          python tools/check_release.py release/dist
+          --tag "$GITHUB_REF_NAME" --commit "$GITHUB_SHA"
+          --manifest release/manifest.json --build-run build-run.json
+          --repository "$GITHUB_REPOSITORY"
+      - name: Require identical files on TestPyPI before production
+        if: inputs.index == 'pypi'
+        run: >-
+          python tools/check_release.py release/dist --commit "$GITHUB_SHA"
+          --manifest release/manifest.json --testpypi
+      - id: version
+        run: echo "version=$(python tools/check_release.py --print-version)" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.index }}
+      url: ${{ inputs.index == 'testpypi' && 'https://test.pypi.org/p/cjson5' || 'https://pypi.org/p/cjson5' }}
+    permissions:
+      actions: read
+      id-token: write
+    steps:
+      # No source checkout, build tools or package code in this OIDC-enabled job.
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-distributions
+          path: release
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: release/dist/
+          repository-url: ${{ inputs.index == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}
+
+  smoke:
+    needs: [verify, publish]
+    name: Index install / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install the exact version from the selected index
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+          INDEX_URL: ${{ inputs.index == 'testpypi' && 'https://test.pypi.org/simple/' || 'https://pypi.org/simple/' }}
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if python -m pip install --no-cache-dir --no-deps --only-binary=:all: --index-url "$INDEX_URL" "cjson5==$RELEASE_VERSION"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
+      - run: python -I tools/test_installed.py

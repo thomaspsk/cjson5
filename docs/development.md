@@ -5,6 +5,42 @@ implementation and the proposed [requirements](../requirements.md).
 Findings and M0–M3 work were reviewed on 2026-12-14. M0/M1 sections are
 historical milestone records; current asyncio and synchronous status is recorded below.
 
+## Release preparation
+
+The [rollout/runbook](releasing.md) extends the completed implementation plan
+with R0–R4 for public PyPI distribution. `pyproject.toml` now owns static metadata
+and the unchanged `0.1.0rc1` version; setuptools 77.0.3+ supplies SPDX/license-file
+metadata for the existing CC0 dedication and Unicode License v3 notice. No
+runtime dependency, public API or native execution policy changes.
+
+User documentation, contribution/security guidance and a changelog accompany
+portable-wheel and publishing workflows. The build expects 20 wheels plus one
+sdist and records commit/SHA-256 provenance. Publication requires a matching
+release tag, a successful non-PR build from main history and verified artifacts;
+production also checks that identical files are already on TestPyPI. Index smoke
+checks run installed semantics on each architecture. Account/environment setup,
+remote wheel validation and actual publication are tracked in the runbook.
+
+Local validation on macOS arm64, CPython 3.12.8 and Apple clang 21.0.0:
+
+- Editable build/import paths point to this checkout's facade and native extension.
+  Root discovery passes 85 tests, including nine release-gate tests for complete
+  artifacts, metadata/dependencies, unsupported runtimes, build provenance,
+  tag/hash mismatches, auditwheel's compatible platform tags and exact TestPyPI
+  file/hash comparisons. The revised validator also passes the complete 21-file
+  artifact set downloaded from the remote wheel preview.
+- Isolated `python -m build` with setuptools 84.2.1 and wheel 0.48.0 produces a
+  wheel from the sdist. Archive coverage and `twine check --strict` (Twine 7.0.0)
+  pass. Fresh wheel and source installations each pass all 66 semantic tests in
+  isolated mode; metadata, typing, licenses and import locations are checked.
+- CMake Release builds the independent C++14 core/storage tool; CTest passes
+  parser, encoder and storage checks. Native code is unchanged in this work;
+  sanitizers remain part of the remote release gates.
+- cibuildwheel 4.3.5 selects exactly the intended 20 non-free-threaded builds.
+  actionlint 1.7.12, YAML parsing, local Markdown file links and `git diff --check`
+  pass. Portable-wheel builds and index publication require remote evidence;
+  local runner-specific wheels are not presented as portable release artifacts.
+
 ## M4 implementation
 
 The [performance record](performance.md) defines versioned deterministic workloads,
