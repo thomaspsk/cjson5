@@ -12,13 +12,15 @@ def main(directory):
     assert len(sources) == len(wheels) == 1, (sources, wheels)
     with tarfile.open(sources[0]) as archive:
         names = {name.split('/', 1)[1] for name in archive.getnames() if '/' in name}
-    for path in ('LICENSE', 'README.md', 'pyproject.toml', 'setup.py', 'docs/api.md',
+    for path in ('LICENSE', 'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md',
+                 'pyproject.toml', 'setup.py', 'docs/api.md', 'docs/releasing.md',
                  'docs/development.md', 'docs/performance.md', 'docs/UNICODE-LICENSE.txt',
                  'benchmarks/suite.py', 'benchmarks/storage.cpp', 'benchmarks/asyncio_phases.py',
                  'benchmarks/results/m4-before.json', 'benchmarks/results/m4-after.json',
                  'src/native/parser.cpp', 'src/native/parser.hpp', 'src/native/encoder.cpp',
                  'src/native/encoder.hpp', 'src/native/async.cpp', 'src/native/python.cpp', 'src/native/unicode.hpp',
-                 'src/cjson5/__init__.pyi', 'src/cjson5/py.typed'):
+                 'src/cjson5/__init__.pyi', 'src/cjson5/py.typed',
+                 'tools/check_release.py', 'tools/test_installed.py'):
         assert path in names, path
     with zipfile.ZipFile(wheels[0]) as archive:
         names = archive.namelist()
