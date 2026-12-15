@@ -1,5 +1,6 @@
 #include "parser.hpp"
 #include "unicode.hpp"
+#include <algorithm>
 #include <utility>
 
 namespace cjson5 {
@@ -16,6 +17,14 @@ int hex(char32_t c) {
 class Parser {
     const std::u32string& source;
     const std::size_t max_depth;
+    const std::atomic<bool>* cancel;
+    std::size_t next_check = 0;
+    void poll() {
+        if (pos >= next_check) {
+            check_cancel(cancel);
+            next_check = pos + 65536;
+        }
+    }
     std::size_t pos = 0;
     Document doc;
     std::vector<Frame> stack;
@@ -27,16 +36,17 @@ class Parser {
     }
     void trivia() {
         while (pos < source.size()) {
+            poll();
             const auto c = source[pos];
             if (whitespace(c)) ++pos;
             else if (c == U'/' && source.size() - pos >= 2) {
                 if (source[pos + 1] == U'/') {
                     pos += 2;
-                    while (pos < source.size() && !line_end(source[pos])) ++pos;
+                    while (pos < source.size() && !line_end(source[pos])) { poll(); ++pos; }
                 } else if (source[pos + 1] == U'*') {
                     pos += 2;
                     while (source.size() - pos >= 2 &&
-                           !(source[pos] == U'*' && source[pos + 1] == U'/')) ++pos;
+                           !(source[pos] == U'*' && source[pos + 1] == U'/')) { poll(); ++pos; }
                     if (source.size() - pos < 2)
                         throw ParseError("Unterminated comment", source.size());
                     pos += 2;
@@ -57,6 +67,7 @@ class Parser {
         const auto quote = source[pos++];
         std::u32string result;
         while (pos < source.size()) {
+            poll();
             const auto at = pos;
             auto c = source[pos++];
             if (c == quote) return result;
@@ -114,6 +125,7 @@ class Parser {
         if (peek() == U'\'' || peek() == U'"') return string();
         std::u32string result;
         while (pos < source.size()) {
+            poll();
             const auto at = pos;
             auto c = source[pos];
             if (c == U'\\') {
@@ -148,21 +160,21 @@ class Parser {
         if (take(U'0')) {
             if (take(U'x') || take(U'X')) {
                 const auto start = pos;
-                while (pos < source.size() && hex(source[pos]) >= 0) ++pos;
+                while (pos < source.size() && hex(source[pos]) >= 0) { poll(); ++pos; }
                 if (pos == start) throw ParseError("Expected hexadecimal digit", pos);
                 return Kind::integer;
             }
             if (digit(peek())) throw ParseError("Leading decimal zero", pos);
         } else {
             const auto start = pos;
-            while (pos < source.size() && digit(source[pos])) ++pos;
+            while (pos < source.size() && digit(source[pos])) { poll(); ++pos; }
             if (start == pos && peek() != U'.') throw ParseError("Expected number", pos);
         }
         bool floating = false;
         if (take(U'.')) {
             floating = true;
             const auto start = pos;
-            while (pos < source.size() && digit(source[pos])) ++pos;
+            while (pos < source.size() && digit(source[pos])) { poll(); ++pos; }
             // A leading dot requires a following decimal digit.
             if (start == pos && (start < 2 || !digit(source[start - 2])))
                 throw ParseError("Expected fractional digit", pos);
@@ -171,16 +183,25 @@ class Parser {
             floating = true;
             if (!take(U'+')) take(U'-');
             const auto start = pos;
-            while (pos < source.size() && digit(source[pos])) ++pos;
+            while (pos < source.size() && digit(source[pos])) { poll(); ++pos; }
             if (start == pos) throw ParseError("Expected exponent digit", pos);
         }
         return floating ? Kind::floating : Kind::integer;
+    }
+    std::u32string lexeme(std::size_t start) {
+        std::u32string text;
+        for (auto at = start; at < pos; at += 65536) {
+            check_cancel(cancel);
+            text.append(source, at, std::min<std::size_t>(65536, pos - at));
+        }
+        return text;
     }
     void value() {
         if (pos == source.size()) throw ParseError("Expected value", pos);
         const auto start = pos;
         const auto c = peek();
         const auto index = doc.nodes.size();
+        if (index % 256 == 0) check_cancel(cancel);
         Node node{Kind::null, start, {}, {}, {}, {}};
         const bool container = c == U'{' || c == U'[';
         if (container) {
@@ -192,11 +213,11 @@ class Parser {
             node.text = string();
         } else if (word(U"true") || word(U"false")) {
             node.kind = Kind::boolean;
-            node.text = source.substr(start, pos - start);
+            node.text = lexeme(start);
         } else if (word(U"null")) node.kind = Kind::null;
         else if (c == U'+' || c == U'-' || c == U'.' || digit(c) || c == U'I' || c == U'N') {
             node.kind = number();
-            node.text = source.substr(start, pos - start);
+            node.text = lexeme(start);
         } else throw ParseError("Expected value", pos);
         doc.nodes.push_back(std::move(node));
         if (!stack.empty()) doc.nodes[stack.back().node].children.push_back(index);
@@ -204,13 +225,16 @@ class Parser {
         else doc.completed.push_back(index);
     }
     void close() {
+        if (doc.completed.size() % 256 == 0) check_cancel(cancel);
         ++pos;
         doc.completed.push_back(stack.back().node);
         stack.pop_back();
     }
 public:
-    Parser(const std::u32string& text, std::size_t depth) : source(text), max_depth(depth) {}
+    Parser(const std::u32string& text, std::size_t depth, const std::atomic<bool>* token)
+        : source(text), max_depth(depth), cancel(token) {}
     Document run() {
+        check_cancel(cancel);
         trivia();
         value();
         while (!stack.empty()) {
@@ -250,7 +274,8 @@ public:
     }
 };
 }  // namespace
-Document parse(const std::u32string& source, std::size_t max_depth) {
-    return Parser(source, max_depth).run();
+Document parse(const std::u32string& source, std::size_t max_depth,
+               const std::atomic<bool>* cancel) {
+    return Parser(source, max_depth, cancel).run();
 }
 }  // namespace cjson5

@@ -1,4 +1,4 @@
-"""Synchronous JSON5 conversion backed by a Python-independent C++14 core."""
+"""Synchronous and asyncio JSON5 conversion backed by a Python-independent C++14 core."""
 
 import inspect
 import json
@@ -7,7 +7,7 @@ import warnings
 
 from . import _core
 
-__all__ = ['loads', 'load', 'dumps', 'dump', 'JSON5DecodeError', 'JSONDecodeError',
+__all__ = ['loads', 'load', 'dumps', 'dump', 'aloads', 'aload', 'adumps', 'adump', 'JSON5DecodeError', 'JSONDecodeError',
            'JSON5LimitError', 'JSON5Warning']
 
 
@@ -114,22 +114,60 @@ def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
     if isinstance(s, bytes):
         s = s.decode(json.detect_encoding(s), errors='strict')
 
+    policy = _decode_policy(s, object_hook=object_hook, object_pairs_hook=object_pairs_hook,
+                            parse_float=parse_float, parse_int=parse_int,
+                            parse_constant=parse_constant, allow_duplicate_keys=allow_duplicate_keys,
+                            max_int_digits=max_int_digits)
+    return _core.decode(s, min(max_depth, sys.maxsize), policy, JSON5DecodeError, JSON5LimitError)
+
+
+class _GeneratorStop(Exception):
+    """Carry StopIteration across internal generators without PEP 479 coercion."""
+    def __init__(self, original):
+        self.original = original
+
+
+def _finish(steps):
+    while True:
+        try:
+            next(steps)
+        except _GeneratorStop as stopped:
+            raise stopped.original
+        except StopIteration as done:
+            return done.value
+
+
+def _object_policy(s, triples, object_hook, object_pairs_hook, allow_duplicate_keys):
+    try:
+        seen, pairs = set(), []
+        for key, child, pos in triples:
+            if not allow_duplicate_keys:
+                if key in seen:
+                    raise JSON5DecodeError('Duplicate object key', s, pos)
+                seen.add(key)
+            pairs.append((key, child))
+            yield
+        if object_pairs_hook is not None:
+            return _call(object_pairs_hook, pairs)
+        result = {}
+        for key, child in pairs:
+            result[key] = child
+            yield
+        return _call(object_hook, result) if object_hook is not None else result
+    except StopIteration as error:
+        raise _GeneratorStop(error) from None
+
+
+def _decode_policy(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
+                   parse_int=None, parse_constant=None, allow_duplicate_keys=True,
+                   max_int_digits=None):
     def policy(kind, value, pos):
         if kind == 'warning':
             warnings.warn(JSON5Warning(s, pos), stacklevel=3)
             return None
         if kind == 'object':
-            if not allow_duplicate_keys:
-                seen = set()
-                for key, _, key_pos in value:
-                    if key in seen:
-                        raise JSON5DecodeError('Duplicate object key', s, key_pos)
-                    seen.add(key)
-            pairs = [(key, child) for key, child, _ in value]
-            if object_pairs_hook is not None:
-                return _call(object_pairs_hook, pairs)
-            result = dict(pairs)
-            return _call(object_hook, result) if object_hook is not None else result
+            return _finish(_object_policy(s, value, object_hook, object_pairs_hook,
+                                          allow_duplicate_keys))
         if kind == 'integer':
             magnitude = value.lstrip('+-')
             base = 16 if magnitude.lower().startswith('0x') else 10
@@ -149,7 +187,7 @@ def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
         canonical = 'NaN' if value.endswith('NaN') else value.lstrip('+')
         return _call(parse_constant, canonical) if parse_constant is not None else float(canonical)
 
-    return _core.decode(s, min(max_depth, sys.maxsize), policy, JSON5DecodeError, JSON5LimitError)
+    return policy
 
 
 # Import after shared policies/exceptions to keep one sync conversion contract.
@@ -214,3 +252,7 @@ def dump(obj, fp, *, skipkeys=False, ensure_ascii=True, check_circular=True,
             if written <= 0 or written > len(chunk):
                 raise OSError('invalid write character count')
             chunk = chunk[written:]
+
+
+# Importing these coroutine definitions starts no loop, executor or background work.
+from ._async import aloads, aload, adumps, adump

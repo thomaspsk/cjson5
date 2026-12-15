@@ -1,7 +1,7 @@
 # Python API
 
 Status: the synchronous `loads`, `load`, `dumps`, `dump`, exceptions and warnings
-below are implemented through M2. Asyncio APIs remain proposed for M3.
+and asyncio counterparts below are implemented through M3.
 [Requirements](../requirements.md) define scope. Familiar names/defaults take
 inspiration from [Python json](https://docs.python.org/3.14/library/json.html);
 cjson5 is not a drop-in replacement. cls, encoder/decoder classes, raw_decode, iterencode,
@@ -126,7 +126,9 @@ Callbacks are synchronous. Reject coroutine functions as hook options. If a
 callback returns an awaitable, raise TypeError (and close a freshly returned
 coroutine to avoid an unawaited-coroutine warning). A hook may call cjson5 again.
 The original callback exception must reach the caller without being disguised as
-a syntax error. Async entry points call hooks on the awaiting loop thread.
+a syntax error. As with other Python coroutines, StopIteration escaping an async
+call becomes RuntimeError with the original exception as its cause; synchronous
+calls preserve StopIteration itself. Async entry points call hooks on the awaiting loop thread.
 
 ## Encoding and formatting
 
@@ -212,7 +214,28 @@ JSON5 recognizes more line separators, line numbers intentionally extend stdlib
 JSON's convention. Warn once per document at the first raw separator inside a
 string; warning filters can turn that warning into an exception.
 
-## Usage (async calls require M3)
+## Async execution and cancellation
+
+Async calls use the running asyncio loop and its shared default executor. Native
+parse/render releases the GIL; graph conversion, snapshots and synchronous hooks
+run in cooperative batches in the awaiting task, retaining its contextvars.
+There is no loop/executor creation during import or synchronous calls.
+
+Cancellation propagates as CancelledError. No new hooks or I/O run after it is
+observed. A native worker retains its source/arena/output and receives an atomic
+stop signal; the coroutine need not wait for that worker to unwind. Its eventual
+exception is retrieved. An external read/write already in flight may have effects;
+a failed or cancelled dump is not transactional.
+
+These are buffered, cooperatively responsive APIs, with no real-time latency or
+constant-memory promise. Python sorting, hashing, numeric conversions, option
+validation, mutable byte snapshots, final string joins, error-coordinate scans,
+allocations and cleanup remain indivisible; synchronous user callbacks can block
+the loop. Native allocations/reallocations can also delay cancellation. Measured
+phase gaps and cancellation latency are in [development](development.md#m3-implementation).
+Do not mutate input data or share a stream concurrently during a call.
+
+## Usage
 
 ```python
 import cjson5

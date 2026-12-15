@@ -64,3 +64,46 @@ def dump(obj: Any, fp: _Writer, *, skipkeys: bool = ..., ensure_ascii: bool = ..
          trailing_commas: bool = ..., allow_duplicate_keys: bool = ...,
          max_depth: int = ..., max_size: int | None = ...,
          max_int_digits: int | None = ...) -> None: ...
+
+
+class _AsyncReader(Protocol):
+    async def read(self, size: int, /) -> str | bytes: ...
+
+class _AsyncWriter(Protocol):
+    async def write(self, text: str, /) -> int | None: ...
+
+async def aloads(s: str | bytes | bytearray, *,
+          object_hook: Callable[[dict[str, Any]], Any] | None = ...,
+          object_pairs_hook: Callable[[list[tuple[str, Any]]], Any] | None = ...,
+          parse_float: Callable[[str], Any] | None = ...,
+          parse_int: Callable[[str], Any] | None = ...,
+          parse_constant: Callable[[str], Any] | None = ...,
+          allow_duplicate_keys: bool = ..., max_depth: int = ...,
+          max_size: int | None = ..., max_int_digits: int | None = ...) -> Any: ...
+
+async def aload(fp: _AsyncReader, *,
+         object_hook: Callable[[dict[str, Any]], Any] | None = ...,
+         object_pairs_hook: Callable[[list[tuple[str, Any]]], Any] | None = ...,
+         parse_float: Callable[[str], Any] | None = ...,
+         parse_int: Callable[[str], Any] | None = ...,
+         parse_constant: Callable[[str], Any] | None = ...,
+         allow_duplicate_keys: bool = ..., max_depth: int = ...,
+         max_size: int | None = ..., max_int_digits: int | None = ...) -> Any: ...
+
+async def adumps(obj: Any, *, skipkeys: bool = ..., ensure_ascii: bool = ...,
+          check_circular: bool = ..., allow_nan: bool = ...,
+          indent: int | str | None = ..., separators: tuple[str, str] | None = ...,
+          default: Callable[[Any], Any] | None = ..., sort_keys: bool = ...,
+          quote_keys: bool = ..., quote_style: Literal['double', 'single'] = ...,
+          trailing_commas: bool = ..., allow_duplicate_keys: bool = ...,
+          max_depth: int = ..., max_size: int | None = ...,
+          max_int_digits: int | None = ...) -> str: ...
+
+async def adump(obj: Any, fp: _AsyncWriter, *, skipkeys: bool = ..., ensure_ascii: bool = ...,
+         check_circular: bool = ..., allow_nan: bool = ...,
+         indent: int | str | None = ..., separators: tuple[str, str] | None = ...,
+         default: Callable[[Any], Any] | None = ..., sort_keys: bool = ...,
+         quote_keys: bool = ..., quote_style: Literal['double', 'single'] = ...,
+         trailing_commas: bool = ..., allow_duplicate_keys: bool = ...,
+         max_depth: int = ..., max_size: int | None = ...,
+         max_int_digits: int | None = ...) -> None: ...

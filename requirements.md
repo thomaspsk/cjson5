@@ -1,7 +1,7 @@
 # cjson5 requirements
 
 Status: first-pass design draft, 2026-12-14. This describes the intended library,
-with M0–M2 implemented as recorded in [development](docs/development.md).
+with M0–M3 implemented as recorded in [development](docs/development.md).
 MUST means a release requirement,
 SHOULD means a preferred implementation with documented exceptions, and MAY means
 optional scope. The milestone column identifies when a requirement becomes due.

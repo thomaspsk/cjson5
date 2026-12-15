@@ -2,7 +2,7 @@
 
 cjson5 is a C++ extension for reading and writing
 [JSON5](https://spec.json5.org/) from Python. The synchronous interface follows the
-familiar `loads`, `load`, `dumps` and `dump` pattern. Explicit async/await APIs are planned for M3.
+familiar `loads`, `load`, `dumps` and `dump` pattern. M3 adds the explicit asyncio counterparts `aloads`, `aload`, `adumps` and `adump`.
 
 M1 implements synchronous `loads` for JSON5 1.0 syntax: scalar and container
 values, Unicode identifier keys, escapes, comments, trailing commas and JSON5
@@ -26,11 +26,11 @@ writes and leaves the stream open. Native rendering releases the GIL after
 Python snapshotting. Both file APIs buffer complete documents; size caps do not
 bound peak memory. See the [API](docs/api.md) for formatting, limits and protocols.
 
-Version `0.1.0rc1` is a reviewable synchronous release candidate; packages are not
+Version `0.1.0rc1` is a reviewable release candidate; packages are not
 published by this work. The proposed target is GIL-enabled CPython 3.11–3.14 on
 Linux, macOS and Windows; [development](docs/development.md#m2-implementation)
 records validation evidence and remaining limits. Free-threaded builds, PyPy,
-subinterpreters and async responsiveness are not advertised.
+and subinterpreters are not advertised.
 
 ## Local development
 
@@ -58,7 +58,22 @@ The first-pass design defines the intended behavior separately from today's code
 - [Development baseline](docs/development.md): existing defects, verification plan and next steps.
 - [Agent guidance](AGENTS.md): repository instructions for coding agents.
 
-All synchronous calls in the API document are implemented. Async examples
-describe M3 and are not yet available.
+All documented sync and asyncio calls are implemented. Async calls parse/render
+in cancellable native workers, and yield during Python conversion/snapshotting.
+Hooks run synchronously on the awaiting task's loop thread with its context.
+`aload`/`adump` require async-def stream methods, buffer complete documents and
+preserve stream ownership. Ordinary blocking files can be explicitly offloaded
+with `asyncio.to_thread(cjson5.load, fp)`; callbacks then run in that worker.
+
+```python
+async def update_config(reader, writer):
+    settings = await cjson5.aload(reader, allow_duplicate_keys=False)
+    await cjson5.adump(settings, writer, indent=2)
+```
+
+Responsiveness is cooperative: callbacks, sorting, large scalar conversions,
+allocations and final assembly/cleanup can delay the loop. Cancellation stops
+new hooks/I/O and signals owned native workers; it cannot undo an in-flight write.
+See [M3 measurements and limitations](docs/development.md#m3-implementation).
 
 The repository includes a CC0 1.0 Universal [license](LICENSE).

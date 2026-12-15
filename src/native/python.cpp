@@ -5,6 +5,8 @@
 #include <memory>
 #include <new>
 
+PyObject* cjson5_job(PyObject*, PyObject*);
+
 namespace {
 struct Decref { void operator()(PyObject* value) const { Py_XDECREF(value); } };
 using Owned = std::unique_ptr<PyObject, Decref>;
@@ -216,6 +218,7 @@ PyObject* encode(PyObject*, PyObject* args) {
     return nullptr;
 }
 PyMethodDef methods[] = {
+    {"job", cjson5_job, METH_VARARGS, "Private cancellable native arena operations."},
     {"decode", decode, METH_VARARGS, "Private native decode boundary."},
     {"encode", encode, METH_VARARGS, "Private owned-snapshot render boundary."},
     {nullptr, nullptr, 0, nullptr}

@@ -18,6 +18,7 @@ struct OutputSizeError : std::runtime_error {
         : std::runtime_error("Maximum output size exceeded"), limit(cap) {}
 };
 // Validate an owned flat tree and render without recursion or Python access.
-std::u32string render(const Document& doc, const EncodeOptions& options);
+std::u32string render(const Document& doc, const EncodeOptions& options,
+                      const std::atomic<bool>* cancel = nullptr);
 }  // namespace cjson5
 #endif
