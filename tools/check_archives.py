@@ -14,7 +14,7 @@ def main(directory):
         names = {name.split('/', 1)[1] for name in archive.getnames() if '/' in name}
     for path in ('LICENSE', 'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md',
                  'pyproject.toml', 'setup.py', 'docs/api.md', 'docs/releasing.md',
-                 'docs/development.md', 'docs/performance.md', 'docs/UNICODE-LICENSE.txt',
+                 'docs/development.md', 'docs/history.md', 'docs/performance.md', 'docs/UNICODE-LICENSE.txt',
                  'benchmarks/suite.py', 'benchmarks/storage.cpp', 'benchmarks/asyncio_phases.py',
                  'benchmarks/results/m4-before.json', 'benchmarks/results/m4-after.json',
                  'src/native/parser.cpp', 'src/native/parser.hpp', 'src/native/encoder.cpp',
@@ -24,6 +24,10 @@ def main(directory):
                  'docs/verification.md', 'docs/workflow.md',
                  'requirements/dev.txt', 'requirements/dev.in', 'requirements/build.txt',
                  '.github/pull_request_template.md',
+                 '.github/dependabot.yml', '.github/workflows/maintenance.yml',
+                 '.github/ISSUE_TEMPLATE/bug_report.yml',
+                 '.github/ISSUE_TEMPLATE/feature_request.yml',
+                 '.github/ISSUE_TEMPLATE/config.yml',
                  '.agents/skills/how-to-verify/SKILL.md'):
         assert path in names, path
     with zipfile.ZipFile(wheels[0]) as archive:
