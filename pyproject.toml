@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cjson5"
-version = "0.1.0rc1"
+version = "0.1.0rc2"
 description = "JSON5 reading and writing for Python, backed by a C++14 core"
 readme = "README.md"
 requires-python = ">=3.11"
