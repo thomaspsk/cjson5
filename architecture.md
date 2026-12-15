@@ -83,6 +83,12 @@ benchmarks/                reproducible workloads and reporting
 
 Names are recommendations, not a requirement to create empty scaffolding.
 Keep packaging changes focused on enabling real implementation milestones.
+For public distribution, `pyproject.toml` owns metadata, version and wheel
+selection. `setup.py` retains only native extension/compiler configuration.
+Release wheels are built from one sdist; an immutable artifact bundle records
+the source commit and file hashes. TestPyPI rehearsal and production promotion
+use that same bundle through a separate OIDC-enabled publishing job. See
+[the release runbook](docs/releasing.md).
 
 ## Data flow and state
 

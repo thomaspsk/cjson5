@@ -1,3 +1,55 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "cjson5"
+version = "0.1.0rc1"
+description = "JSON5 reading and writing for Python, backed by a C++14 core"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{name = "Thomas Kearvell", email = "tom.kearvell@gmail.com"}]
+license = "CC0-1.0 AND Unicode-3.0"
+license-files = ["LICENSE", "docs/UNICODE-LICENSE.txt"]
+keywords = ["json5", "json", "configuration", "asyncio"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: C++",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/thomaspsk/cjson5"
+Documentation = "https://github.com/thomaspsk/cjson5/blob/main/docs/api.md"
+Issues = "https://github.com/thomaspsk/cjson5/issues"
+Source = "https://github.com/thomaspsk/cjson5"
+Changelog = "https://github.com/thomaspsk/cjson5/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["cjson5*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+cjson5 = ["*.pyi", "py.typed"]
+
+[dependency-groups]
+release = ["build>=1.2", "twine>=6", "cibuildwheel==4.3.5"]
+
+[tool.cibuildwheel]
+build = "cp3{11,12,13,14}-*"
+skip = "*-musllinux_*"
+test-command = "python -I \"{package}/tools/test_installed.py\""
+
+[tool.cibuildwheel.linux]
+manylinux-x86_64-image = "manylinux_2_28"
+manylinux-aarch64-image = "manylinux_2_28"
+
+[tool.cibuildwheel.macos]
+environment = {MACOSX_DEPLOYMENT_TARGET = "11.0"}
