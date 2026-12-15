@@ -7,18 +7,18 @@ lowercase copy with conflicting instructions.
 ## Read before implementation
 
 - [requirements.md](requirements.md): scope, requirement IDs, milestones and
-  proposed defaults/open decisions.
-- [architecture.md](architecture.md): intended native/Python boundary and async model.
-- [docs/api.md](docs/api.md): proposed public signatures and exact semantics.
-- [docs/development.md](docs/development.md): observed prototype defects, coverage
-  plan, baseline limitations and implementation order.
+  implemented defaults/deferred scope.
+- [architecture.md](architecture.md): native/Python boundary and async model.
+- [docs/api.md](docs/api.md): public signatures and exact semantics.
+- [docs/development.md](docs/development.md): implementation status, coverage and
+  known limits; historical evidence is linked separately.
 
-These are a first-pass design draft. Implement within the requested task scope;
-do not treat every unimplemented requirement as permission for a repository-wide
-rewrite. Resolve routine choices using the working defaults. Update relevant
-docs when a concrete implementation decision changes them; flag material API
-changes and explain the tradeoff. Open decisions do not block unrelated work.
-Do not add an approval gate merely because a decision is still a draft.
+These documents describe the implemented library and deferred scope. Implement
+within the requested task scope; do not treat deferred requirements as permission
+for a repository-wide rewrite. Resolve routine choices using documented defaults.
+Update relevant docs when a concrete implementation decision changes them; flag material API
+changes and explain the tradeoff. Deferred decisions do not block unrelated work.
+Do not add an approval gate merely because a follow-up design is still a draft.
 
 ## Repository workflow
 
@@ -45,8 +45,7 @@ sanitizer checks linked there.
 
 ## Coding constraints
 
-- Keep import cjson5 and the documented sync API stable as the prototype evolves.
-  Do not preserve the placeholder string-return behavior as intended compatibility.
+- Keep import cjson5 and the documented sync API stable as the library evolves.
 - Use the actual JSON5 grammar. Do not replace parsing with eval, regex comment
   stripping or undocumented JavaScript extensions.
 - Keep the core C++14-compatible and independent of Python headers. Keep Python
@@ -75,7 +74,7 @@ when dependency/build failures prevented execution.
 For native changes, run the relevant build and tests; use sanitizer/fuzz checks
 when touching parser bounds, lifetimes or exception handling. For async changes,
 also check responsiveness, cancellation, hook thread/context and concurrent calls.
-See the development document for the planned matrix and known baseline failures.
+See the development document for current coverage and known limits.
 Keep benchmarks reproducible and describe measured limits without inventing speed
 claims. Report what changed, checks run and unresolved blockers plainly.
 
