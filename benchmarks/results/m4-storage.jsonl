@@ -1,0 +1,5 @@
+{"case":"numbers","count":100000,"source_chars":588891,"source_capacity_bytes":2621440,"nodes":100001,"node_size_bytes":112,"arena_capacity_estimate_bytes":20577292,"output_chars":688890,"output_capacity_bytes":5242880}
+{"case":"objects","count":100000,"source_chars":1477781,"source_capacity_bytes":10485760,"nodes":100001,"node_size_bytes":112,"arena_capacity_estimate_bytes":28771396,"output_chars":1877780,"output_capacity_bytes":10485760}
+{"case":"strings","count":100000,"source_chars":900001,"source_capacity_bytes":5242880,"nodes":100001,"node_size_bytes":112,"arena_capacity_estimate_bytes":20777292,"output_chars":2600000,"output_capacity_bytes":10485760}
+{"case":"comments","count":100000,"source_chars":6400005,"source_capacity_bytes":51200016,"nodes":1,"node_size_bytes":112,"arena_capacity_estimate_bytes":196,"output_chars":1,"output_capacity_bytes":20}
+{"case":"deep","count":100000,"source_chars":1025,"source_capacity_bytes":4112,"nodes":513,"node_size_bytes":112,"arena_capacity_estimate_bytes":137292,"output_chars":1025,"output_capacity_bytes":5120}

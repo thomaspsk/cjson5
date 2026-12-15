@@ -9,7 +9,6 @@ import asyncio
 import json
 import os
 import platform
-import resource
 import subprocess
 import sys
 import sysconfig
@@ -18,6 +17,7 @@ import time
 
 import cjson5
 from cjson5 import _async as impl, _core
+from suite import peak_rss
 
 
 async def measured(operation):
@@ -33,6 +33,7 @@ async def measured(operation):
             ticks += 1
     pulse = asyncio.create_task(heartbeat())
     await asyncio.sleep(0)
+    before_rss = peak_rss()
     start = previous = time.perf_counter()
     try:
         result = await operation()
@@ -43,6 +44,7 @@ async def measured(operation):
         try: await pulse
         except asyncio.CancelledError: pass
     return result, dict(seconds=end-start, heartbeat_ticks=ticks,
+                        before_peak_rss_bytes=before_rss, after_peak_rss_bytes=peak_rss(),
                         max_gap_ms=1000 * max(gaps, default=0))
 
 
@@ -107,6 +109,12 @@ async def sample(count):
     _, report['native_render'] = await measured(lambda: impl._worker(render_job, 'render', *render[:-1]))
     _, report['aloads_total'] = await measured(lambda: cjson5.aloads(source))
     _, report['adumps_total'] = await measured(lambda: cjson5.adumps(graph))
+    # Deliberately blocking caller code, separately labelled from library work.
+    def blocking_hook(token):
+        time.sleep(.005)
+        return int(token)
+    _, report['blocking_callback_5ms'] = await measured(
+        lambda: cjson5.aloads('[1]', parse_int=blocking_hook))
     report['cancel_materialization'] = await cancelled_call(
         lambda: impl._materialize(source, options, job, impl._Budget()))
     report['cancel_snapshot'] = await cancelled_call(
@@ -123,7 +131,7 @@ async def sample(count):
         _core.job('text_add', cancel_job, 0, -1, '☃' * min(65536, count * 64 - at))
     report['cancel_render'] = await cancellation(cancel_job, 'render', True, True, False, False,
                                                None, ', ', ': ', sys.maxsize)
-    report['peak_rss_bytes'] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == 'darwin' else 1024)
+    report['peak_rss_bytes'] = peak_rss()
     return report
 
 

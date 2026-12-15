@@ -5,6 +5,23 @@ implementation and the proposed [requirements](../requirements.md).
 Findings and M0–M3 work were reviewed on 2026-12-14. M0/M1 sections are
 historical milestone records; current asyncio and synchronous status is recorded below.
 
+## M4 implementation
+
+The [performance record](performance.md) defines versioned deterministic workloads,
+fresh-process timing/RSS reports, cProfile reproduction, phase heartbeat and
+cancellation observations, native arena capacity accounting, an initial input
+limit profile and workload-specific optimization targets. Raw before/after
+observations accompany the record. Numeric snapshotting selects the stricter
+integer cap directly instead of allocating/sorting a cap list per value. Project
+precedence on ties and dynamic interpreter-limit changes from callbacks remain
+covered for values, keys, signs, disabled limits and sync/async encoding.
+
+Linux arm64 on GIL-enabled CPython 3.11–3.14 is a separate CI validation candidate,
+using fresh wheel/source installs, semantic/async tests and the independent core.
+See the linked PR checks for actual remote results; configuration alone is not
+evidence of platform support. No other runtimes, dependencies or public APIs are
+added. The performance record contains measured outcomes and validation details.
+
 ## M3 implementation
 
 `aloads`, `aload`, `adumps` and `adump` are explicit coroutine functions with the
@@ -473,7 +490,9 @@ diagnostic commands.
    CI exercises the proposed runtime/platform validation matrix.
 4. M3 (implemented): resumable conversion/snapshotting, cancellable GIL-free
    workers, async stream protocols and measured phase responsiveness.
-5. M4: profile, optimize and expand runtimes/platforms only with evidence.
+5. M4 (implemented profiling/optimization; platform evidence in PR checks):
+   reproducible workloads, phase/memory observations, integer snapshot cap
+   optimization and Linux arm64 validation coverage; see [performance](performance.md).
 
 Use `python -m unittest discover -s tests -v` from the repository root once the
 extension is built and importable. Resolve fixtures relative to `__file__`.
