@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/thomaspsk/cjson5/blob/main/SECURITY.md
+    about: Follow the private reporting instructions for crashes, memory corruption or limit bypasses.

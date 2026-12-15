@@ -2,13 +2,14 @@
 
 Open a [pull request](https://github.com/thomaspsk/cjson5/pulls) against
 `thomaspsk/cjson5`, targeting `main`, or
-[create an issue](https://github.com/thomaspsk/cjson5/issues/new) for a bug,
+[create an issue](https://github.com/thomaspsk/cjson5/issues/new/choose) for a bug,
 improvement or proposed task that another contributor can pick up. Maintainers
 prioritize issues by their value and fit with the library. A separate issue is
 optional when submitting a PR.
 
 Describe the problem and intended outcome. For bugs, include a minimal input,
 expected/actual behavior, cjson5 version, Python version, OS and architecture.
+The issue chooser provides bug and feature forms; blank issues remain available.
 See [security reporting](SECURITY.md) for vulnerabilities.
 
 Before implementation, read [AGENTS.md](AGENTS.md), [requirements](requirements.md),
