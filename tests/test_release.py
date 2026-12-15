@@ -74,8 +74,14 @@ class ReleaseTests(unittest.TestCase):
                      'cjson5/__INIT__.py'):
             with self.subTest(name=name):
                 write_wheel(self.wheel)
+                # ZipInfo normalizes backslashes on Windows at construction.
+                # Preserve the exact invalid name in the archive on every OS.
+                entry = zipfile.ZipInfo(name)
+                entry.filename = name
                 with zipfile.ZipFile(self.wheel, 'a') as archive:
-                    archive.writestr(name, '')
+                    archive.writestr(entry, '')
+                with zipfile.ZipFile(self.wheel) as archive:
+                    self.assertEqual(name, archive.infolist()[-1].orig_filename)
                 with self.assertRaisesRegex(ValueError, 'archive path'):
                     release.validate_artifacts(self.dist, VERSION)
         write_wheel(self.wheel)
