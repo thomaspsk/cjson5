@@ -12,29 +12,31 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Linux arm64 is an M4 validation candidate; successful installations and
-        # semantic/native checks are required before expanding support claims.
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
         python: ['3.11', '3.12', '3.13', '3.14']
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-python@v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
       - name: Install pinned development tools
         run: python -m pip install --require-hashes -r requirements/dev.txt
       - name: Run the same verification as contributors
         run: python tools/verify.py --output-dir dist
-      - uses: actions/upload-artifact@v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cjson5-${{ matrix.os }}-cp${{ matrix.python }}
           path: dist/*
   sanitizers:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-python@v7.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Native parser and renderer bounds and fuzz checks
@@ -53,7 +55,8 @@ jobs:
       - name: Check binding cleanup and surviving async workers
         shell: bash
         run: |
-          export LD_PRELOAD="$(clang++ -print-file-name=libclang_rt.asan-x86_64.so)"
+          LD_PRELOAD="$(clang++ -print-file-name=libclang_rt.asan-x86_64.so)"
+          export LD_PRELOAD
           export ASAN_OPTIONS=detect_leaks=0
           export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
           python -m unittest discover -s tests -v

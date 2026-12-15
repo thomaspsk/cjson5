@@ -32,7 +32,10 @@ threshold or performance claim follows from the benchmark smoke run.
 Fresh source installation may download the exact backend versions in
 [requirements/build.txt](../requirements/build.txt); the checker passes those
 constraints to nested pip processes using `PIP_BUILD_CONSTRAINT` and, for older
-bundled pip versions, `PIP_CONSTRAINT`. Tests use local generated/committed data and
+bundled pip versions, `PIP_CONSTRAINT`. The dedicated build constraint is set only
+for fresh distribution installations: pip rejects it with the editable install's
+`--no-build-isolation`, including when inherited from the caller's environment.
+Tests use local generated/committed data and
 need no service accounts. This workflow does not claim a fully offline bootstrap.
 It stops on the first failed command and returns nonzero. Missing tools,
 dependency/index failures and compilation failures are blockers, not test passes.
@@ -48,11 +51,34 @@ matrix. A local pass demonstrates only the host tested. Check the actual PR head
 matrix, sanitizer job and [portable-wheel workflow](../.github/workflows/wheels.yml)
 before claiming CI green. No Python/platform support is added by this workflow.
 
+## Repository maintenance checks
+
+[maintenance.yml](../.github/workflows/maintenance.yml) runs on PRs, pushes to
+`main`, weekly and on manual dispatch. It checks Markdown file/fragment links
+with Lychee 0.24.2 and workflows with actionlint 1.7.12. Actions use full commit
+SHAs with readable version comments. The actionlint download is checked against
+its committed SHA-256 before execution.
+
+With those tools installed, run from the repository root:
+
+```sh
+lychee --offline --include-fragments --no-progress --remap "https://github\.com/thomaspsk/cjson5/blob/main/(.*) file://$PWD/\$1" './*.md' './docs/**/*.md' './.agents/**/*.md' './.github/**/*.md'
+actionlint -color
+git diff --check
+```
+
+The link check maps this repository's `blob/main` URLs to checkout files, so
+README links are checked against the PR's content. Other external URLs are
+excluded by offline mode and still need review when changed. Code examples are
+not interpreted as links. These tools are development checks, not dependencies
+of an installed cjson5 library.
+
 ## Additional checks by change
 
 | Change | Required evidence |
 | --- | --- |
-| Markdown only | Check local file/fragment links and consistency; `git diff --check`. |
+| Markdown only | Run the repository link check above and review consistency; `git diff --check`. |
+| GitHub workflows | Run actionlint and review permissions, full-SHA pins and actual CI results. |
 | Python/API or verification tools | Shared checker; meaningful acceptance/failure tests. |
 | Native bounds, ownership, exceptions or parser behavior | Shared checker plus native and binding ASan/UBSan below. |
 | Async | Include responsiveness, cancellation, hook thread/context and concurrent-call tests already in root discovery; native lifetime changes also need sanitizers. |
@@ -88,6 +114,15 @@ for the initial lock), review the resulting diff, reinstall and run the checker:
 ```sh
 uv pip compile requirements/dev.in --generate-hashes --universal --python-version 3.11 --output-file requirements/dev.txt
 ```
+
+[Dependabot](../.github/dependabot.yml) opens weekly update PRs for Actions,
+development requirements and build/release metadata. Updates are reviewed, not
+automatically merged. For Python tool updates, keep `dev.in`, `build.txt` and the
+universal hashed `dev.txt` consistent; regenerate the lock with the command above
+before merging if the bot used a different generator or platform. CI's complete
+runtime/platform matrix remains required evidence. Coordinate cibuildwheel
+updates in the action pin, release dependency group and runbook. Update explicit
+Lychee/actionlint versions and the actionlint checksum deliberately as well.
 
 For a stale import, inspect the printed facade and `_core` paths and remove only
 identified obsolete build artifacts; never set `PYTHONPATH` to hide a broken
