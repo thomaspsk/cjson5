@@ -26,7 +26,7 @@ def main():
           package_data={"cjson5": ["*.pyi", "py.typed"]},
           ext_modules=[Extension(
               "cjson5._core",
-              ["src/native/parser.cpp", "src/native/encoder.cpp", "src/native/python.cpp"],
+              ["src/native/parser.cpp", "src/native/encoder.cpp", "src/native/python.cpp", "src/native/async.cpp"],
               depends=["src/native/parser.hpp", "src/native/encoder.hpp", "src/native/unicode.hpp"],
               language="c++",
               extra_compile_args=["/std:c++14", "/utf-8"] if os.name == "nt"

@@ -2,8 +2,121 @@
 
 This document separates the historical baseline at commit `a593e4a` from current
 implementation and the proposed [requirements](../requirements.md).
-Findings and M0–M2 work were reviewed on 2026-12-14. M0/M1 sections are
-historical milestone records; current synchronous status is recorded below.
+Findings and M0–M3 work were reviewed on 2026-12-14. M0/M1 sections are
+historical milestone records; current asyncio and synchronous status is recorded below.
+
+## M3 implementation
+
+`aloads`, `aload`, `adumps` and `adump` are explicit coroutine functions with the
+sync signatures and policies. `_async.py` uses asyncio's shared default executor
+only for owned native parsing/rendering. Native jobs in `async.cpp` contain an
+atomic stop token, source, arena and output; executor arguments retain the capsule
+until completion. Only cancellation may race with another job operation. Every
+binding entry catches native exceptions; capsule cleanup detaches the GIL.
+
+Python materialization, object policies, container copying and the shared encoder
+snapshot generator yield after 256 work items or 65,536 copied code points.
+Strings/keys/source/output cross the binding in chunks; wide containers assemble
+incrementally. Numeric/object/default callbacks run in the awaiting task on its
+loop thread/context. Native scanners/renderers check cancellation every 65,536
+units and 256 nodes/edges, including long comments, strings, identifiers, numeric
+lexemes and indentation. Cancellation is re-raised, signals workers and retrieves
+their eventual failures. No further hooks/I/O are scheduled once observed.
+
+Async streams require coroutine-function read/write/drain methods, validated
+before calling them. Readers enforce size caps before adding another chunk;
+writers serialize first, retry short writes in order and await drain after each
+accepted write. Methods that complete without suspension still get cooperative
+checkpoints. Streams remain open and unflushed; no blocking file adapter is
+inferred. Input and output remain fully buffered; callers must not mutate/share
+input graphs or streams during a call.
+
+### M3 local validation record
+
+Validated on macOS arm64, CPython 3.12.8, Apple clang 21.0.0, C++14.
+
+- Checkout imports resolve to `src/cjson5/__init__.py` and its `_core` extension.
+  Root unittest discovery passes 75 tests, including 12 M3 tests; public stub
+  parameters match runtime signatures. Existing sync tests remain passing.
+- M3 tests cover deferred coroutine execution; import without a loop/background
+  threads; sync/async values, encodings, options, warnings, errors and limits;
+  hook order/precedence/thread/context/reentrancy and exception identity;
+  async-callback rejection; cancellation during source transfer, native work,
+  materialization, snapshots, hooks, reads, writes and drain; surviving-worker
+  lifetime/error retrieval; partial-result/reference cleanup; stream protocols,
+  sequential short writes/backpressure; concurrent calls and phase heartbeats.
+  A separate helper-thread check suppresses Python bytecode thread switching
+  during native job parse/render, verifies GIL release and rejects concurrent
+  access to the busy job.
+- Native CMake/CTest and ASan/UBSan cover parser/renderer recovery and cancellation
+  tokens alongside the existing 40,000 parser and 20,000 renderer seeded fuzz
+  cases. Binding syntax uses `-Wall -Wextra -Werror`. A separate ASan/UBSan extension
+  passes all 65 semantic tests, including actual running-worker cancellation and
+  surviving-worker cleanup. LeakSanitizer is disabled for the unsanitized host
+  Python; refcount/weakref checks supplement lifetime coverage. This is bounded
+  fuzz/sanitizer coverage, not an exhaustive allocation-failure audit. The macOS
+  Python launcher consumes DYLD_INSERT_LIBRARIES: re-export it in the parent test
+  process before running subprocess import checks. The ordinary import test also
+  passes without instrumentation. CI now includes instrumented binding tests.
+- Isolated `uv build --offline` produces an sdist and a wheel from that sdist.
+  Archive checks include the async facade, native binding and stubs. Fresh wheel
+  and source installations each pass all 65 semantic tests in isolated mode,
+  importing their own installed extension. Local Markdown links, stub signatures
+  and `git diff --check` pass. No packages are published.
+
+### M3 measured limits (ASY-04/06, SAFE-04)
+
+Command: `.venv/bin/python benchmarks/asyncio_phases.py --count 100000 --repeat 3`.
+Three fresh processes, no warmup, setuptools `-O3`, same local runtime/compiler as
+above. A 1 ms heartbeat runs alongside each separately measured phase; the table
+reports median phase duration and the largest observed gap across the three runs.
+Inputs are a 100,000-integer array (588,891 source characters), a 100,000-member
+object snapshot (1,877,780 output characters), and a 6,400,005-character comment
+plus scalar. Phase preparation is excluded from time but included in process peak
+RSS. The harness records import paths, runtime/compiler settings and individual
+observations as JSON. It uses stdlib resource on macOS/Linux.
+
+| Phase/workload | Median seconds | Largest heartbeat gap (ms) |
+| --- | ---: | ---: |
+| Source transfer, integer array | 0.00225 | 1.913 |
+| Native parse, integer array | 0.01559 | 1.853 |
+| Python materialization, integer array | 0.20266 | 2.609 |
+| Python snapshot, object | 0.32141 | 12.780 |
+| Snapshot transfer, object | 0.23551 | 2.896 |
+| Native render, object | 0.02503 | 1.385 |
+| End-to-end aloads, integer array | 0.22039 | 2.460 |
+| End-to-end adumps, object | 0.61671 | 24.555 |
+| Native parse, long comment | 0.00859 | 1.334 |
+
+All phases show heartbeat progress independently. Cancellation during Python
+materialization reached the task in 0.031–0.040 ms; snapshot cancellation took
+0.078–0.089 ms. Cancellation of a running native comment parse reached the task
+in 0.036–0.043 ms and worker completion in 0.422–0.475 ms. Cancellation of
+rendering a 6,400,000-character Unicode scalar reached the task in 0.032–0.071 ms
+and worker completion in 0.165–0.223 ms. None of these operations had completed
+when cancelled. Peak RSS across the whole sequential workload was
+295,878,656–297,877,504 bytes; this includes graphs, prepared jobs, arenas and
+outputs coexisting and is not per-phase memory or an input amplification bound.
+
+These are machine-specific observations, not ordinary test thresholds or latency
+promises. Sorting, hashing, decimal/hex conversion, option validation, mutable
+byte snapshots, final string joins, error-coordinate scans, Python/native
+allocations/reallocations and cleanup remain indivisible. User hooks may block for
+arbitrary time. The larger snapshot/end-to-end gaps include allocation and cleanup
+costs; batching cannot bound those costs. Large binary snapshots or single scalar
+conversions can produce larger gaps than these workloads. No parallel speedup,
+constant-memory streaming or universal cancellation deadline is claimed.
+
+### M3 traceability (QA-01)
+
+| Requirements | Concrete coverage in tests/test_async.py |
+| --- | --- |
+| ASY-01/02 | coroutines_lazy_validation_and_sync_import |
+| ASY-03 | decode_values_errors_limits_and_warning_parity, encoder_parity_and_failures, hooks_context_order_reentrancy_and_identity |
+| ASY-04 | concurrent_calls_and_cooperative_phase_progress, native_job_gil_release_and_access_isolation; benchmarks/asyncio_phases.py |
+| ASY-05/06 | stream_protocols_short_writes_limits_and_ownership, cancel_reads_writes_drain_and_no_further_io |
+| ASY-06/07 | cancel_hooks_and_snapshot_cleanup, cancel_materialization_input_and_native_render, native_worker_survives_cancel_and_discards_failure, partial_hook_result_cleanup_and_private_boundary_checks |
+| ASY-08, SAFE-01 | concurrent_calls_and_cooperative_phase_progress, native_job_gil_release_and_access_isolation, partial_hook_result_cleanup_and_private_boundary_checks; instrumented binding |
 
 ## M2 implementation
 
@@ -358,8 +471,8 @@ diagnostic commands.
 3. M2 (implemented): serializer/snapshotting, formatting, cycles, synchronous file
    protocols, typing, metadata and isolated wheel/source distribution checks.
    CI exercises the proposed runtime/platform validation matrix.
-4. M3: add resumable conversion, GIL-free workers, async streams and cancellation;
-   exercise responsiveness under large and adversarial inputs.
+4. M3 (implemented): resumable conversion/snapshotting, cancellable GIL-free
+   workers, async stream protocols and measured phase responsiveness.
 5. M4: profile, optimize and expand runtimes/platforms only with evidence.
 
 Use `python -m unittest discover -s tests -v` from the repository root once the

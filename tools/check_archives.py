@@ -15,12 +15,12 @@ def main(directory):
     for path in ('LICENSE', 'README.md', 'pyproject.toml', 'setup.py', 'docs/api.md',
                  'docs/development.md', 'docs/UNICODE-LICENSE.txt',
                  'src/native/parser.cpp', 'src/native/parser.hpp', 'src/native/encoder.cpp',
-                 'src/native/encoder.hpp', 'src/native/python.cpp', 'src/native/unicode.hpp',
+                 'src/native/encoder.hpp', 'src/native/async.cpp', 'src/native/python.cpp', 'src/native/unicode.hpp',
                  'src/cjson5/__init__.pyi', 'src/cjson5/py.typed'):
         assert path in names, path
     with zipfile.ZipFile(wheels[0]) as archive:
         names = archive.namelist()
-    for path in ('cjson5/__init__.py', 'cjson5/_encoder.py', 'cjson5/__init__.pyi', 'cjson5/py.typed'):
+    for path in ('cjson5/__init__.py', 'cjson5/_encoder.py', 'cjson5/_async.py', 'cjson5/__init__.pyi', 'cjson5/py.typed'):
         assert path in names, path
     for license in ('LICENSE', 'UNICODE-LICENSE.txt'):
         assert any(name.endswith('/' + license) for name in names), license
