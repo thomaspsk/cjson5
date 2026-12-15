@@ -1,6 +1,6 @@
 # cjson5 architecture
 
-Status: M3 synchronous and asyncio decoder/encoder and file APIs implemented, 2026-12-14.
+Status: synchronous and asyncio APIs implemented through M4.
 `src/native/parser.*` contains the explicit-stack lexer/parser and complete flat
 decoder arena; `unicode.hpp` holds
 shared generated category tables. `src/native/python.cpp` converts arena values
@@ -22,9 +22,9 @@ A distinct native phase permits GIL-free work and reuse by synchronous and async
 entry points. It costs additional memory; measure that cost before optimizing.
 
 Use a C++14 core independent of Python and a thin CPython binding with a Python
-package facade. Keep `import cjson5` and the public function names. Move the
-extension to `cjson5._core` when introducing the facade; remove stale top-level
-extension artifacts during development so imports cannot silently bypass it.
+package facade. Keep `import cjson5` and the public function names. The
+extension is `cjson5._core`; remove identified stale top-level extension artifacts
+during development so imports cannot silently bypass the facade.
 The facade should own keyword validation, stream orchestration and asyncio.
 The core must still validate internal invariants at its boundary.
 
@@ -67,22 +67,20 @@ documents, then
 perform synchronous 64 Ki-unit I/O with explicit short-write retries. Setuptools
 is the only extension build configuration; CMake tests the independent core.
 
-Suggested eventual layout:
+Current source layout:
 
 ```text
-src/cjson5/                 Python facade, _async.py, type stubs, py.typed
-src/native/lexer.*         tokens, trivia, decoded source spans
-src/native/parser.*        explicit container stack, native value arena
-src/native/unicode.*       generated identifier/whitespace tables
-src/native/encoder.*       native value -> JSON5 text
-src/native/python.*        CPython entry points, references, value conversion
-tests/                     Python semantic and integration tests
-tests/native/              core-only tests and fuzz entry points
-benchmarks/                reproducible workloads and reporting
+src/cjson5/                Python facade, async orchestration, snapshots and typing
+src/native/parser.*       scanner, explicit parser stack and decoder arena
+src/native/unicode.hpp    generated identifier and whitespace category tables
+src/native/encoder.*      native value validation and JSON5 rendering
+src/native/python.cpp     CPython entry points, references and sync conversion
+src/native/async.cpp      per-call native jobs, cancellation and bounded transfers
+tests/                    Python semantic and integration tests
+tests/native/             independent core checks and seeded fuzz cases
+benchmarks/               reproducible workloads, measurements and reports
 ```
 
-Names are recommendations, not a requirement to create empty scaffolding.
-Keep packaging changes focused on enabling real implementation milestones.
 For public distribution, `pyproject.toml` owns metadata, version and wheel
 selection. `setup.py` retains only native extension/compiler configuration.
 Release wheels are built from one sdist; an immutable artifact bundle records
@@ -208,9 +206,8 @@ flush caller streams. Optional writer drain is awaited as defined in the API.
 
 ## Build and performance decisions
 
-Retain C++14 as the minimum until a concrete feature justifies changing it. Start
-with setuptools as the extension build authority, adding pyproject.toml for build
-isolation. CMake may build the independent core and native tests; it must not
+Retain C++14 as the minimum until a concrete feature justifies changing it.
+Setuptools is the extension build authority, with pyproject.toml for build isolation. CMake may build the independent core and native tests; it must not
 diverge into a second Python packaging definition. Keep `main` in a test/driver
 translation unit, not the Python extension source.
 

@@ -62,7 +62,7 @@ synchronous methods raise TypeError. Functions that merely return a Future requi
 an explicit async-def adapter under this initial policy.
 
 Identifier and whitespace categories are pinned to Unicode 15.0.0; see
-[development](development.md#unicode-data) for generation and attribution.
+[Unicode generation record](history.md#unicode-data) for generation and attribution.
 
 Text input is used as supplied. Binary input accepts UTF-8, UTF-16 and UTF-32,
 detecting a BOM first (UTF-32 before UTF-16), otherwise using the stdlib-json-style

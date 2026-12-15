@@ -72,18 +72,22 @@ Unicode categories are pinned to Unicode 15.0.0.
 
 ## Installation and release status
 
-The first PyPI release, `0.1.0rc1`, is being prepared. Until it is published,
-install from a checkout with Python 3.11+ and a C++14 compiler:
+Candidate `0.1.0rc1` has passed the TestPyPI rehearsal; production PyPI publication
+is pending. For normal development, install from a checkout with Python 3.11+
+and a C++14 compiler:
 
 ```sh
 python -m pip install .
 ```
 
-After the candidate is published, install that exact prerelease with:
+To test the reviewed candidate from TestPyPI without source compilation:
 
 ```sh
-python -m pip install cjson5==0.1.0rc1
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.0rc1
 ```
+
+A production `pip install cjson5==0.1.0rc1` command becomes applicable only after
+PyPI promotion. See the release evidence below.
 
 The initial wheel targets are GIL-enabled CPython 3.11–3.14 on Linux x86-64 and
 arm64 (glibc 2.28+), macOS Intel and Apple silicon (11+), and Windows x64.

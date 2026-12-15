@@ -2,7 +2,10 @@
 
 ## 0.1.0rc1 — unreleased
 
-First release candidate. No package has been published by the release-preparation work.
+First release candidate. Published to TestPyPI with all 20 wheels and the sdist;
+production PyPI publication is pending. The tagged build, artifact hashes and
+five architecture installation checks are recorded in
+[release evidence](docs/releasing.md#release-evidence).
 
 - JSON5 1.0 decoding, including Unicode keys, comments, trailing commas, escapes,
   hexadecimal numbers and nonfinite floats; UTF-8/16/32 binary inputs.
