@@ -174,7 +174,13 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 ## Preparation evidence
 
 Repository changes and local verification are recorded in
-[development](development.md#release-preparation). Remote portable-wheel builds,
-account configuration, index uploads and release announcements remain outstanding
-until their actual run links/results are recorded here. No publication has been
-performed during preparation.
+[development](development.md#release-preparation) and proposed in
+[draft PR #13](https://github.com/thomaspsk/cjson5/pull/13). Its first compatibility
+run passed all 16 runtime/platform jobs and sanitizers. The first wheel run passed
+Linux x86-64/arm64, macOS Intel and Windows; the Apple silicon job stayed queued.
+Its runner was changed to the repository's already exercised `macos-latest` label,
+with the macOS 11 deployment target unchanged. The replacement complete-matrix
+run must pass before R1 is signed off.
+
+Account configuration, index uploads and release announcements remain outstanding.
+No publication has been performed during preparation.
