@@ -55,6 +55,10 @@ the same generator inline. Supported subclasses use their base data; default cal
 thread. Converted keys, collisions, sorting, numeric policies, cycles, depth and
 replacement chains are handled before rendering. Integer magnitude caps are
 checked before decimal conversion without changing interpreter settings.
+With an output size cap, the snapshot reserves at least one character per
+retained child as it collects a container. It counts delimiters, separators,
+keys and scalar lengths as they become known, limiting expansion of shared
+subgraphs before native transfer. Escapes and indentation can add more.
 
 The binding copies the snapshot into native storage, validates that it is a
 forward tree, and detaches only for native validation/rendering. The renderer uses

@@ -45,6 +45,32 @@ class Writer:
 
 
 class AsyncTests(unittest.IsolatedAsyncioTestCase):
+    async def test_size_checks_before_callbacks_and_stream_writes(self):
+        class Count(int):
+            def __lt__(self, other): raise AssertionError
+            def __le__(self, other): raise AssertionError
+        callbacks = []
+        shared = [object(), object()]
+        writer = Writer()
+        with self.assertRaises(cjson5.JSON5LimitError):
+            await cjson5.adump([shared, shared], writer, max_size=Count(7),
+                               default=lambda obj: callbacks.append(obj) or 0)
+        self.assertEqual([], callbacks)
+        self.assertEqual([], writer.events)
+        for chunk in (b'1', '1'):
+            reader = Reader([chunk, chunk])
+            with self.assertRaises(cjson5.JSON5LimitError) as caught:
+                await cjson5.aload(reader, max_size=Count(1), parse_int=callbacks.append)
+            self.assertEqual(2, caught.exception.observed)
+        self.assertEqual([], callbacks)
+        self.assertEqual('[1]', await cjson5.adumps([1], max_size=Count(3)))
+        async def write(text):
+            return Count(0)
+        writer.write = write
+        with self.assertRaises(OSError):
+            await cjson5.adump(1, writer)
+        self.assertEqual([], writer.events)
+
     async def test_coroutines_lazy_validation_and_sync_import(self):
         for name in ('aloads', 'aload', 'adumps', 'adump'):
             self.assertTrue(inspect.iscoroutinefunction(getattr(cjson5, name)))

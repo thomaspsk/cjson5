@@ -122,6 +122,41 @@ class EncoderTests(unittest.TestCase):
         self.assertEqual([{'x': 3}], self.roundtrip([obj], default=lambda x: {'x': 3}))
         self.assertEqual('[1]', cjson5.dumps([obj], default=lambda x: 1, max_depth=1))
 
+    def test_size_cap_during_expansion_and_exact_boundaries(self):
+        leaf = object()
+        shared = [leaf, leaf]
+        calls = []
+        for graph in ([shared, shared], {'key': leaf}, ['long text', leaf]):
+            with self.assertRaises(cjson5.JSON5LimitError) as caught:
+                cjson5.dumps(graph, max_size=7, default=lambda obj: calls.append(obj) or 0)
+            self.assertEqual(('max_size', 7, 8), (caught.exception.limit_name,
+                             caught.exception.limit, caught.exception.observed))
+        self.assertEqual([], calls)
+
+        value = {(): leaf, 'é': [shared, shared], '': ('😀', None), 0: {}}
+        for quote_keys, ensure_ascii, indent in itertools.product(
+                (False, True), (False, True), (None, 2)):
+            options = dict(skipkeys=True, quote_keys=quote_keys, ensure_ascii=ensure_ascii,
+                           indent=indent, separators=(',', ':'), default=lambda obj: 0)
+            text = cjson5.dumps(value, **options)
+            self.assertEqual(text, cjson5.dumps(value, max_size=len(text), **options))
+            with self.assertRaises(cjson5.JSON5LimitError):
+                cjson5.dumps(value, max_size=len(text) - 1, **options)
+
+    def test_limit_and_separator_subclasses_use_base_values(self):
+        class Limit(int):
+            def __lt__(self, other): raise AssertionError
+            def __le__(self, other): raise AssertionError
+            def __int__(self): raise AssertionError
+        class Separators(tuple):
+            def __len__(self): raise AssertionError
+            def __iter__(self): raise AssertionError
+        self.assertEqual('[1,2]', cjson5.dumps([1, 2], max_size=Limit(5),
+                         separators=Separators((',', ':')), max_depth=Limit(1)))
+        for obj, options in (([1], dict(max_depth=Limit(0))), (10, dict(max_int_digits=Limit(1)))):
+            with self.assertRaises(cjson5.JSON5LimitError):
+                cjson5.dumps(obj, **options)
+
     def test_limits_size_growth_and_deep_explicit_stack(self):
         for value in (None, [1], {'é': '😀'}, [[], [1]]):
             for options in ({}, {'indent': '\t', 'trailing_commas': True}, {'ensure_ascii': False}):

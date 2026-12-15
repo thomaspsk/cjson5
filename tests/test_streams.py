@@ -7,6 +7,25 @@ import cjson5
 
 
 class StreamTests(unittest.TestCase):
+    def test_base_integer_limits_and_write_counts(self):
+        class Count(int):
+            def __lt__(self, other): raise AssertionError
+            def __le__(self, other): raise AssertionError
+            def __gt__(self, other): raise AssertionError
+            def __int__(self): raise AssertionError
+        for source in ('12', b'12', bytearray(b'12')):
+            self.assertEqual(12, cjson5.loads(source, max_size=Count(2)))
+            with self.assertRaises(cjson5.JSON5LimitError):
+                cjson5.loads(source, max_size=Count(1))
+        with self.assertRaises(cjson5.JSON5LimitError):
+            cjson5.load(io.BytesIO(b'12'), max_int_digits=Count(1))
+        with self.assertRaises(cjson5.JSON5LimitError):
+            cjson5.load(io.StringIO('12'), max_size=Count(1))
+        class Writer:
+            def write(self, text): return Count(0)
+        with self.assertRaises(OSError):
+            cjson5.dump(1, Writer())
+
     def test_reads_current_position_short_reads_and_encodings(self):
         for encoding in ('utf-8-sig', 'utf-16', 'utf-16-le', 'utf-16-be', 'utf-32', 'utf-32-be'):
             text = '{é: "😀", n: 1}'

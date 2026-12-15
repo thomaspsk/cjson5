@@ -127,8 +127,12 @@ gh workflow run publish.yml --ref v0.1.0rc2 -f index=testpypi -f build_run_id=RU
 
 The workflow rejects untagged refs, tags outside main history, unsuccessful or
 PR builds, other build workflows, commit/version mismatches, missing targets,
-runtime dependencies and altered hashes. The publishing job downloads artifacts
-without checking out or executing package source and has the OIDC permission.
+runtime dependencies and altered hashes. Before downloading, the verifier checks
+the build identity and selects one unexpired `release-distributions` artifact
+from that run. Both jobs download by that same artifact ID. Archive checks reject
+links, duplicate paths, unexpected roots and parent-directory components.
+The publishing job has the OIDC permission and runs without checking out or
+executing package source.
 
 After upload, the workflow installs the exact candidate with `--only-binary=:all:`
 and `--no-deps` from TestPyPI on all five architecture targets using Python 3.12.

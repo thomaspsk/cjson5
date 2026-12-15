@@ -60,8 +60,10 @@ def _limit_option(name, value, *, nullable=True, positive=False):
         return
     if not isinstance(value, int) or isinstance(value, bool):
         raise TypeError(f'{name} must be an integer' + (' or None' if nullable else ''))
+    value = int.__int__(value)
     if value < (1 if positive else 0):
         raise ValueError(f'{name} must be ' + ('positive' if positive else 'nonnegative'))
+    return value
 
 
 def _call(hook, value):
@@ -78,46 +80,64 @@ def _decode_options(*, object_hook=None, object_pairs_hook=None, parse_float=Non
                     max_depth=512, max_size=None, max_int_digits=None):
     if type(allow_duplicate_keys) is not bool:
         raise TypeError('allow_duplicate_keys must be bool')
-    _limit_option('max_depth', max_depth, nullable=False)
-    _limit_option('max_size', max_size)
-    _limit_option('max_int_digits', max_int_digits, positive=True)
+    max_depth = _limit_option('max_depth', max_depth, nullable=False)
+    max_size = _limit_option('max_size', max_size)
+    max_int_digits = _limit_option('max_int_digits', max_int_digits, positive=True)
     for name, hook in (('object_hook', object_hook), ('object_pairs_hook', object_pairs_hook),
                        ('parse_float', parse_float), ('parse_int', parse_int),
                        ('parse_constant', parse_constant)):
         if hook is not None and (not callable(hook) or inspect.iscoroutinefunction(hook)
                                  or inspect.iscoroutinefunction(getattr(hook, '__call__', None))):
             raise TypeError(f'{name} must be a synchronous callable or None')
+    return dict(object_hook=object_hook, object_pairs_hook=object_pairs_hook,
+                parse_float=parse_float, parse_int=parse_int, parse_constant=parse_constant,
+                allow_duplicate_keys=allow_duplicate_keys, max_depth=max_depth,
+                max_size=max_size, max_int_digits=max_int_digits)
+
+
+def _input_data(value, max_size, offset=0):
+    """Check the base length before copying subclasses or mutable buffers."""
+    if isinstance(value, str):
+        size = offset + str.__len__(value)
+        if max_size is not None and size > max_size:
+            raise JSON5LimitError('max_size', max_size, size)
+        return str.__str__(value)
+    if not isinstance(value, (bytes, bytearray)):
+        raise TypeError('s must be str, bytes or bytearray')
+    with memoryview(value) as view:
+        size = offset + view.nbytes
+        if max_size is not None and size > max_size:
+            raise JSON5LimitError('max_size', max_size, size)
+        return value if type(value) is bytes else view.tobytes()
+
+
+def _write_count(written, size):
+    if written is None:
+        return size
+    if isinstance(written, bool) or not isinstance(written, int):
+        raise TypeError('write must return None or an integer character count')
+    count = int.__int__(written)
+    if count <= 0 or count > size:
+        raise OSError('invalid write character count')
+    return count
 
 
 def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
           parse_int=None, parse_constant=None, allow_duplicate_keys=True,
           max_depth=512, max_size=None, max_int_digits=None):
     """Decode one complete JSON5 document. See docs/api.md for option semantics."""
-    if not isinstance(s, (str, bytes, bytearray)):
-        raise TypeError('s must be str, bytes or bytearray')
-    _decode_options(object_hook=object_hook, object_pairs_hook=object_pairs_hook,
-                    parse_float=parse_float, parse_int=parse_int, parse_constant=parse_constant,
-                    allow_duplicate_keys=allow_duplicate_keys, max_depth=max_depth,
-                    max_size=max_size, max_int_digits=max_int_digits)
-    # Use base data semantics for subclasses; snapshot mutable bytearray once.
-    if isinstance(s, str):
-        s = str.__str__(s)
-        size = len(s)
-    else:
-        with memoryview(s) as view:
-            size = view.nbytes
-            if max_size is not None and size > max_size:
-                raise JSON5LimitError('max_size', max_size, size)
-            s = view.tobytes()
-    if max_size is not None and size > max_size:
-        raise JSON5LimitError('max_size', max_size, size)
+    options = _decode_options(
+        object_hook=object_hook, object_pairs_hook=object_pairs_hook, parse_float=parse_float,
+        parse_int=parse_int, parse_constant=parse_constant, allow_duplicate_keys=allow_duplicate_keys,
+        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)
+    return _loads(s, **options)
+
+
+def _loads(s, *, max_size, max_depth, **policy_options):
+    s = _input_data(s, max_size)
     if isinstance(s, bytes):
         s = s.decode(json.detect_encoding(s), errors='strict')
-
-    policy = _decode_policy(s, object_hook=object_hook, object_pairs_hook=object_pairs_hook,
-                            parse_float=parse_float, parse_int=parse_int,
-                            parse_constant=parse_constant, allow_duplicate_keys=allow_duplicate_keys,
-                            max_int_digits=max_int_digits)
+    policy = _decode_policy(s, **policy_options)
     return _core.decode(s, min(max_depth, sys.maxsize), policy, JSON5DecodeError, JSON5LimitError)
 
 
@@ -169,9 +189,9 @@ def _decode_policy(s, *, object_hook=None, object_pairs_hook=None, parse_float=N
             return _finish(_object_policy(s, value, object_hook, object_pairs_hook,
                                           allow_duplicate_keys))
         if kind == 'integer':
-            magnitude = value.lstrip('+-')
-            base = 16 if magnitude.lower().startswith('0x') else 10
-            digits = len(magnitude) - (2 if base == 16 else 0)
+            start = 1 if value[0] in '+-' else 0
+            base = 16 if value.startswith(('0x', '0X'), start) else 10
+            digits = len(value) - start - (2 if base == 16 else 0)
             interpreter_cap = sys.get_int_max_str_digits() if base == 10 else 0
             # Report the smaller active cap; ties prefer the explicit project cap.
             if max_int_digits is not None and digits > max_int_digits and (
@@ -198,12 +218,10 @@ def load(fp, *, object_hook=None, object_pairs_hook=None, parse_float=None,
          parse_int=None, parse_constant=None, allow_duplicate_keys=True,
          max_depth=512, max_size=None, max_int_digits=None):
     """Read one remaining document in bounded chunks, leaving fp open."""
-    options = dict(object_hook=object_hook, object_pairs_hook=object_pairs_hook,
-                   parse_float=parse_float, parse_int=parse_int, parse_constant=parse_constant,
-                   allow_duplicate_keys=allow_duplicate_keys, max_depth=max_depth,
-                   max_size=max_size, max_int_digits=max_int_digits)
-    # Validate all options before any caller I/O, without invoking hooks.
-    _decode_options(**options)
+    options = _decode_options(
+        object_hook=object_hook, object_pairs_hook=object_pairs_hook, parse_float=parse_float,
+        parse_int=parse_int, parse_constant=parse_constant, allow_duplicate_keys=allow_duplicate_keys,
+        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)
     read = getattr(fp, 'read', None)
     if not callable(read):
         raise TypeError('fp must provide a callable read(size) method')
@@ -216,14 +234,12 @@ def load(fp, *, object_hook=None, object_pairs_hook=None, parse_float=None,
         if kind is not None and current is not kind:
             raise TypeError('read must return a consistent type')
         kind = current
-        part = str.__str__(part) if kind is str else memoryview(part).tobytes()
+        part = _input_data(part, options['max_size'], size)
         size += len(part)
-        if max_size is not None and size > max_size:
-            raise JSON5LimitError('max_size', max_size, size)
         if not part:
             break
         parts.append(part)
-    return loads(('' if kind is str else b'').join(parts), **options)
+    return _loads(('' if kind is str else b'').join(parts), **options)
 
 
 def dump(obj, fp, *, skipkeys=False, ensure_ascii=True, check_circular=True,
@@ -244,13 +260,7 @@ def dump(obj, fp, *, skipkeys=False, ensure_ascii=True, check_circular=True,
     for start in range(0, len(text), 65536):
         chunk = text[start:start + 65536]
         while chunk:
-            written = _call(write, chunk)
-            if written is None:
-                break
-            if isinstance(written, bool) or not isinstance(written, int):
-                raise TypeError('write must return None or an integer character count')
-            if written <= 0 or written > len(chunk):
-                raise OSError('invalid write character count')
+            written = _write_count(_call(write, chunk), len(chunk))
             chunk = chunk[written:]
 
 
