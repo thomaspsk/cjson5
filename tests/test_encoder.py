@@ -1,4 +1,5 @@
 """ENC-01–09, applicable SAFE/ERR and QA-01 acceptance and failure checks."""
+import asyncio
 import contextvars
 import gc
 import io
@@ -151,6 +152,47 @@ class EncoderTests(unittest.TestCase):
                 cjson5.dumps(10**cap, max_int_digits=cap-1)
             self.assertEqual('max_int_digits', caught.exception.limit_name)
         self.assertEqual(cap, sys.get_int_max_str_digits())
+
+    def test_integer_cap_precedence_boundaries_and_callback_changes(self):
+        # SAFE-03 / M4: the strictest cap wins, with project precedence on
+        # ties. Cover values, dictionary keys, signs and a disabled interpreter
+        # limit; never cache interpreter-global state across callback steps.
+        original = sys.get_int_max_str_digits()
+        try:
+            for interpreter, project, cap, name in (
+                    (0, None, None, None), (0, 3, 3, 'max_int_digits'),
+                    (0, 640, 640, 'max_int_digits'), (0, 641, 641, 'max_int_digits'),
+                    (0, 10**100, 10**100, 'max_int_digits'),
+                    (640, None, 640, 'interpreter_int_digits'),
+                    (640, 3, 3, 'max_int_digits'), (640, 640, 640, 'max_int_digits'),
+                    (640, 641, 640, 'interpreter_int_digits'),
+                    (640, 10**100, 640, 'interpreter_int_digits')):
+                sys.set_int_max_str_digits(interpreter)
+                for digits in (3, 4, 640, 641):
+                    for value in (10**(digits-1), -10**(digits-1)):
+                        for obj in (value, {value: 0}):
+                            with self.subTest(interpreter=interpreter, project=project, digits=digits):
+                                if cap is not None and digits > cap:
+                                    with self.assertRaises(cjson5.JSON5LimitError) as caught:
+                                        cjson5.dumps(obj, max_int_digits=project)
+                                    self.assertEqual(name, caught.exception.limit_name)
+                                    self.assertEqual(cap + 1, caught.exception.observed)
+                                else:
+                                    self.assertIsInstance(cjson5.dumps(obj, max_int_digits=project), str)
+            for encode in (cjson5.dumps, lambda obj, **kw: asyncio.run(cjson5.adumps(obj, **kw))):
+                sys.set_int_max_str_digits(0)
+                def restrict(value):
+                    sys.set_int_max_str_digits(640)
+                    return 1
+                with self.assertRaises(cjson5.JSON5LimitError) as caught:
+                    encode([object(), 10**640], default=restrict)
+                self.assertEqual('interpreter_int_digits', caught.exception.limit_name)
+                def relax(value):
+                    sys.set_int_max_str_digits(0)
+                    return 1
+                self.assertTrue(encode([object(), 10**640], default=relax).startswith('[1, 1'))
+        finally:
+            sys.set_int_max_str_digits(original)
 
     def test_option_validation_before_callbacks(self):
         invalid = [('skipkeys', 1, TypeError), ('ensure_ascii', None, TypeError),

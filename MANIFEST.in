@@ -3,5 +3,5 @@ recursive-include docs *.md *.txt
 recursive-include src/native *.hpp *.cpp
 recursive-include tests *.py *.cpp *.txt
 recursive-include tools *.py
-recursive-include benchmarks *.py
+recursive-include benchmarks *.py *.cpp *.json *.jsonl
 recursive-include src/cjson5 *.pyi py.typed

@@ -70,13 +70,17 @@ def _snapshot(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
                 value = int.__int__(value)
                 magnitude = abs(value)
                 interpreter = sys.get_int_max_str_digits()
-                caps = [(cap, name) for cap, name in (
-                    (max_int_digits, 'max_int_digits'), (interpreter, 'interpreter_int_digits')) if cap]
-                # Ties retain the project cap. Test before decimal conversion so
-                # CPython's digit-limit ValueError becomes our public limit error.
-                for cap, name in sorted(caps, key=lambda item: item[0]):
-                    if magnitude.bit_length() > cap and magnitude >= 10 ** cap:
-                        raise JSON5LimitError(name, cap, cap + 1)
+                # Only the stricter cap can fail first; ties retain the project
+                # cap. Avoid allocating/sorting a list for every integer. Read
+                # the interpreter cap per value: a callback can change it.
+                if max_int_digits is not None and (not interpreter or max_int_digits <= interpreter):
+                    cap, name = max_int_digits, 'max_int_digits'
+                else:
+                    cap, name = interpreter, 'interpreter_int_digits'
+                # Test before decimal conversion so CPython's digit-limit
+                # ValueError becomes our public limit error.
+                if cap and magnitude.bit_length() > cap and magnitude >= 10 ** cap:
+                    raise JSON5LimitError(name, cap, cap + 1)
                 return int.__repr__(value)
             value = float.__float__(value)
             if not math.isfinite(value):

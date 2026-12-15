@@ -13,7 +13,9 @@ def main(directory):
     with tarfile.open(sources[0]) as archive:
         names = {name.split('/', 1)[1] for name in archive.getnames() if '/' in name}
     for path in ('LICENSE', 'README.md', 'pyproject.toml', 'setup.py', 'docs/api.md',
-                 'docs/development.md', 'docs/UNICODE-LICENSE.txt',
+                 'docs/development.md', 'docs/performance.md', 'docs/UNICODE-LICENSE.txt',
+                 'benchmarks/suite.py', 'benchmarks/storage.cpp', 'benchmarks/asyncio_phases.py',
+                 'benchmarks/results/m4-before.json', 'benchmarks/results/m4-after.json',
                  'src/native/parser.cpp', 'src/native/parser.hpp', 'src/native/encoder.cpp',
                  'src/native/encoder.hpp', 'src/native/async.cpp', 'src/native/python.cpp', 'src/native/unicode.hpp',
                  'src/cjson5/__init__.pyi', 'src/cjson5/py.typed'):

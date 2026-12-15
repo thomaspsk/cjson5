@@ -1,7 +1,8 @@
 # cjson5 requirements
 
 Status: first-pass design draft, 2026-12-14. This describes the intended library,
-with M0–M3 implemented as recorded in [development](docs/development.md).
+with M0–M3 implemented and M4 profiling/optimization recorded in
+[development](docs/development.md) and [performance](docs/performance.md).
 MUST means a release requirement,
 SHOULD means a preferred implementation with documented exceptions, and MAY means
 optional scope. The milestone column identifies when a requirement becomes due.
@@ -153,7 +154,7 @@ product decision. Amend them in docs alongside implementation changes.
 | Async scope | asyncio only, M3 after synchronous core | Trio/AnyIO, true streaming and process executors require separate designs. |
 | Size protection | Depth 512; other caps opt-in; retain interpreter protections | Select recommended untrusted-input profiles using measured workloads. |
 | Unicode data | Unicode 15.0.0 category tables committed in M1; reusable by encoder | Generated from CPython 3.12 unicodedata; update the pin and regenerate explicitly when upgrading. |
-| Performance | Record throughput, latency and peak RSS first | Choose numeric performance targets only after a correct baseline exists. |
+| Performance | Record throughput, latency and peak RSS first | M4 sets workload-specific experiment targets and an initial input-limit profile in [performance](docs/performance.md); no universal thresholds. |
 | Distribution | Setuptools extension plus Python facade | M2 adds source/wheel validation on the proposed CI matrix; no publishing is implied by this draft. |
 
 Evidence, current milestone status, acceptance examples and implementation order
