@@ -24,9 +24,11 @@ remote wheel validation and actual publication are tracked in the runbook.
 Local validation on macOS arm64, CPython 3.12.8 and Apple clang 21.0.0:
 
 - Editable build/import paths point to this checkout's facade and native extension.
-  Root discovery passes 84 tests, including eight release-gate tests for complete
+  Root discovery passes 85 tests, including nine release-gate tests for complete
   artifacts, metadata/dependencies, unsupported runtimes, build provenance,
-  tag/hash mismatches and exact TestPyPI file/hash comparisons.
+  tag/hash mismatches, auditwheel's compatible platform tags and exact TestPyPI
+  file/hash comparisons. The revised validator also passes the complete 21-file
+  artifact set downloaded from the remote wheel preview.
 - Isolated `python -m build` with setuptools 84.2.1 and wheel 0.48.0 produces a
   wheel from the sdist. Archive coverage and `twine check --strict` (Twine 7.0.0)
   pass. Fresh wheel and source installations each pass all 66 semantic tests in

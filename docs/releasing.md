@@ -10,7 +10,7 @@ release validation. Publishing is an explicit maintainer action.
 | Stage | Deliverable and exit criteria | Current status |
 | --- | --- | --- |
 | R0: repository readiness | User README, contribution/security guidance, changelog, authoritative metadata/version, license notices; local build and fresh wheel/source installation checks. | Implemented in release preparation; validation recorded below. |
-| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Workflow and validators implemented; remote wheel results required. |
+| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | All 20 preview wheels built/tested; complete-set validator checked against real artifacts. See PR checks for the final bundle gate. |
 | R2: index rehearsal | PyPI/TestPyPI accounts and trusted publishers; publish the candidate to TestPyPI; successful binary-only index installs and semantics on every target architecture. | Account setup and first TestPyPI publication pending. |
 | R3: public candidate | Promote the exact rehearsed artifacts to PyPI; verify index installs; publish release notes; collect real-user feedback. | Pending R1/R2. |
 | R4: stable 0.1.0 | Resolve candidate bugs, review API/defaults and support evidence, rebuild under version 0.1.0, repeat the rehearsal and promote. | Pending candidate feedback. |
@@ -176,11 +176,15 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 Repository changes and local verification are recorded in
 [development](development.md#release-preparation) and proposed in
 [draft PR #13](https://github.com/thomaspsk/cjson5/pull/13). Its first compatibility
-run passed all 16 runtime/platform jobs and sanitizers. The first wheel run passed
-Linux x86-64/arm64, macOS Intel and Windows; the Apple silicon job stayed queued.
-Its runner was changed to the repository's already exercised `macos-latest` label,
-with the macOS 11 deployment target unchanged. The replacement complete-matrix
-run must pass before R1 is signed off.
+run passed all 16 runtime/platform jobs and sanitizers. The
+[wheel preview](https://github.com/thomaspsk/cjson5/actions/runs/49437624024)
+built and tested all 20 wheels across all five targets. Apple silicon uses the
+repository's already exercised `macos-latest` runner with a macOS 11 deployment
+target. The collector identified auditwheel's additional compatible glibc tags;
+the revised validator accepts those while requiring the chosen 2.28 baseline,
+rejecting newer/inconsistent tags, and passes the complete downloaded 21-file
+artifact set. The latest PR checks cover this correction and bundle assembly;
+require them to pass before R1 is signed off.
 
 Account configuration, index uploads and release announcements remain outstanding.
 No publication has been performed during preparation.

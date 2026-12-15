@@ -48,9 +48,14 @@ def wheel_target(filename, version):
     python, abi, platforms = tags
     require(python in PYTHONS and abi == python, f'Unsupported Python/ABI: {filename}')
     targets = set()
-    for platform in platforms.split('.'):
-        if platform in ('manylinux_2_28_x86_64', 'manylinux_2_28_aarch64'):
-            targets.add(platform.replace('manylinux_2_28_', 'manylinux_'))
+    platform_tags = platforms.split('.')
+    for platform in platform_tags:
+        linux = re.fullmatch(r'manylinux_2_([0-9]+)_(x86_64|aarch64)', platform)
+        legacy = re.fullmatch(r'manylinux(1|2010|2014)_(x86_64|aarch64)', platform)
+        if linux and 5 <= int(linux[1]) <= 28:
+            targets.add('manylinux_' + linux[2])
+        elif legacy and (legacy[1] == '2014' or legacy[2] == 'x86_64'):
+            targets.add('manylinux_' + legacy[2])
         elif platform in ('macosx_11_0_x86_64', 'macosx_11_0_arm64'):
             targets.add(platform.replace('macosx_11_0_', 'macosx_'))
         elif platform == 'win_amd64':
@@ -58,7 +63,14 @@ def wheel_target(filename, version):
         else:
             raise ValueError(f'Unsupported platform tag: {filename}')
     require(len(targets) == 1, f'A wheel must cover one release platform: {filename}')
-    return python, targets.pop()
+    target = targets.pop()
+    if target.startswith('manylinux_'):
+        # auditwheel can add older compatible tags alongside the requested
+        # baseline. Require that baseline without mixing architectures or
+        # admitting a tag requiring a newer glibc than the release policy.
+        baseline = target.replace('manylinux_', 'manylinux_2_28_', 1)
+        require(baseline in platform_tags, f'Missing manylinux_2_28 baseline: {filename}')
+    return python, target
 
 
 def validate_artifacts(directory, version):

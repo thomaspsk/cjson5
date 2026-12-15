@@ -93,6 +93,22 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Duplicate wheel target'):
             release.validate_artifacts(self.dist, VERSION)
 
+    def test_auditwheel_compatible_tags_keep_required_baseline(self):
+        for architecture in ('x86_64', 'aarch64'):
+            for tags in (f'manylinux_2_24_{architecture}.manylinux_2_28_{architecture}',
+                         f'manylinux_2_17_{architecture}.manylinux2014_{architecture}.manylinux_2_28_{architecture}'):
+                with self.subTest(tags=tags):
+                    self.assertEqual(('cp312', f'manylinux_{architecture}'),
+                                     release.wheel_target(f'cjson5-{VERSION}-cp312-cp312-{tags}.whl', VERSION))
+        for tags in ('manylinux_2_24_x86_64',
+                     'manylinux_2_28_x86_64.manylinux_2_34_x86_64',
+                     'manylinux_2_28_x86_64.manylinux_2_24_aarch64'):
+            with self.subTest(tags=tags), self.assertRaises(ValueError):
+                release.wheel_target(f'cjson5-{VERSION}-cp312-cp312-{tags}.whl', VERSION)
+        original = self.dist / f'cjson5-{VERSION}-cp312-cp312-manylinux_2_28_x86_64.whl'
+        original.rename(self.dist / f'cjson5-{VERSION}-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl')
+        self.assertEqual(21, len(release.validate_artifacts(self.dist, VERSION)))
+
     def test_build_identity_and_event(self):
         run = {'conclusion': 'success', 'path': '.github/workflows/wheels.yml',
                'event': 'workflow_dispatch', 'head_sha': COMMIT,
