@@ -183,7 +183,7 @@ Checked on 2026-12-15 through GitHub's API and the package indexes:
 | GitHub release | `v0.1.0rc1` has an unpublished draft prerelease. |
 | Release protections | Active tag rules prevent updates/deletion of `v*`. Both publishing environments allow only `v*` tags; `pypi` requires the maintainer reviewer. Successful TestPyPI publication establishes that its trusted publisher works. Production trusted-publisher account configuration has not been independently inspected. |
 | Main branch protections | One approving review is required, with code-owner review enabled. Strict status checks are enabled but the required check list is empty; administrators are exempt. Select required checks after the final CI jobs have run successfully. |
-| Current integration CI | [Run 49488119414](https://github.com/thomaspsk/cjson5/actions/runs/49488119414) at `fd52366` failed during editable installation because pip rejects `PIP_BUILD_CONSTRAINT` with `--no-build-isolation`. This is later than the successful candidate build and is a separate verification-tooling issue. |
+| Integration failure and repair | [Run 49488119414](https://github.com/thomaspsk/cjson5/actions/runs/49488119414) at `fd52366` failed during editable installation because pip rejects `PIP_BUILD_CONSTRAINT` with `--no-build-isolation`. This is later than the successful candidate build. The shared checker now clears that setting for editable installation and enables it only for fresh isolated distribution installs; a regression test covers an inherited setting. Local verification with pip 26.3.1 passes. Review current-head remote checks separately. |
 
 To recheck the reviewed candidate without rebuilding it, download the retained
 bundle and run:
