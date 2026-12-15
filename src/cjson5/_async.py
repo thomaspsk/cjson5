@@ -8,7 +8,7 @@ import sys
 import warnings
 
 from . import (_core, _decode_options, _decode_policy, _object_policy, _GeneratorStop,
-               JSON5DecodeError, JSON5LimitError, JSON5Warning)
+               _input_data, _write_count, JSON5DecodeError, JSON5LimitError, JSON5Warning)
 from ._encoder import _snapshot, _options
 
 
@@ -64,17 +64,7 @@ async def _worker(job, operation, *args):
 
 
 async def _source(s, max_size, job, budget):
-    if not isinstance(s, (str, bytes, bytearray)):
-        raise TypeError('s must be str, bytes or bytearray')
-    if isinstance(s, str):
-        s = str.__str__(s)
-        if max_size is not None and len(s) > max_size:
-            raise JSON5LimitError('max_size', max_size, len(s))
-    else:
-        with memoryview(s) as view:
-            if max_size is not None and view.nbytes > max_size:
-                raise JSON5LimitError('max_size', max_size, view.nbytes)
-            s = view.tobytes()
+    s = _input_data(s, max_size)
     if isinstance(s, bytes):
         decoder = codecs.getincrementaldecoder(json.detect_encoding(s[:4]))('strict')
         parts = []
@@ -170,11 +160,10 @@ async def aloads(s, *, object_hook=None, object_pairs_hook=None, parse_float=Non
                  parse_int=None, parse_constant=None, allow_duplicate_keys=True,
                  max_depth=512, max_size=None, max_int_digits=None):
     """Decode with cancellable native parsing and cooperative loop-thread hooks."""
-    options = dict(object_hook=object_hook, object_pairs_hook=object_pairs_hook,
-                   parse_float=parse_float, parse_int=parse_int, parse_constant=parse_constant,
-                   allow_duplicate_keys=allow_duplicate_keys, max_depth=max_depth,
-                   max_size=max_size, max_int_digits=max_int_digits)
-    _decode_options(**options)
+    options = _decode_options(
+        object_hook=object_hook, object_pairs_hook=object_pairs_hook, parse_float=parse_float,
+        parse_int=parse_int, parse_constant=parse_constant, allow_duplicate_keys=allow_duplicate_keys,
+        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)
     await asyncio.sleep(0)
     return await _decode(s, options)
 
@@ -247,11 +236,10 @@ async def aload(fp, *, object_hook=None, object_pairs_hook=None, parse_float=Non
                 parse_int=None, parse_constant=None, allow_duplicate_keys=True,
                 max_depth=512, max_size=None, max_int_digits=None):
     """Buffer an explicitly asynchronous reader without taking stream ownership."""
-    options = dict(object_hook=object_hook, object_pairs_hook=object_pairs_hook,
-                   parse_float=parse_float, parse_int=parse_int, parse_constant=parse_constant,
-                   allow_duplicate_keys=allow_duplicate_keys, max_depth=max_depth,
-                   max_size=max_size, max_int_digits=max_int_digits)
-    _decode_options(**options)
+    options = _decode_options(
+        object_hook=object_hook, object_pairs_hook=object_pairs_hook, parse_float=parse_float,
+        parse_int=parse_int, parse_constant=parse_constant, allow_duplicate_keys=allow_duplicate_keys,
+        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)
     read = _method(fp, 'read')
     budget = _Budget()
     parts, kind, size = [], None, 0
@@ -264,10 +252,8 @@ async def aload(fp, *, object_hook=None, object_pairs_hook=None, parse_float=Non
         if kind is not None and current is not kind:
             raise TypeError('read must return a consistent type')
         kind = current
-        part = str.__str__(part) if kind is str else memoryview(part).tobytes()
+        part = _input_data(part, options['max_size'], size)
         size += len(part)
-        if max_size is not None and size > max_size:
-            raise JSON5LimitError('max_size', max_size, size)
         if not part:
             break
         parts.append(part)
@@ -296,15 +282,9 @@ async def adump(obj, fp, *, skipkeys=False, ensure_ascii=True, check_circular=Tr
             await budget.tick(256)
             written = await write(chunk)
             await budget.tick()
-            if written is not None:
-                if isinstance(written, bool) or not isinstance(written, int):
-                    raise TypeError('write must return None or an integer character count')
-                if written <= 0 or written > len(chunk):
-                    raise OSError('invalid write character count')
+            written = _write_count(written, len(chunk))
             if drain is not None:
                 await drain()
                 await budget.tick()
-            if written is None:
-                break
             chunk = chunk[written:]
     await asyncio.sleep(0)
