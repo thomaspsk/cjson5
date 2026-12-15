@@ -17,9 +17,9 @@ python3 -m venv .venv
 
 On Windows replace `.venv/bin/python` with `.venv\Scripts\python.exe` and use
 `python` to create the environment. `uv` is optional; pip is sufficient to run
-the committed lock. The historical Pipfile/Pipfile.lock are not the development
-environment contract. The optional `release` dependency group selects release
-tools but does not replace the verification lock.
+the committed lock. `requirements/dev.txt` is the development environment
+contract. The optional `release` dependency group selects release tools but does
+not replace the verification lock.
 
 Setup downloads the hashed dependencies. The checker rebuilds the editable
 extension without build isolation, prints and checks both checkout import paths,

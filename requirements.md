@@ -1,17 +1,18 @@
 # cjson5 requirements
 
-Status: first-pass design draft, 2026-12-14. This describes the intended library,
-with M0–M3 implemented and M4 profiling/optimization recorded in
-[development](docs/development.md) and [performance](docs/performance.md).
+Status: implemented through M0–M4. This document records the library scope and
+requirement IDs. Current implementation and known limits are in
+[development](docs/development.md); measurements are in
+[performance](docs/performance.md).
 MUST means a release requirement,
 SHOULD means a preferred implementation with documented exceptions, and MAY means
 optional scope. The milestone column identifies when a requirement becomes due.
-Proposed project policies below are working defaults, not claims that JSON5
-requires those policies. Open decisions are recorded at the end.
+Project API policies below are implemented defaults, not claims that JSON5
+requires those policies. Deferred scope is recorded at the end.
 
 ## Purpose and scope
 
-cjson5 will be a Python library backed by C++ for converting JSON5 documents to
+cjson5 is a Python library backed by C++ for converting JSON5 documents to
 Python values and Python values to JSON5 text. Correctness, safe native execution,
 clear errors, and a familiar Python interface take priority over speed claims.
 Async support is optional for callers and must share the synchronous semantics.
@@ -136,29 +137,29 @@ for why worker placement alone is insufficient.
 | SAFE-02 | Support max_depth=512, max_size=None and max_int_digits=None on decode/encode. Units and failure boundaries are specified in the API. Always prevent native stack exhaustion. | M1/M2 |
 | SAFE-03 | Respect active CPython decimal integer conversion limits by default; apply an explicit project digit cap to hexadecimal as well when requested. Never change interpreter-global limits. | M1/M2 |
 | SAFE-04 | Expected parser work is linear in input plus conversion costs; avoid repeated whole-input scans/copies. Explicitly measure memory amplification. No unsubstantiated speed or memory claims. | M1 onward |
-| DIST-01 | Proposed initial target: GIL-enabled CPython 3.11–3.14 on Linux, macOS and Windows, using C++14. No promise of abi3, PyPy, free-threaded or subinterpreter support before validation. | M2 |
+| DIST-01 | Initial target: GIL-enabled CPython 3.11–3.14 on Linux, macOS and Windows, using C++14. No promise of abi3, PyPy, free-threaded or subinterpreter support before validation. | M2 |
 | DIST-02 | Add pyproject.toml with isolated builds; produce installable wheels and sdist. Include license, source, documentation, typing declarations and py.typed when a package facade exists. No runtime dependencies beyond stdlib. | M2 |
 | DIST-03 | Choose one authoritative extension build configuration. Optional CMake native tests must compile without Python headers. Do not require CMake for ordinary pip installation unless the build decision is changed explicitly. | M0/M2 |
 | QA-01 | Release gates include positive/negative syntax, API parity, hooks, limits, Unicode, round trips, fuzzing/sanitizers, packaging and (for M3) async tests. Track each requirement to coverage. | M1 onward |
 
-## Working defaults and remaining decisions
+## Implemented defaults and deferred scope
 
-These recommendations make implementation possible without waiting for every
-product decision. Amend them in docs alongside implementation changes.
+[API semantics](docs/api.md) own exact signatures and defaults. Changes to those
+policies require an explicit compatibility decision and corresponding tests/docs.
 
-| Decision | Recommendation | Remaining work |
+| Area | Current decision | Deferred scope or maintenance |
 | --- | --- | --- |
-| Python floor | M2 metadata sets 3.11; CI exercises 3.11–3.14 | Historical Pipfile pins 3.10.3; it is not the support policy. |
-| Output style | JSON-compatible defaults with opt-in JSON5 formatting | Review whether human-edited config output should instead be the default before a stable API. |
-| Compatibility | Function-level familiarity, with documented deviations | cls/JSONEncoder/JSONDecoder, raw_decode and iterencode deferred; do not claim drop-in compatibility. |
-| Async scope | asyncio only, M3 after synchronous core | Trio/AnyIO, true streaming and process executors require separate designs. |
-| Size protection | Depth 512; other caps opt-in; retain interpreter protections | Select recommended untrusted-input profiles using measured workloads. |
-| Unicode data | Unicode 15.0.0 category tables committed in M1; reusable by encoder | Generated from CPython 3.12 unicodedata; update the pin and regenerate explicitly when upgrading. |
-| Performance | Record throughput, latency and peak RSS first | M4 sets workload-specific experiment targets and an initial input-limit profile in [performance](docs/performance.md); no universal thresholds. |
-| Distribution | Setuptools extension plus Python facade | M2 adds source/wheel validation on the proposed CI matrix; no publishing is implied by this draft. |
+| Python floor | Metadata requires 3.11; CI exercises GIL-enabled CPython 3.11–3.14. | Additional runtimes require validation before support claims. |
+| Output style | JSON-compatible defaults with opt-in JSON5 formatting. | A change to defaults is an API decision. |
+| Compatibility | Function-level familiarity, with documented deviations. | cls/JSONEncoder/JSONDecoder, raw_decode and iterencode. |
+| Async scope | asyncio with cooperative conversion and cancellable native workers. | Trio/AnyIO, true streaming and process executors. |
+| Size protection | Depth 512; other caps opt-in; interpreter protections retained. | Applications select limits using [measured input profiles](docs/performance.md#targets-and-input-profiles). |
+| Unicode data | Unicode 15.0.0 category tables generated from CPython 3.12. | Update the pin and regenerate explicitly when upgrading. |
+| Performance | Reproducible M4 measurements and workload-specific targets. | No universal latency, speed or memory guarantee. |
+| Distribution | Setuptools extension plus Python facade; no runtime dependencies. | Publishing and platform availability follow [release evidence](docs/releasing.md#release-evidence). |
 
-Evidence, current milestone status, acceptance examples and implementation order
-are in [docs/development.md](docs/development.md).
+Historical milestone plans and their validation records are retained in
+[the implementation archive](docs/history.md).
 
 ## Public release rollout
 

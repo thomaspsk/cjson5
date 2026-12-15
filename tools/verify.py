@@ -43,11 +43,11 @@ def check_tools():
 
 def verify(output, temporary):
     environment = os.environ.copy()
-    # Make nested pip invocations (fresh sdist installs) use the pinned backend.
+    # Older pip versions use PIP_CONSTRAINT for isolated build subprocesses.
     environment['PIP_CONSTRAINT'] = str(ROOT / 'requirements/build.txt')
-    # pip 25.3+ has a dedicated build constraint setting; older bundled pip
-    # versions ignore it and use PIP_CONSTRAINT for isolated build subprocesses.
-    environment['PIP_BUILD_CONSTRAINT'] = str(ROOT / 'requirements/build.txt')
+    # pip rejects this setting with --no-build-isolation, even if inherited.
+    # Only the fresh isolated distribution installs below need it.
+    environment.pop('PIP_BUILD_CONSTRAINT', None)
     environment['PIP_DISABLE_PIP_VERSION_CHECK'] = '1'
     environment.pop('PYTHONPATH', None)
     python = sys.executable
@@ -76,7 +76,9 @@ def verify(output, temporary):
     command(python, 'tools/check_archives.py', output)
     archives = sorted(output.glob('*.whl')) + sorted(output.glob('*.tar.gz'))
     command(python, '-m', 'twine', 'check', '--strict', *archives)
-    command(python, 'tools/test_distributions.py', output)
+    distribution_environment = dict(environment)
+    distribution_environment['PIP_BUILD_CONSTRAINT'] = str(ROOT / 'requirements/build.txt')
+    run(python, 'tools/test_distributions.py', output, env=distribution_environment)
     command('git', 'diff', '--check')
 
 

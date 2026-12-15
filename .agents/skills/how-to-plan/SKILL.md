@@ -12,7 +12,7 @@ implementation and `git status` before proposing work.
 Identify the observable problem, expected behavior, accepted/rejected cases,
 affected Python/native layers and relevant requirement IDs. Use
 [architecture](../../../architecture.md) to trace source ownership, GIL and async
-boundaries. Separate current behavior from historical records in development.md.
+boundaries. Separate current behavior from historical records linked by development.md.
 
 For a small fix, a short explanation is enough. For a material change, record
 the plan in the issue/PR: scope, API/compatibility decisions, risks, implementation

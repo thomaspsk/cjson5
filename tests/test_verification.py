@@ -5,11 +5,28 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tools import verify
 
 
 class VerificationTests(unittest.TestCase):
+    def test_build_constraints_only_reach_isolated_installs(self):
+        # A caller may already export the pip setting that broke CI. Editable
+        # installs must clear it; fresh source installs must retain backend pins.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.dict(os.environ, {'PIP_BUILD_CONSTRAINT': 'inherited.txt'}):
+                with patch.object(verify, 'run') as commands:
+                    verify.verify(root / 'dist', root)
+        editable = next(call for call in commands.call_args_list if '-e' in call.args)
+        self.assertNotIn('PIP_BUILD_CONSTRAINT', editable.kwargs['env'])
+        installs = next(call for call in commands.call_args_list
+                        if 'tools/test_distributions.py' in call.args)
+        for name in ('PIP_CONSTRAINT', 'PIP_BUILD_CONSTRAINT'):
+            self.assertEqual(str(verify.ROOT / 'requirements/build.txt'),
+                             installs.kwargs['env'][name])
+
     def test_child_failure_propagates(self):
         with self.assertRaises(subprocess.CalledProcessError) as failure:
             verify.run(sys.executable, '-c', 'raise SystemExit(7)')

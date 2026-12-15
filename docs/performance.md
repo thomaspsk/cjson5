@@ -5,7 +5,7 @@ build, not a speed guarantee. The public API and default limits remain unchanged
 
 ## Reproduction
 
-Build an editable extension as in [development](development.md#build-and-verification-workflow)
+Build an editable extension as in [verification](verification.md)
 and confirm the facade and `_core` import from the checkout. Record the actual
 extension build command and flags alongside each report; Python's sysconfig
 flags alone cannot establish how a previously built extension was compiled.
