@@ -1,0 +1,4 @@
+# Keep isolated source-install checks on the same backend as local verification.
+setuptools==84.2.1
+wheel==0.48.0
+packaging==26.4
