@@ -87,15 +87,15 @@ Unicode License v3 data; both original license notices remain included.
    python tools/verify.py --output-dir /tmp/cjson5-release
    ```
 
-3. Review green PR checks, including **Build release distributions**. PR artifacts
-   are previews and cannot be published. Build failures must be resolved rather
+3. Review the green aggregate **CI** check, including its distribution builds.
+   PR artifacts are previews and cannot be published. Build failures must be resolved rather
    than silently removing a platform or Python version from the advertised matrix.
 4. For a new candidate, create an immutable tag matching its version on the
    reviewed main commit and push it. `v0.1.0rc1` already identifies commit
    `0920e78b13f2a41af355869597f733de3c4d3b51`; do not move it to include later
    cleanup. Pushing a new tag starts [wheels.yml](../.github/workflows/wheels.yml),
-   which runs the full CI gates and builds all wheels from one sdist. A manual run on the same commit
-   is also supported. Creating a tag does not upload to either package index.
+   which calls the same complete CI workflow and builds all wheels from one
+   sdist. A manual run on the same commit is also supported. Creating a tag does not upload to either package index.
 5. Record the successful run ID, commit, matrix results and downloadable
    `release-distributions` artifact. It contains `dist/` and `manifest.json`.
    The manifest records the version, full commit and SHA-256 of all 21 files.
@@ -103,8 +103,8 @@ Unicode License v3 data; both original license notices remain included.
 
 The build uses [cibuildwheel](https://cibuildwheel.pypa.io/en/stable/ci-services/)
 4.3.5. Its selection and baselines live in pyproject.toml; the runner/architecture
-matrix lives in wheels.yml and the expected complete set in
-[check_release.py](../tools/check_release.py). Update all three together when
+matrix lives in [distributions.yml](../.github/workflows/distributions.yml), and
+the expected complete set lives in [check_release.py](../tools/check_release.py). Update all three together when
 intentionally changing the distribution matrix.
 
 ## Rehearse on TestPyPI
@@ -182,7 +182,7 @@ Checked on 2026-12-15 through GitHub's API and the package indexes:
 | Production PyPI | The public project JSON endpoint returns HTTP 404; no production publication is established. |
 | GitHub release | `v0.1.0rc1` has an unpublished draft prerelease. |
 | Release protections | Active tag rules prevent updates/deletion of `v*`. Both publishing environments allow only `v*` tags; `pypi` requires the maintainer reviewer. Successful TestPyPI publication establishes that its trusted publisher works. Production trusted-publisher account configuration has not been independently inspected. |
-| Main branch protections | One approving review is required, with code-owner review enabled. Strict status checks are enabled but the required check list is empty; administrators are exempt. Select required checks after the final CI jobs have run successfully. |
+| Main branch protections | One approving review is required, with code-owner review enabled. Strict status checks are enabled but the required check list is empty; administrators are exempt. Select the aggregate **CI** check described in [verification](verification.md) once the unified workflow has run successfully. |
 | Integration failure and repair | [Run 49488119414](https://github.com/thomaspsk/cjson5/actions/runs/49488119414) at `fd52366` failed during editable installation because pip rejects `PIP_BUILD_CONSTRAINT` with `--no-build-isolation`. This is later than the successful candidate build. The shared checker now clears that setting for editable installation and enables it only for fresh isolated distribution installs; a regression test covers an inherited setting. Local verification with pip 26.3.1 passes. Review current-head remote checks separately. |
 
 To recheck the reviewed candidate without rebuilding it, download the retained

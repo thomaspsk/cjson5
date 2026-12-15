@@ -46,16 +46,37 @@ or empty directory. Existing artifacts are never deleted. Editable installation
 updates only the active Python environment and the checkout's generated build
 files; run in a virtual environment. Do not run two builds in one checkout at once.
 
-[ci.yml](../.github/workflows/ci.yml) invokes this same command on its runtime/OS
-matrix. A local pass demonstrates only the host tested. Check the actual PR head's
-matrix, sanitizer job and [portable-wheel workflow](../.github/workflows/wheels.yml)
-before claiming CI green. No Python/platform support is added by this workflow.
+[ci.yml](../.github/workflows/ci.yml) is the single CI entry point for PRs, pushes
+to `main`, weekly checks and manual runs. It calls reusable workflows for:
+
+- [Library verification](../.github/workflows/verification.yml): the same shared
+  command across the existing runtime/OS matrix, plus native/binding sanitizers.
+- [Repository maintenance](../.github/workflows/maintenance.yml): Markdown links
+  and workflow validation.
+- [Distribution builds](../.github/workflows/distributions.yml): the source
+  archive, all 20 portable wheels and complete artifact/manifest validation.
+
+The final job is named **CI**. It runs after all three groups, including when a
+prerequisite fails, and passes only when every group reports success. Failed,
+cancelled or skipped prerequisites cannot produce a successful CI check. In
+branch protection, select the **CI** status check from GitHub Actions; individual
+matrix job names do not need to be configured as required checks. Do not filter
+the entry workflow by changed paths, which could leave the required check absent.
+
+The tag/manual [release-build entry point](../.github/workflows/wheels.yml) calls
+the same complete CI workflow. Publishing stays in its separate manual workflow;
+ordinary CI artifacts are not accepted as release-build provenance. A failed
+workflow cannot be published even if a distribution artifact was uploaded before
+another group failed.
+
+A local pass demonstrates only the host tested. Check the actual PR head's
+aggregate CI result before claiming CI green. No Python/platform support is
+added by this workflow.
 
 ## Repository maintenance checks
 
-[maintenance.yml](../.github/workflows/maintenance.yml) runs on PRs, pushes to
-`main`, weekly and on manual dispatch. It checks Markdown file/fragment links
-with Lychee 0.24.2 and workflows with actionlint 1.7.12. Actions use full commit
+[maintenance.yml](../.github/workflows/maintenance.yml) is called by CI and checks
+Markdown file/fragment links with Lychee 0.24.2 and workflows with actionlint 1.7.12. Actions use full commit
 SHAs with readable version comments. The actionlint download is checked against
 its committed SHA-256 before execution.
 
@@ -94,8 +115,8 @@ clang++ -std=c++14 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fn
 /tmp/cjson5-encoder-asan
 ```
 
-Use the `sanitizers` job in ci.yml for instrumented Python binding cleanup and
-surviving-worker checks. Reproduce its commands in a disposable checkout so an
+Use the `sanitizers` job in verification.yml for instrumented Python binding
+cleanup and surviving-worker checks. Reproduce its commands in a disposable checkout so an
 instrumented extension does not replace a normal local build. Linux uses
 `LD_PRELOAD` with Clang's ASan runtime; macOS uses `DYLD_INSERT_LIBRARIES` and
 must re-export it inside the Python parent for subprocess tests (see the

@@ -115,6 +115,7 @@ class ReleaseTests(unittest.TestCase):
                'repository': {'full_name': 'thomaspsk/cjson5'}}
         release.check_build_run(run, COMMIT, 'thomaspsk/cjson5')
         for key, value in (('conclusion', 'failure'), ('path', '.github/workflows/other.yml'),
+                           ('path', '.github/workflows/ci.yml'),
                            ('event', 'pull_request'), ('event', 'pull_request_target'),
                            ('head_sha', 'b' * 40), ('repository', {'full_name': 'other/cjson5'})):
             changed = copy.deepcopy(run)
