@@ -40,6 +40,11 @@ int main() {
     fails<std::invalid_argument>([&]{ render(bad, options); });
     bad.nodes[0].text = U"1 ";
     fails<std::invalid_argument>([&]{ render(bad, options); });
+    std::atomic<bool> cancel{true};
+    const auto cancel_doc = parse(U"{a:['x',1]}");
+    fails<Cancelled>([&]{ render(cancel_doc, EncodeOptions{}, &cancel); });
+    cancel.store(false);
+    check(!render(cancel_doc, EncodeOptions{}, &cancel).empty());
     std::mt19937 rng(20261214);
     // Bounded randomized Unicode, sizes, key rules, options and failure recovery.
     for (int iteration = 0; iteration < 20000; ++iteration) {

@@ -1,4 +1,4 @@
-name: Synchronous release candidate
+name: JSON5 conversion and asyncio
 on:
   push:
     branches: [main]
@@ -51,3 +51,16 @@ jobs:
             clang++ -std=c++14 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc/native src/native/parser.cpp src/native/encoder.cpp tests/native/test_$part.cpp -o /tmp/cjson5-$part
             /tmp/cjson5-$part
           done
+      - name: Build instrumented Python bindings
+        shell: bash
+        run: |
+          python -m pip install 'setuptools>=68' wheel
+          python -m pip install -e .
+          CC=clang CXX=clang++ CFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer' CXXFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer' LDFLAGS='-fsanitize=address,undefined' python setup.py build_ext --force --inplace
+      - name: Check binding cleanup and surviving async workers
+        shell: bash
+        run: |
+          export LD_PRELOAD="$(clang++ -print-file-name=libclang_rt.asan-x86_64.so)"
+          export ASAN_OPTIONS=detect_leaks=0
+          export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+          python -m unittest discover -s tests -v

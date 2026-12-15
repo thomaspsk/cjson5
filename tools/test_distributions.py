@@ -31,7 +31,7 @@ def main(directory):
             run(python, '-I', root / 'tools/check_installed.py', cwd=temporary)
             # Bootstrap's import-location test intentionally asserts checkout paths;
             # all semantic modules run here against the installed artifact.
-            for pattern in ('test_cjson5.py', 'test_decoder.py', 'test_encoder.py', 'test_streams.py'):
+            for pattern in ('test_cjson5.py', 'test_decoder.py', 'test_encoder.py', 'test_streams.py', 'test_async.py'):
                 run(python, '-I', '-m', 'unittest', 'discover', '-s', tests, '-p', pattern, '-v', cwd=temporary)
 
 

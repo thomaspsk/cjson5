@@ -1,6 +1,7 @@
 #ifndef CJSON5_PARSER_HPP
 #define CJSON5_PARSER_HPP
 
+#include <atomic>
 #include <cstddef>
 #include <stdexcept>
 #include <string>
@@ -32,7 +33,14 @@ struct Document {
     std::vector<std::size_t> completed;
     std::size_t raw_separator = std::u32string::npos;
 };
+struct Cancelled : std::runtime_error {
+    Cancelled() : std::runtime_error("Native operation cancelled") {}
+};
+inline void check_cancel(const std::atomic<bool>* cancel) {
+    if (cancel && cancel->load(std::memory_order_relaxed)) throw Cancelled();
+}
 // Owned flat storage and explicit stacks avoid native recursion, even at high caps.
-Document parse(const std::u32string& source, std::size_t max_depth = 512);
+Document parse(const std::u32string& source, std::size_t max_depth = 512,
+               const std::atomic<bool>* cancel = nullptr);
 }  // namespace cjson5
 #endif

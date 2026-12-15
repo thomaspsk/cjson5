@@ -31,6 +31,12 @@ void attempt(const std::u32string& text) {
 }
 }  // namespace
 int main() {
+    // ASY-06/07: cancellation and fresh-call recovery share native error cleanup.
+    std::atomic<bool> cancel{true};
+    try { cjson5::parse(U"/* large scans use this same token */[1]", 512, &cancel); require(false); }
+    catch (const cjson5::Cancelled&) {}
+    cancel.store(false);
+    require(cjson5::parse(U"[1]", 512, &cancel).nodes.size() == 2);
     // SAFE-01/02: independent of Python, including cleanup after parse failures.
     const auto nodes = cjson5::parse(U"/*c*/{'a': [[], {}], 'b': {},}//tail").nodes;
     require(nodes.size() == 5);

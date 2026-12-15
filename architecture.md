@@ -1,12 +1,14 @@
 # cjson5 architecture
 
-Status: M2 synchronous decoder/encoder and file APIs implemented, 2026-12-14.
+Status: M3 synchronous and asyncio decoder/encoder and file APIs implemented, 2026-12-14.
 `src/native/parser.*` contains the explicit-stack lexer/parser and complete flat
 decoder arena; `unicode.hpp` holds
 shared generated category tables. `src/native/python.cpp` converts arena values
 and dispatches per-call policy callbacks to the Python facade.
 `src/cjson5/_encoder.py` snapshots Python graphs into a flat arena and
-`src/native/encoder.*` renders owned native values. Async modules remain planned.
+`src/native/encoder.*` renders owned native values. `src/cjson5/_async.py`
+orchestrates cooperative conversion, async streams and shared-executor workers;
+`src/native/async.cpp` exposes bounded transfers into per-call native capsules.
 Requirements live in
 [requirements.md](requirements.md), public behavior in [docs/api.md](docs/api.md),
 and validation records in [docs/development.md](docs/development.md).
@@ -46,9 +48,10 @@ continuation adds Mn/Mc/Nd/Pc and U+200C/U+200D. Whitespace uses Zs plus the
 explicit JSON5 whitespace and line terminators. These are category rules, not
 Python's identifier normalization or Other_ID_Start/Other_ID_Continue additions.
 
-M2 snapshotting uses an explicit task stack, strong references for active ancestry,
-and per-container shallow copies using base container operations. Supported
-subclasses use their base data; default callbacks run synchronously on the caller
+Snapshotting uses a shared resumable generator, an explicit task stack, strong
+references for active ancestry, and per-container shallow copies collected with
+base container iterators. M3 batches that collection and traversal; sync drains
+the same generator inline. Supported subclasses use their base data; default callbacks run synchronously on the caller
 thread. Converted keys, collisions, sorting, numeric policies, cycles, depth and
 replacement chains are handled before rendering. Integer magnitude caps are
 checked before decimal conversion without changing interpreter settings.
@@ -59,7 +62,8 @@ an explicit stack, shared identifier tables and checked output growth, including
 indentation multiplication. Scalar lexemes are checked with the native parser.
 The Python snapshot and native arena coexist during rendering; input graphs,
 number conversions, copying and Python str construction still retain the GIL.
-No async responsiveness is claimed. `load`/`dump` buffer complete documents, then
+The synchronous path does not yield cooperatively. `load`/`dump` buffer complete
+documents, then
 perform synchronous 64 Ki-unit I/O with explicit short-write retries. Setuptools
 is the only extension build configuration; CMake tests the independent core.
 
@@ -127,8 +131,9 @@ Bindings translate syntax/limit errors to public exceptions, `std::bad_alloc`
 to MemoryError and unexpected native failures to a Python exception. Preserve
 already-set Python errors and user callback exceptions. Return NULL only with an
 exception set. Release all partially constructed objects on every error path.
-Module state owns exception types and other Python references; avoid mutable
-process globals. Multi-phase initialization is preferred, but do not advertise
+The facade passes exception types/policies per call; capsules own native-only
+state and contain no Python references. Avoid mutable process globals.
+Multi-phase initialization is a future option; do not advertise
 subinterpreter/free-threaded safety without the corresponding audits and tests.
 
 Release the GIL only after input and options are safely owned. Mutable bytearray
@@ -147,17 +152,24 @@ For aloads, validate input and make owned source state, run native parse in a
 worker with the GIL released, then build Python values in resumable batches on
 the loop thread. For adumps, snapshot the Python graph in resumable batches on
 the loop thread, then render the immutable snapshot in a native worker. Propagate
-contextvars to worker orchestration where needed. User hooks run on the loop
-thread and remain synchronous; awaiting from a hook is not supported.
+contextvars to worker orchestration. User hooks run in the awaiting task on the
+loop thread and remain synchronous;
+awaiting from a hook is not supported. Object and numeric policies are shared
+with sync; object assembly policies and snapshots have resumable steps.
 
-Initial internal batch targets: yield after 256 converted nodes or 64 Ki code
-points of string copying, whichever comes first. Check native cancellation at
-least every 64 Ki source/output units and every 256 nodes, including long comments
-and strings. These are tunable implementation budgets, not public latency claims.
-Tokenization, input decoding/copying and output assembly must also be examined
-for long GIL-held operations. Chunk where possible; document and measure remaining
-indivisible allocations/numeric conversions. Async support cannot be declared
-responsive based only on a small awaitable smoke test.
+The async implementation yields after 256 conversion/snapshot work items
+(nodes, edges or policy steps) or 64 Ki code points copied, whichever comes first.
+Binary decoding uses incremental stdlib codecs over 64 Ki-byte chunks, preserving
+UTF boundary state; invalid input is decoded once with the full buffer to retain
+UnicodeDecodeError metadata. Native strings/keys cross the binding in bounded
+chunks, and container assembly yields between edges rather than constructing a
+whole wide container in one C API call. Native cancellation checks occur every
+64 Ki source/output units and every 256 nodes, including long comments/strings. These are tunable implementation budgets, not public latency claims.
+Remaining indivisible work includes Python sorting/hashing/numeric conversions,
+format-option validation, mutable input snapshots, final joins, error locations,
+allocations and cleanup. Native allocations/reallocations are not interruptible.
+The [M3 record](docs/development.md#m3-implementation) measures phase progress,
+maximum gaps and cancellation rather than inferring responsiveness from offloading.
 
 Caller-owned graphs must remain unmodified until a sync call returns or an async
 call finishes. The async encoder snapshot is not an atomic snapshot of concurrent
@@ -170,8 +182,11 @@ Use a native cancellation token whose ownership outlives executor submission.
 Catch task cancellation only to signal native work and arrange cleanup, then
 re-raise CancelledError. Cancelling an asyncio Future does not forcibly stop its
 thread. The worker retains owned source/arena/output until it observes the token;
-do not free those resources when the coroutine exits. Retrieve/discard eventual
-worker exceptions so cancellation does not leak warnings or native memory.
+do not free those resources when the coroutine exits. A done callback retrieves
+eventual worker exceptions. Capsule destruction frees
+native-only buffers with the GIL detached. An atomic busy guard rejects private
+concurrent reads/mutations of a job; only its cancellation flag may race with a
+worker. No Python reference or live caller graph is accessed by detached code.
 
 No hooks or new stream reads/writes run after cancellation is observed. The library
 cannot undo a write or cancel arbitrary external I/O already in progress. Do not

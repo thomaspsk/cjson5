@@ -5,6 +5,7 @@ import checks. CI runs the semantic suite against a copied tests directory too.
 """
 from importlib import metadata
 from pathlib import Path
+import asyncio
 import io
 import json
 
@@ -34,6 +35,7 @@ def main():
     stream.seek(0)
     assert cjson5.load(stream) == settings
     assert not stream.closed
+    assert asyncio.run(cjson5.aloads(asyncio.run(cjson5.adumps(settings)))) == settings
     print(f'Installed cjson5 {dist.version}: {package}; native: {_core.__file__}')
 
 
