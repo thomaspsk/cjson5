@@ -9,6 +9,7 @@ permissions:
 jobs:
   source:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -37,12 +38,14 @@ jobs:
           name: cjson5-source
           path: dist/*.tar.gz
           if-no-files-found: error
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 90 }}
 
   wheels:
     needs: source
     name: Wheels / ${{ matrix.os }} / ${{ matrix.arch }}
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         include:
           - {os: ubuntu-latest, arch: x86_64}
@@ -51,6 +54,7 @@ jobs:
           - {os: macos-15-intel, arch: x86_64}
           - {os: windows-latest, arch: AMD64}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,6 +74,7 @@ jobs:
           name: cjson5-wheels-${{ matrix.os }}-${{ matrix.arch }}
           path: wheelhouse/*.whl
           if-no-files-found: error
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 90 }}
 
   collect:
     needs: [source, wheels]
@@ -77,6 +82,7 @@ jobs:
       always() && !cancelled() &&
       needs.source.result == 'success' && needs.wheels.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -102,3 +108,4 @@ jobs:
           name: release-distributions
           path: release/
           if-no-files-found: error
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 90 }}

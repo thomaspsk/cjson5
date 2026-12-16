@@ -26,6 +26,10 @@ This is a public personal Python library, with `main` as the integration branch.
 An issue or the user's request supplies scope and acceptance criteria.
 Humans and agents use the same
 [contribution workflow](docs/workflow.md). The maintainer reviews and merges PRs.
+Use the maintainer-led fork-and-PR model described there. External contributions
+do not grant write access or permission to allocate upstream CI. Follow the
+[CI trust policy](docs/workflow.md#ci-trust-and-resource-policy) before approving
+or changing workflows; never automatically approve untrusted runs.
 
 Repository skills live in `.agents/skills/`. Read the relevant skill when doing
 that work; the links also work for tools without automatic skill discovery.

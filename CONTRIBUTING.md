@@ -7,6 +7,18 @@ improvement or proposed task that another contributor can pick up. Maintainers
 prioritize issues by their value and fit with the library. A separate issue is
 optional when submitting a PR.
 
+External contributors work in forks and submit focused PRs to `main`; repository
+write access is not needed. Small fixes can go straight to a PR. Discuss major
+features or compatibility changes first to avoid spending time on an approach
+the maintainer cannot accept. The maintainer decides scope, CI approval, merge
+and releases; contributors remain responsible for their submissions.
+
+Fork PR workflows require maintainer approval, including for returning external
+contributors. Provide local verification results and keep updates focused so the
+maintainer can review the current changes before allocating CI. Approval to run
+CI is separate from approval to merge. See the
+[CI trust policy](docs/workflow.md#ci-trust-and-resource-policy).
+
 Describe the problem and intended outcome. For bugs, include a minimal input,
 expected/actual behavior, cjson5 version, Python version, OS and architecture.
 The issue chooser provides bug and feature forms; blank issues remain available.
