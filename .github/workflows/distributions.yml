@@ -64,7 +64,7 @@ jobs:
           name: cjson5-source
           path: source-dist
       - name: Build, repair and test wheels from the sdist
-        uses: pypa/cibuildwheel@f9b966cfadf4109556cadc5bb39ddb72d0ce664e # v4.3.5
+        uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
         with:
           package-dir: source-dist/cjson5-${{ needs.source.outputs.version }}.tar.gz
         env:
