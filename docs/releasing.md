@@ -16,7 +16,7 @@ and cannot substitute for a new candidate rehearsal.
 | R0: repository readiness | User README, contribution/security guidance, changelog, authoritative metadata/version, license notices; local build and fresh wheel/source installation checks. | Complete: preparation and security-hardening PRs merged; reviewed source, package metadata and validation are recorded below. |
 | R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Complete: [release build 49634482291](https://github.com/thomaspsk/cjson5/actions/runs/49634482291), attempt 4, passed all 27 checks and produced the validated 21-file bundle for tagged commit `c4482818718cc97e5fb7b24278ab3dad49efe08e`. |
 | R2: index rehearsal | PyPI/TestPyPI accounts and trusted publishers; publish the candidate to TestPyPI; successful binary-only index installs and semantics on every target architecture. | Complete: all 21 files match the saved manifest. [Rehearsal 49649115968](https://github.com/thomaspsk/cjson5/actions/runs/49649115968) passed verification, publication and binary-only installation/semantic checks on all five architecture targets. |
-| R3: public candidate | Promote the exact rehearsed artifacts to PyPI; verify index installs; publish release notes; collect real-user feedback. | Exact-artifact PyPI promotion and all five production index-install/semantic checks are complete. GitHub release notes and candidate feedback remain pending. |
+| R3: public candidate | Promote the exact rehearsed artifacts to PyPI; verify index installs; publish release notes; collect real-user feedback. | Exact-artifact PyPI promotion and all five production index-install/semantic checks are complete. [GitHub prerelease notes](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc2) are published; candidate feedback is the next stage. |
 | R4: stable 0.1.0 | Resolve candidate bugs, review API/defaults and support evidence, rebuild under version 0.1.0, repeat the rehearsal and promote. | Pending candidate feedback. |
 
 Use roughly one to two weeks of candidate feedback as a starting point, extending
@@ -208,15 +208,16 @@ package indexes. Production evidence updated on 2026-12-16 UTC.
 | TestPyPI | [Candidate files](https://test.pypi.org/project/cjson5/0.1.0rc2/) include all 21 expected filenames with SHA-256 hashes identical to the release bundle; none are yanked. The same artifact ID was used for verification and publication in [run 49649115968](https://github.com/thomaspsk/cjson5/actions/runs/49649115968). All five binary-only index installs and semantic/async suites passed on CPython 3.12: Linux x86-64/arm64, macOS Intel/Apple silicon and Windows x64. |
 | Attestations | All 21 files have provenance records on both indexes. Reviewed publisher claims identify GitHub repository `thomaspsk/cjson5`, workflow `publish.yml` and the matching environment (`testpypi` or `pypi`); every attestation subject name/digest matches the saved manifest. This inspection checks identity/subjects, not cryptographic signature verification. |
 | Production PyPI | [Candidate 0.1.0rc2](https://pypi.org/project/cjson5/0.1.0rc2/) contains all 21 expected files. Filenames, index hashes and independently downloaded file bytes match the saved manifest; none are yanked. [Promotion 49689720070](https://github.com/thomaspsk/cjson5/actions/runs/49689720070), attempt 2, passed publication and binary-only installation/semantic checks on all five targets with CPython 3.12. Both verification and upload used original artifact ID `16929653443`; no rebuild occurred. |
-| GitHub release | The prior `rc1` prerelease remains an unpublished draft. No `rc2` release is published. |
+| GitHub release | [Release v0.1.0rc2](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc2) is published as a prerelease on the existing immutable tag. The prior `rc1` draft remains unpublished. |
 | Branch protection | Strict required checks select **CI** from GitHub Actions (app ID 15368). One approving review and code-owner review are required; administrators remain exempt. |
 | Publishing protections | Active `v*` tag rules prevent updates/deletion. Both publishing environments allow `v*` tags; `pypi` requires a reviewer. Both trusted publishers worked for `rc2`. The maintainer configured the production publisher after attempt 1 returned `invalid-publisher`; the configured GitHub approval gate was applied before the successful retry. |
 
 The tagged source includes PR #23's resource-limit and artifact-verification
 hardening. An output limit can now stop snapshotting before later callbacks or
 validation errors; public signatures/defaults remain unchanged. The tagged build,
-TestPyPI rehearsal and exact-artifact production promotion are complete. GitHub
-release notes and candidate feedback remain pending.
+TestPyPI rehearsal and exact-artifact production promotion are complete. [GitHub
+prerelease notes](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc2) are
+published; candidate feedback is the next stage.
 Record each gate's actual commit/run/manifest rather than copying an earlier
 candidate's results.
 
