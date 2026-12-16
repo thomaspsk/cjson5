@@ -32,11 +32,11 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-The current candidate version is `0.1.0rc2`. Check the
-[release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
-for build and package-index availability.
+Candidate [`0.1.0rc2`](https://pypi.org/project/cjson5/0.1.0rc2/) is available on
+PyPI with all 20 wheels and the source archive; see the
+[release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence).
 
-After publication to PyPI, install the exact prerelease with:
+Install the exact prerelease with:
 
 ```sh
 python -m pip install cjson5==0.1.0rc2
@@ -48,8 +48,7 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-Once `0.1.0rc2` is listed on TestPyPI, test that exact candidate without source
-compilation:
+The same reviewed files remain available on TestPyPI for rehearsal:
 
 ```sh
 python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.0rc2

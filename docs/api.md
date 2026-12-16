@@ -35,7 +35,8 @@ Angle-bracket entries above are signature shorthand, not executable Python.
 All synchronous options are validated before stream I/O or default callbacks.
 All options are keyword-only; the main arguments can be positional or named.
 Unknown keywords raise TypeError. Flags require bool, hooks require callable or
-None, integer limits require int excluding bool. Invalid values raise ValueError.
+None, integer limits require int excluding bool. Limits and write counts use
+the base integer value even for subclasses. Invalid values raise ValueError.
 Async functions validate when awaited and return the same eventual values as
 their sync counterparts. They do not start work merely by creating a coroutine.
 
@@ -84,8 +85,8 @@ it after each accepted chunk. Asyncio's byte-oriented StreamWriter is not a text
 writer under this protocol; use an explicit encoding adapter. Neither adump nor
 dump automatically adds a newline. Serialization errors are detected before
 writing in the initial buffered implementation; `load` also buffers the complete
-remaining input before parsing. `max_size` is checked as chunks arrive or native
-output grows, and does not bound graph/snapshot memory; I/O failures can leave partial data.
+remaining input before parsing. Input `max_size` is checked as chunks arrive.
+I/O failures can leave partial data.
 
 ## Decode types and hooks
 
@@ -189,8 +190,11 @@ allocations or time spent inside user callbacks.
 Exceeding the active interpreter decimal digit cap also raises JSON5LimitError,
 with limit_name='interpreter_int_digits'. If a smaller explicit project cap is
 exceeded first, report max_int_digits. MemoryError can still occur below configured
-caps. max_size is not a peak-memory
-budget. No special float digit cap initially; input size can bound long float
+caps. During encoding, the snapshot tracks a minimum output length. When this
+already exceeds `max_size`, encoding stops before visiting further children or
+invoking their `default` callbacks. The renderer checks exact output growth,
+including escaping and indentation. Neither check limits total memory or CPU
+use. No special float digit cap initially; input size can bound long float
 lexemes. A custom parse_float can intentionally handle large exponents.
 
 Public exceptions/warnings:

@@ -17,9 +17,9 @@ def _options(skipkeys, ensure_ascii, check_circular, allow_nan, indent, separato
                        ('allow_duplicate_keys', allow_duplicate_keys)):
         if type(flag) is not bool:
             raise TypeError(f'{name} must be bool')
-    _limit_option('max_depth', max_depth, nullable=False)
-    _limit_option('max_size', max_size)
-    _limit_option('max_int_digits', max_int_digits, positive=True)
+    max_depth = _limit_option('max_depth', max_depth, nullable=False)
+    max_size = _limit_option('max_size', max_size)
+    max_int_digits = _limit_option('max_int_digits', max_int_digits, positive=True)
     if default is not None and (not callable(default) or inspect.iscoroutinefunction(default)
                                or inspect.iscoroutinefunction(getattr(default, '__call__', None))):
         raise TypeError('default must be a synchronous callable or None')
@@ -40,17 +40,17 @@ def _options(skipkeys, ensure_ascii, check_circular, allow_nan, indent, separato
             raise ValueError('indent must contain only JSON whitespace')
     if separators is None:
         separators = (', ' if indent is None else ',', ': ')
-    if not isinstance(separators, tuple) or len(separators) != 2:
+    if not isinstance(separators, tuple) or tuple.__len__(separators) != 2:
         raise TypeError('separators must be a two-str tuple')
     cleaned = []
-    for separator, token in zip(separators, ',:'):
+    for separator, token in zip(tuple.__iter__(separators), ',:'):
         if not isinstance(separator, str):
             raise TypeError('separators must be strings')
         separator = str.__str__(separator)
         if not separator.startswith(token) or any(c not in ' \t\r\n' for c in separator[1:]):
             raise ValueError('invalid structural separator')
         cleaned.append(separator)
-    return indent, tuple(cleaned), quote_style
+    return indent, tuple(cleaned), quote_style, max_depth, max_size, max_int_digits
 
 
 def _snapshot(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
@@ -60,10 +60,24 @@ def _snapshot(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
           max_depth=512, max_size=None, max_int_digits=None):
     """Yield cooperative work steps and return a validated native snapshot."""
     try:
-        indent, separators, quote_style = _options(
+        indent, separators, quote_style, max_depth, max_size, max_int_digits = _options(
             skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators,
             default, sort_keys, quote_keys, quote_style, trailing_commas,
             allow_duplicate_keys, max_depth, max_size, max_int_digits)
+
+        # Count a lower bound while expanding shared graphs. Every child
+        # occupies at least one character, reserved when copying its parent.
+        # The renderer checks the exact cost of escaping and pretty printing.
+        remaining = max_size
+
+        def reserve(count):
+            nonlocal remaining
+            remaining -= count
+            if remaining < 0:
+                raise JSON5LimitError('max_size', max_size, max_size + 1)
+
+        if max_size is not None:
+            reserve(1)  # root value
 
         def number(value):
             if isinstance(value, int):
@@ -146,6 +160,8 @@ def _snapshot(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
                         raise ValueError('Circular reference detected')
                     active.add(id(value))
                     pending.append(('leave', value, depth, None, 0))
+                if max_size is not None:
+                    reserve(1)  # closing bracket or brace
             children, keys = [], []
             index = len(nodes)
             if parent is not None:
@@ -154,6 +170,8 @@ def _snapshot(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
                 items = []
                 for key, child in dict.items(value):
                     if isinstance(key, (str, int, float)) or key is None or not skipkeys:
+                        if max_size is not None:
+                            reserve(1 + len(separators[1]) + (len(separators[0]) if items else 0))
                         items.append((key, child))
                     yield
                 if sort_keys:
@@ -162,6 +180,8 @@ def _snapshot(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
                 for key, _ in items:
                     yield
                     text = key_text(key)
+                    if max_size is not None:
+                        reserve(len(text) + (2 if quote_keys else 0))
                     if not allow_duplicate_keys:
                         # Escaped high/low pairs decode to one astral character.
                         # Compare effective decoded keys without altering output data.
@@ -177,14 +197,20 @@ def _snapshot(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
             elif isinstance(value, (list, tuple)):
                 items = []
                 for child in (list.__iter__(value) if isinstance(value, list) else tuple.__iter__(value)):
+                    if max_size is not None:
+                        reserve(1 + (len(separators[0]) if items else 0))
                     items.append(child)
                     yield
                 nodes.append(('a', '', children, keys))
                 pending.append(('iterate', iter(items), depth, index, 0))
             elif isinstance(value, str):
+                if max_size is not None:
+                    reserve(str.__len__(value) + 1)  # closing quote
                 nodes.append(('s', str.__str__(value), children, keys))
             else:
                 text = 'null' if value is None else 'true' if value is True else 'false' if value is False else number(value)
+                if max_size is not None:
+                    reserve(len(text) - 1)
                 nodes.append(('n', text, children, keys))
         # Numeric indentation stays compact across the native boundary, with output
         # size checked before each append (including indentation multiplication).

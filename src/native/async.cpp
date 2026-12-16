@@ -30,7 +30,10 @@ bool copy(PyObject* value, std::u32string& text, bool bounded = true) {
     if (!PyUnicode_Check(value)) {
         PyErr_SetString(PyExc_TypeError, "Expected str"); return false;
     }
-    const auto size = PyUnicode_GET_LENGTH(value);
+    // As in the synchronous binding, prepare legacy strings on CPython 3.11
+    // and propagate conversion failures before accessing the raw data.
+    const auto size = PyUnicode_GetLength(value);
+    if (size < 0) return false;
     if (bounded && size > 65536) {
         PyErr_SetString(PyExc_ValueError, "Transfer exceeds 65536 characters"); return false;
     }

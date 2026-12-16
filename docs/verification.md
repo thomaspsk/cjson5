@@ -56,6 +56,17 @@ to `main`, weekly checks and manual runs. It calls reusable workflows for:
 - [Distribution builds](../.github/workflows/distributions.yml): the source
   archive, all 20 portable wheels and complete artifact/manifest validation.
 
+External fork runs require maintainer approval under the
+[CI trust policy](workflow.md#ci-trust-and-resource-policy), including for returning
+contributors. Keep the full matrix after approval. Superseded PR runs are
+cancelled; verification and wheel matrices allow four and two concurrent jobs
+per run, respectively. Verification/sanitizers time out after 20 minutes, wheel
+jobs after 30, and supporting jobs after 5–15. PR artifacts and verification
+artifacts expire after seven days; non-PR distribution bundles remain available
+for 90 days. These YAML limits reduce waste but cannot enforce trust against a
+PR that changes them; the repository's external-contributor approval setting
+provides that boundary.
+
 The final job is named **CI**. It runs after all three groups, including when a
 prerequisite fails, and passes only when every group reports success. Failed,
 cancelled or skipped prerequisites cannot produce a successful CI check. In

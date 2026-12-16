@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import stat
 import tarfile
 import tomllib
 from urllib.request import urlopen
@@ -73,15 +74,33 @@ def wheel_target(filename, version):
     return python, target
 
 
+def check_member(name, roots, seen):
+    # Require one unambiguous relative path on all release platforms.
+    parts = name.removesuffix('/').split('/')
+    require(parts[0] in roots and all(part and not part.endswith((' ', '.'))
+            and '\\' not in part and ':' not in part and '\0' not in part for part in parts),
+            f'Unexpected archive path: {name!r}')
+    key = '/'.join(parts).casefold()
+    require(key not in seen, f'Duplicate archive path: {name!r}')
+    seen.add(key)
+
+
 def validate_artifacts(directory, version):
     directory = Path(directory)
+    require(directory.is_dir() and not directory.is_symlink(), 'Expected a distribution directory')
     files = sorted(directory.iterdir())
+    require(all(not path.is_symlink() and path.is_file() for path in files),
+            'Distributions must be regular files')
     sources = [path for path in files if path.name.endswith('.tar.gz')]
     wheels = [path for path in files if path.suffix == '.whl']
     require(len(sources) == 1 and len(files) == len(wheels) + 1,
             'Expected exactly one sdist and only wheel files alongside it')
     require(sources[0].name == f'cjson5-{version}.tar.gz', 'Sdist version mismatch')
     with tarfile.open(sources[0]) as archive:
+        paths = set()
+        for entry in archive:
+            require(entry.isfile() or entry.isdir(), 'Unexpected sdist member type')
+            check_member(entry.name, {f'cjson5-{version}'}, paths)
         member = archive.extractfile(f'cjson5-{version}/PKG-INFO')
         require(member is not None, 'Missing sdist metadata')
         check_metadata(member.read(), version)
@@ -91,6 +110,12 @@ def validate_artifacts(directory, version):
         require(target not in seen, f'Duplicate wheel target: {target}')
         seen.add(target)
         with zipfile.ZipFile(wheel) as archive:
+            paths = set()
+            roots = {'cjson5', f'cjson5-{version}.dist-info', 'cjson5.libs'}
+            for entry in archive.infolist():
+                require(stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG, stat.S_IFDIR),
+                        'Unexpected wheel member type')
+                check_member(entry.orig_filename, roots, paths)
             metadata_path = f'cjson5-{version}.dist-info/METADATA'
             check_metadata(archive.read(metadata_path), version)
             info = BytesParser().parsebytes(archive.read(f'cjson5-{version}.dist-info/WHEEL'))
@@ -106,7 +131,11 @@ def validate_artifacts(directory, version):
                         f'Missing license notice: {wheel.name}')
     expected = {(python, platform) for python in PYTHONS for platform in PLATFORMS}
     require(seen == expected, f'Incomplete wheel matrix; missing {sorted(expected - seen)}')
-    return {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in files}
+    hashes = {}
+    for path in files:
+        with path.open('rb') as stream:
+            hashes[path.name] = hashlib.file_digest(stream, 'sha256').hexdigest()
+    return hashes
 
 
 def check_build_run(run, commit, repository):
@@ -115,6 +144,18 @@ def check_build_run(run, commit, repository):
     require(run['event'] in ('push', 'workflow_dispatch'), 'PR artifacts cannot be published')
     require(run['head_sha'] == commit, 'Build commit does not match the release tag')
     require(run['repository']['full_name'] == repository, 'Build repository mismatch')
+
+
+def release_artifact_id(listing, run):
+    require(listing['total_count'] == len(listing['artifacts']) == 1,
+            'Expected one release artifact')
+    artifact = listing['artifacts'][0]
+    require(artifact['name'] == 'release-distributions' and artifact['expired'] is False,
+            'Expected an available release bundle')
+    require(artifact['workflow_run']['id'] == run['id'], 'Artifact build run mismatch')
+    identifier = artifact['id']
+    require(type(identifier) is int and identifier > 0, 'Invalid release artifact ID')
+    return identifier
 
 
 def check_testpypi(manifest):
@@ -134,6 +175,7 @@ def main():
     parser.add_argument('--write-manifest', type=Path)
     parser.add_argument('--manifest', type=Path)
     parser.add_argument('--build-run', type=Path)
+    parser.add_argument('--print-artifact-id', type=Path, metavar='LISTING')
     parser.add_argument('--repository')
     parser.add_argument('--testpypi', action='store_true')
     args = parser.parse_args()
@@ -141,19 +183,25 @@ def main():
     if args.print_version:
         print(version)
         return
-    require(args.directory is not None, 'An artifact directory is required')
     if args.tag is not None:
         require(args.tag == f'v{version}', 'Release tag must match project.version')
     require(args.commit is not None and re.fullmatch('[0-9a-f]{40}', args.commit),
             'A full Git commit is required')
+    if args.build_run:
+        run = json.loads(args.build_run.read_text(encoding='utf-8'))
+        check_build_run(run, args.commit, args.repository)
+    if args.print_artifact_id:
+        require(args.tag and args.build_run and args.repository and args.directory is None,
+                'Artifact selection requires a release tag, build run and repository')
+        listing = json.loads(args.print_artifact_id.read_text(encoding='utf-8'))
+        print(release_artifact_id(listing, run))
+        return
+    require(args.directory is not None, 'An artifact directory is required')
     manifest = {'version': version, 'commit': args.commit,
                 'sha256': validate_artifacts(args.directory, version)}
     if args.manifest:
         require(json.loads(args.manifest.read_text(encoding='utf-8')) == manifest,
                 'Artifact hashes, version or commit differ from the build manifest')
-    if args.build_run:
-        check_build_run(json.loads(args.build_run.read_text(encoding='utf-8')),
-                        args.commit, args.repository)
     if args.testpypi:
         check_testpypi(manifest)
     if args.write_manifest:

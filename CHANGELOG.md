@@ -1,11 +1,19 @@
 # Changelog
 
-## 0.1.0rc2 — unreleased
+## 0.1.0rc2 — PyPI prerelease
 
 Second release candidate, incorporating the repository and release-readiness
-work completed after the first TestPyPI rehearsal. Library behavior, public API,
-platform targets, runtime dependencies and license terms are unchanged.
+work completed after the first TestPyPI rehearsal, plus resource-limit and
+release-artifact hardening. Public signatures/defaults, platform targets, runtime
+dependencies and license terms are unchanged.
 
+- Stop oversized encoder graphs during snapshotting when their minimum output
+  size already exceeds `max_size`; this can prevent later callbacks or other
+  validation errors. Native rendering still checks exact output length.
+- Check input lengths before copying, use base values for integer limits, stream
+  write counts and separators, and validate async Unicode length access.
+- Verify release provenance before download, use one immutable artifact ID for
+  verification/publication, and reject unsafe or ambiguous archive members.
 - Repair development verification on current pip by applying dedicated build
   constraints only to isolated source installations, with regression coverage
   for inherited settings.
@@ -20,9 +28,11 @@ platform targets, runtime dependencies and license terms are unchanged.
   source distributions; refresh candidate status and release instructions.
 
 The `rc1` tag no longer matches its saved build/manifest commit. Its recorded
-TestPyPI rehearsal is historical evidence, not an rc2 release gate. This candidate
-requires a fresh tag/build, complete artifact manifest and TestPyPI installation
-rehearsal before PyPI promotion; see [release evidence](docs/releasing.md#release-evidence).
+TestPyPI rehearsal is historical evidence, not an rc2 release gate. The new
+`v0.1.0rc2` tagged build, all 21 artifact hashes and all five TestPyPI architecture
+installation checks passed. The exact 20 wheels and source archive are now
+published on [PyPI](https://pypi.org/project/cjson5/0.1.0rc2/); see
+[release evidence](docs/releasing.md#release-evidence).
 
 ## 0.1.0rc1 — TestPyPI rehearsal
 

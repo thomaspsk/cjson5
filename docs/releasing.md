@@ -2,20 +2,21 @@
 
 The implementation plan M0–M4 is complete. Release preparation adds the work
 needed to distribute cjson5 publicly; it does not expand the parser or async API.
-The current candidate in preparation is `0.1.0rc2`, followed by `0.1.0` after
-feedback and release validation. It incorporates the repository and CI work
-completed since the `rc1` TestPyPI rehearsal. Publishing is an explicit
-maintainer action. The release gates below apply to `rc2`; prior `rc1` evidence
-is recorded separately and cannot substitute for a new candidate rehearsal.
+Candidate `0.1.0rc2` has been built from its immutable tag, rehearsed on TestPyPI
+and promoted to PyPI with identical files. It includes the repository, CI and
+security-hardening work completed since the `rc1`
+rehearsal; stable `0.1.0` follows candidate feedback and release validation. The
+release gates below apply to `rc2`; prior `rc1` evidence is recorded separately
+and cannot substitute for a new candidate rehearsal.
 
 ## Rollout
 
 | Stage | Deliverable and exit criteria | Current status |
 | --- | --- | --- |
-| R0: repository readiness | User README, contribution/security guidance, changelog, authoritative metadata/version, license notices; local build and fresh wheel/source installation checks. | Version and release documentation prepared for `0.1.0rc2`; local/PR validation accompanies the preparation PR. |
-| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Pending a reviewed `v0.1.0rc2` tag and successful release-build run. PR/main CI bundles are previews. |
-| R2: index rehearsal | PyPI/TestPyPI accounts and trusted publishers; publish the candidate to TestPyPI; successful binary-only index installs and semantics on every target architecture. | Pending for `rc2`. The publisher was exercised with `rc1`, but these new files need their own upload and installation checks. |
-| R3: public candidate | Promote the exact rehearsed artifacts to PyPI; verify index installs; publish release notes; collect real-user feedback. | Pending the `rc2` build/rehearsal, production promotion and public release notes. |
+| R0: repository readiness | User README, contribution/security guidance, changelog, authoritative metadata/version, license notices; local build and fresh wheel/source installation checks. | Complete: preparation and security-hardening PRs merged; reviewed source, package metadata and validation are recorded below. |
+| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Complete: [release build 49634482291](https://github.com/thomaspsk/cjson5/actions/runs/49634482291), attempt 4, passed all 27 checks and produced the validated 21-file bundle for tagged commit `c4482818718cc97e5fb7b24278ab3dad49efe08e`. |
+| R2: index rehearsal | PyPI/TestPyPI accounts and trusted publishers; publish the candidate to TestPyPI; successful binary-only index installs and semantics on every target architecture. | Complete: all 21 files match the saved manifest. [Rehearsal 49649115968](https://github.com/thomaspsk/cjson5/actions/runs/49649115968) passed verification, publication and binary-only installation/semantic checks on all five architecture targets. |
+| R3: public candidate | Promote the exact rehearsed artifacts to PyPI; verify index installs; publish release notes; collect real-user feedback. | Exact-artifact PyPI promotion and all five production index-install/semantic checks are complete. [GitHub prerelease notes](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc2) are published; candidate feedback is the next stage. |
 | R4: stable 0.1.0 | Resolve candidate bugs, review API/defaults and support evidence, rebuild under version 0.1.0, repeat the rehearsal and promote. | Pending candidate feedback. |
 
 Use roughly one to two weeks of candidate feedback as a starting point, extending
@@ -50,9 +51,9 @@ subinterpreters, abi3, Windows arm64 and 32-bit platforms are outside this rollo
 
 ## One-time maintainer setup
 
-The TestPyPI publisher was exercised successfully with `rc1`. The `pypi` and
-`testpypi` GitHub environments exist with release-tag restrictions; `pypi`
-requires maintainer approval. The production PyPI project is not yet published. See
+Both package-index publishers were exercised successfully with `rc2`. The
+`pypi` and `testpypi` GitHub environments exist with release-tag restrictions; `pypi`
+requires maintainer approval. The production PyPI candidate is published. See
 [release evidence](#release-evidence) for the checked state; the instructions
 below also apply when setting up a replacement repository or publisher.
 
@@ -119,16 +120,23 @@ intentionally changing the distribution matrix.
 Run **Publish reviewed distributions** ([publish.yml](../.github/workflows/publish.yml))
 using the release tag as the selected ref. Set `index=testpypi` and
 `build_run_id` to the successful wheels run. For example, after merging the
-workflow and creating the tag:
+workflow and creating the tag, the completed `rc2` dispatch was:
 
 ```sh
-gh workflow run publish.yml --ref v0.1.0rc2 -f index=testpypi -f build_run_id=RUN_ID
+gh workflow run publish.yml --ref v0.1.0rc2 -f index=testpypi -f build_run_id=49634482291
 ```
+
+That upload and all five installation checks succeeded; do not re-upload this
+version. Use its saved build ID for production promotion.
 
 The workflow rejects untagged refs, tags outside main history, unsuccessful or
 PR builds, other build workflows, commit/version mismatches, missing targets,
-runtime dependencies and altered hashes. The publishing job downloads artifacts
-without checking out or executing package source and has the OIDC permission.
+runtime dependencies and altered hashes. Before downloading, the verifier checks
+the build identity and selects one unexpired `release-distributions` artifact
+from that run. Both jobs download by that same artifact ID. Archive checks reject
+links, duplicate paths, unexpected roots and parent-directory components.
+The publishing job has the OIDC permission and runs without checking out or
+executing package source.
 
 After upload, the workflow installs the exact candidate with `--only-binary=:all:`
 and `--no-deps` from TestPyPI on all five architecture targets using Python 3.12.
@@ -146,11 +154,18 @@ Dispatch the same workflow on the same tag with `index=pypi` and the **same
 build run ID**. The verifier requires TestPyPI's complete file names and hashes
 to match the saved artifact before the production job can run. Review the
 TestPyPI smoke results and the production environment deployment, then approve
-publication. The exact files are promoted; nothing is rebuilt.
+publication. The exact files are promoted; nothing is rebuilt. The completed
+`rc2` production dispatch was:
 
 ```sh
-gh workflow run publish.yml --ref v0.1.0rc2 -f index=pypi -f build_run_id=RUN_ID
+gh workflow run publish.yml --ref v0.1.0rc2 -f index=pypi -f build_run_id=49634482291
 ```
+
+Production publication and all five index checks passed in
+[run 49689720070](https://github.com/thomaspsk/cjson5/actions/runs/49689720070),
+attempt 2. The first attempt stopped before upload because the production
+trusted publisher was missing; the maintainer configured it before retrying.
+Do not dispatch another upload of this published version.
 
 After the five production index-install jobs pass, publish GitHub release notes
 from the changelog, marking `0.1.0rc2` as a prerelease. Add the final PyPI install
@@ -178,27 +193,33 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 
 ## Release evidence
 
-Checked on 2026-12-15 through GitHub's API and the package indexes.
+Build and TestPyPI evidence checked on 2026-12-15 through GitHub's API and the
+package indexes. Production evidence updated on 2026-12-16 UTC.
 
 ### Current candidate: 0.1.0rc2
 
 | Item | Observed result or remaining gate |
 | --- | --- |
 | Version | `pyproject.toml` selects `0.1.0rc2`; README, changelog and active runbook commands use that version. |
-| Source baseline | Preparation starts from main commit `796810122415da1758acfcd165664ee0e70d19e9`. Its [CI run 49501909967](https://github.com/thomaspsk/cjson5/actions/runs/49501909967) passed the complete unified workflow. This is baseline evidence, not an rc2 release build. |
+| Reviewed source | Preparation PR #22 was followed by the merged [security-hardening PR #23](https://github.com/thomaspsk/cjson5/pull/23). Its complete 27-check CI passed, and the reviewed file tree matches tagged main commit `c4482818718cc97e5fb7b24278ab3dad49efe08e`. |
 | Preparation checks | Local package checks and the preparation PR's **CI** result establish readiness for review. PR/main bundles are previews and are not publishable release provenance. |
-| Tag and release build | No `v0.1.0rc2` tag or release-build identity is assigned during preparation. After merge, record the new tag commit, successful `wheels.yml` run and its 21-file `release-distributions` bundle/manifest. |
-| TestPyPI | Only `0.1.0rc1` is currently listed. `rc2` needs its own upload, exact filename/SHA-256 comparison and five architecture installation checks. |
-| Production PyPI | The public project JSON endpoint returns HTTP 404; no production publication is established. |
-| GitHub release | The prior `rc1` prerelease remains an unpublished draft. No `rc2` release is published. |
+| Tag and release build | Annotated tag `v0.1.0rc2` (tag object `5af61cddf4ec64ec3d5fc5fb838cbfbc119920c2`) and successful [release build 49634482291](https://github.com/thomaspsk/cjson5/actions/runs/49634482291) identify commit `c4482818718cc97e5fb7b24278ab3dad49efe08e`. All 27 checks passed on attempt 4 after hosted macOS runner-capacity retries. |
+| Artifact bundle | Immutable artifact ID `16929653443` contains 20 wheels, one sdist and `manifest.json`. Complete matrix, safe archive paths/types, version/license/dependency metadata and every SHA-256 hash pass validation. Manifest SHA-256: `55f383d219a1d0424d1ec138a44934c8f33ea4b07511f7702f5fe0739393e673`. |
+| TestPyPI | [Candidate files](https://test.pypi.org/project/cjson5/0.1.0rc2/) include all 21 expected filenames with SHA-256 hashes identical to the release bundle; none are yanked. The same artifact ID was used for verification and publication in [run 49649115968](https://github.com/thomaspsk/cjson5/actions/runs/49649115968). All five binary-only index installs and semantic/async suites passed on CPython 3.12: Linux x86-64/arm64, macOS Intel/Apple silicon and Windows x64. |
+| Attestations | All 21 files have provenance records on both indexes. Reviewed publisher claims identify GitHub repository `thomaspsk/cjson5`, workflow `publish.yml` and the matching environment (`testpypi` or `pypi`); every attestation subject name/digest matches the saved manifest. This inspection checks identity/subjects, not cryptographic signature verification. |
+| Production PyPI | [Candidate 0.1.0rc2](https://pypi.org/project/cjson5/0.1.0rc2/) contains all 21 expected files. Filenames, index hashes and independently downloaded file bytes match the saved manifest; none are yanked. [Promotion 49689720070](https://github.com/thomaspsk/cjson5/actions/runs/49689720070), attempt 2, passed publication and binary-only installation/semantic checks on all five targets with CPython 3.12. Both verification and upload used original artifact ID `16929653443`; no rebuild occurred. |
+| GitHub release | [Release v0.1.0rc2](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc2) is published as a prerelease on the existing immutable tag. The prior `rc1` draft remains unpublished. |
 | Branch protection | Strict required checks select **CI** from GitHub Actions (app ID 15368). One approving review and code-owner review are required; administrators remain exempt. |
-| Publishing protections | Active `v*` tag rules prevent updates/deletion. Both publishing environments allow `v*` tags; `pypi` requires a reviewer. The TestPyPI publisher worked for `rc1`; production account-side trusted-publisher configuration has not been independently inspected. |
+| Publishing protections | Active `v*` tag rules prevent updates/deletion. Both publishing environments allow `v*` tags; `pypi` requires a reviewer. Both trusted publishers worked for `rc2`. The maintainer configured the production publisher after attempt 1 returned `invalid-publisher`; the configured GitHub approval gate was applied before the successful retry. |
 
-The next release actions, after this PR is reviewed and merged, are a new
-`v0.1.0rc2` tag, its successful release-build run, TestPyPI rehearsal and exact-file
-PyPI promotion. Record each gate's actual commit/run/manifest rather than copying
-an earlier candidate's results. This preparation changes metadata and release
-documentation, with no library API or execution-policy changes.
+The tagged source includes PR #23's resource-limit and artifact-verification
+hardening. An output limit can now stop snapshotting before later callbacks or
+validation errors; public signatures/defaults remain unchanged. The tagged build,
+TestPyPI rehearsal and exact-artifact production promotion are complete. [GitHub
+prerelease notes](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc2) are
+published; candidate feedback is the next stage.
+Record each gate's actual commit/run/manifest rather than copying an earlier
+candidate's results.
 
 ### Historical candidate: 0.1.0rc1
 
