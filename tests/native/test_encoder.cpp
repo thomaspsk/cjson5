@@ -13,7 +13,7 @@ template<class E, class F> void fails(F action) {
 int main() {
     using namespace cjson5;
     EncodeOptions options;
-    const auto original = parse(U"{é:['a\\x00',null,true,false,1,-0.0,NaN],x:{}}");
+    const auto original = snapshot(parse(U"{é:['a\\x00',null,true,false,1,-0.0,NaN],x:{}}"));
     check(render(original, options) ==
           U"{\"\\u00e9\": [\"a\\u0000\", null, true, false, 1, -0.0, NaN], \"x\": {}}");
     options.pretty = true; options.indent_spaces = 2;
@@ -29,19 +29,19 @@ int main() {
     options.indent_spaces = options.max_size;
     fails<OutputSizeError>([&]{ render(original, options); });
     options = EncodeOptions{};
-    auto deep = parse(std::u32string(10000, U'[') + U"null" + std::u32string(10000, U']'), 10000);
+    auto deep = snapshot(parse(std::u32string(10000, U'[') + U"null" + std::u32string(10000, U']'), 10000));
     check(render(deep, options).size() == 20004);
     auto bad = original;
     bad.nodes[0].children[0] = 0;
     fails<std::invalid_argument>([&]{ render(bad, options); });
     bad = original; bad.nodes[0].keys.clear();
     fails<std::invalid_argument>([&]{ render(bad, options); });
-    bad = parse(U"1"); bad.nodes[0].text = U"1//";
+    bad = snapshot(parse(U"1")); bad.nodes[0].text = U"1//";
     fails<std::invalid_argument>([&]{ render(bad, options); });
     bad.nodes[0].text = U"1 ";
     fails<std::invalid_argument>([&]{ render(bad, options); });
     std::atomic<bool> cancel{true};
-    const auto cancel_doc = parse(U"{a:['x',1]}");
+    const auto cancel_doc = snapshot(parse(U"{a:['x',1]}"));
     fails<Cancelled>([&]{ render(cancel_doc, EncodeOptions{}, &cancel); });
     cancel.store(false);
     check(!render(cancel_doc, EncodeOptions{}, &cancel).empty());
@@ -49,8 +49,8 @@ int main() {
     // Bounded randomized Unicode, sizes, key rules, options and failure recovery.
     for (int iteration = 0; iteration < 20000; ++iteration) {
         Document doc;
-        doc.nodes.push_back({Kind::object, 0, {}, {1}, {U""}, {}});
-        doc.nodes.push_back({Kind::string, 0, {}, {}, {}, {}});
+        doc.nodes.push_back({Kind::object, {}, {1}, {U""}});
+        doc.nodes.push_back({Kind::string, {}, {}, {}});
         for (int j = 0, n = rng() % 40; j < n; ++j) {
             doc.nodes[0].keys[0].push_back(static_cast<char32_t>(rng() % 0x110000));
             // Exclude surrogate pairs here; isolated escaped pairs intentionally combine.
@@ -62,7 +62,7 @@ int main() {
         options.single_quotes = rng() % 2; options.trailing_commas = rng() % 2;
         options.pretty = rng() % 2; options.indent_spaces = rng() % 4;
         const auto text = render(doc, options);
-        const auto decoded = parse(text);
+        const auto decoded = snapshot(parse(text));
         check(decoded.nodes[1].text == doc.nodes[1].text);
         options.max_size = text.size() - 1;
         fails<OutputSizeError>([&]{ render(doc, options); });

@@ -3,11 +3,11 @@
 #include <algorithm>
 #include <cstdlib>
 #include <iostream>
+#include <utility>
 
 namespace {
 std::size_t text_bytes(const std::u32string& text) {
-    // Includes inline capacity already present in sizeof(Node)/string. This
-    // intentionally conservative capacity estimate is not allocator accounting.
+    // Nominal capacity includes inline storage for short strings.
     return (text.capacity() + 1) * sizeof(char32_t);
 }
 std::u32string decimal(std::size_t number) {
@@ -35,21 +35,15 @@ int main(int argc, char** argv) {
             }
             source += name == "objects" ? U"}" : U"]";
         }
-        const auto doc = cjson5::parse(source);
-        auto arena = sizeof(doc) + doc.nodes.capacity() * sizeof(cjson5::Node)
-            + doc.completed.capacity() * sizeof(std::size_t);
-        for (const auto& node : doc.nodes) {
-            arena += text_bytes(node.text) + node.children.capacity() * sizeof(std::size_t)
-                + node.keys.capacity() * sizeof(std::u32string)
-                + node.key_positions.capacity() * sizeof(std::size_t);
-            for (const auto& key : node.keys) arena += text_bytes(key);
-        }
-        const auto output = cjson5::render(doc, cjson5::EncodeOptions{});
+        const auto doc = cjson5::parse(std::move(source));
+        // Report the owned source separately, as in the original measurements.
+        const auto arena = sizeof(doc) + doc.nodes.capacity() * sizeof(cjson5::ParsedNode);
+        const auto output = cjson5::render(cjson5::snapshot(doc), cjson5::EncodeOptions{});
         std::cout << "{\"case\":\"" << name << "\",\"count\":" << count
-                  << ",\"source_chars\":" << source.size()
-                  << ",\"source_capacity_bytes\":" << text_bytes(source)
+                  << ",\"source_chars\":" << doc.source.size()
+                  << ",\"source_capacity_bytes\":" << text_bytes(doc.source)
                   << ",\"nodes\":" << doc.nodes.size()
-                  << ",\"node_size_bytes\":" << sizeof(cjson5::Node)
+                  << ",\"node_size_bytes\":" << sizeof(cjson5::ParsedNode)
                   << ",\"arena_capacity_estimate_bytes\":" << arena
                   << ",\"output_chars\":" << output.size()
                   << ",\"output_capacity_bytes\":" << text_bytes(output) << "}\n";

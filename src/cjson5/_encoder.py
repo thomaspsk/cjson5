@@ -53,17 +53,28 @@ def _options(skipkeys, ensure_ascii, check_circular, allow_nan, indent, separato
     return indent, tuple(cleaned), quote_style, max_depth, max_size, max_int_digits
 
 
-def _snapshot(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
+def _snapshot(obj, *, _sync=False, skipkeys=False, ensure_ascii=True, check_circular=True,
           allow_nan=True, indent=None, separators=None, default=None,
           sort_keys=False, quote_keys=True, quote_style='double',
           trailing_commas=False, allow_duplicate_keys=True,
           max_depth=512, max_size=None, max_int_digits=None):
-    """Yield cooperative work steps and return a validated native snapshot."""
+    """Yield cooperative snapshot steps. Sync callers can render directly."""
     try:
         indent, separators, quote_style, max_depth, max_size, max_int_digits = _options(
             skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators,
             default, sort_keys, quote_keys, quote_style, trailing_commas,
             allow_duplicate_keys, max_depth, max_size, max_int_digits)
+
+        render = (ensure_ascii, quote_keys, quote_style == 'single', trailing_commas,
+                  indent, *separators, min(max_size, sys.maxsize) if max_size is not None
+                  else sys.maxsize, JSON5LimitError)
+        # Only speculate when walking the graph cannot run user callbacks.
+        # Both paths use the same validated formatting and native renderer.
+        if (_sync and default is None and not sort_keys and allow_duplicate_keys
+                and max_size is None and max_int_digits is None):
+            result = _core.try_encode(obj, min(max_depth, sys.maxsize), *render)
+            if result is not None:
+                return result
 
         # Count a lower bound while expanding shared graphs. Every child
         # occupies at least one character, reserved when copying its parent.
@@ -214,10 +225,9 @@ def _snapshot(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
                 nodes.append(('n', text, children, keys))
         # Numeric indentation stays compact across the native boundary, with output
         # size checked before each append (including indentation multiplication).
-        return (nodes, ensure_ascii, quote_keys, quote_style == 'single',
-                trailing_commas, indent, *separators,
-                min(max_size, sys.maxsize) if max_size is not None else sys.maxsize,
-                JSON5LimitError)
+        if _sync:
+            return _core.encode(nodes, *render)
+        return (nodes, *render)
     except StopIteration as error:
         raise _GeneratorStop(error) from None
 
@@ -228,9 +238,9 @@ def dumps(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
           trailing_commas=False, allow_duplicate_keys=True,
           max_depth=512, max_size=None, max_int_digits=None):
     """Serialize a supported Python graph to JSON5. See docs/api.md."""
-    return _core.encode(*_finish(_snapshot(
-        obj, skipkeys=skipkeys, ensure_ascii=ensure_ascii, check_circular=check_circular,
+    return _finish(_snapshot(
+        obj, _sync=True, skipkeys=skipkeys, ensure_ascii=ensure_ascii, check_circular=check_circular,
         allow_nan=allow_nan, indent=indent, separators=separators, default=default,
         sort_keys=sort_keys, quote_keys=quote_keys, quote_style=quote_style,
         trailing_commas=trailing_commas, allow_duplicate_keys=allow_duplicate_keys,
-        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)))
+        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits))

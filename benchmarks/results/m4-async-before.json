@@ -4,8 +4,8 @@
   "python_compiler": "Clang 16.0.0 (clang-1600.0.26.6)",
   "native_compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
   "cflags": "-fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall",
-  "facade": "/Users/thomaspsk/Documents/thomaspsk/cjson5/src/cjson5/__init__.py",
-  "extension": "/Users/thomaspsk/Documents/thomaspsk/cjson5/src/cjson5/_core.cpython-312-darwin.so",
+  "facade": "src/cjson5/__init__.py",
+  "extension": "src/cjson5/_core.cpython-312-darwin.so",
   "count": 100000,
   "repeat": 3,
   "warmup": 0,
@@ -284,5 +284,6 @@
       },
       "peak_rss_bytes": 299220992
     }
-  ]
+  ],
+  "metadata_redacted": true
 }

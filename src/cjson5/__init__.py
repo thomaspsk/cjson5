@@ -133,12 +133,15 @@ def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
     return _loads(s, **options)
 
 
-def _loads(s, *, max_size, max_depth, **policy_options):
+def _loads(s, *, max_size, max_depth, allow_duplicate_keys, **policy_options):
     s = _input_data(s, max_size)
     if isinstance(s, bytes):
         s = s.decode(json.detect_encoding(s), errors='strict')
-    policy = _decode_policy(s, **policy_options)
-    return _core.decode(s, min(max_depth, sys.maxsize), policy, JSON5DecodeError, JSON5LimitError)
+    policy = _decode_policy(s, allow_duplicate_keys=allow_duplicate_keys, **policy_options)
+    # The remaining options are hooks and the explicit integer digit limit.
+    direct = allow_duplicate_keys and all(value is None for value in policy_options.values())
+    return _core.decode(s, min(max_depth, sys.maxsize), policy, JSON5DecodeError,
+                        JSON5LimitError, direct)
 
 
 class _GeneratorStop(Exception):

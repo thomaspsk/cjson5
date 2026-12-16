@@ -1,0 +1,1890 @@
+[
+  {
+    "case": "numbers",
+    "library": "cjson5",
+    "operation": "loads_str",
+    "total_seconds": 0.11034954100000001,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 1.833e-06,
+        "cumulative_seconds": 0.110334208
+      },
+      {
+        "file": "__init__.py",
+        "line": 125,
+        "function": "loads",
+        "calls": 1,
+        "own_seconds": 8.5e-06,
+        "cumulative_seconds": 0.11033237500000001
+      },
+      {
+        "file": "__init__.py",
+        "line": 136,
+        "function": "_loads",
+        "calls": 1,
+        "own_seconds": 6.292e-06,
+        "cumulative_seconds": 0.110311792
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method cjson5._core.decode>",
+        "calls": 1,
+        "own_seconds": 0.033269056000000005,
+        "cumulative_seconds": 0.110301666
+      },
+      {
+        "file": "__init__.py",
+        "line": 184,
+        "function": "policy",
+        "calls": 100000,
+        "own_seconds": 0.049965692000000006,
+        "cumulative_seconds": 0.07703261
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'startswith' of 'str' objects>",
+        "calls": 100000,
+        "own_seconds": 0.014822869,
+        "cumulative_seconds": 0.014822869
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method sys.get_int_max_str_digits>",
+        "calls": 100000,
+        "own_seconds": 0.007039569000000001,
+        "cumulative_seconds": 0.007039569000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.len>",
+        "calls": 100000,
+        "own_seconds": 0.00520448,
+        "cumulative_seconds": 0.00520448
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.5333e-05,
+        "cumulative_seconds": 1.5333e-05
+      },
+      {
+        "file": "__init__.py",
+        "line": 78,
+        "function": "_decode_options",
+        "calls": 1,
+        "own_seconds": 6.583e-06,
+        "cumulative_seconds": 1.2083000000000001e-05
+      },
+      {
+        "file": "__init__.py",
+        "line": 58,
+        "function": "_limit_option",
+        "calls": 3,
+        "own_seconds": 4.333e-06,
+        "cumulative_seconds": 5.500000000000001e-06
+      },
+      {
+        "file": "__init__.py",
+        "line": 98,
+        "function": "_input_data",
+        "calls": 1,
+        "own_seconds": 2.042e-06,
+        "cumulative_seconds": 2.125e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.isinstance>",
+        "calls": 4,
+        "own_seconds": 1.4590000000000001e-06,
+        "cumulative_seconds": 1.4590000000000001e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.min>",
+        "calls": 1,
+        "own_seconds": 8.33e-07,
+        "cumulative_seconds": 8.33e-07
+      },
+      {
+        "file": "__init__.py",
+        "line": 181,
+        "function": "_decode_policy",
+        "calls": 1,
+        "own_seconds": 6.67e-07,
+        "cumulative_seconds": 6.67e-07
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "cjson5",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.564838583,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 104,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 8.208e-06,
+        "cumulative_seconds": 0.5648225
+      },
+      {
+        "file": "compare.py",
+        "line": 100,
+        "function": "compact",
+        "calls": 1,
+        "own_seconds": 6.625e-06,
+        "cumulative_seconds": 0.5647965420000001
+      },
+      {
+        "file": "_encoder.py",
+        "line": 225,
+        "function": "dumps",
+        "calls": 1,
+        "own_seconds": 0.006271251,
+        "cumulative_seconds": 0.564789917
+      },
+      {
+        "file": "__init__.py",
+        "line": 150,
+        "function": "_finish",
+        "calls": 1,
+        "own_seconds": 0.016716828,
+        "cumulative_seconds": 0.531012708
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.next>",
+        "calls": 400005,
+        "own_seconds": 0.045545172,
+        "cumulative_seconds": 0.51429588
+      },
+      {
+        "file": "_encoder.py",
+        "line": 56,
+        "function": "_snapshot",
+        "calls": 300004,
+        "own_seconds": 0.239828128,
+        "cumulative_seconds": 0.47628644800000003
+      },
+      {
+        "file": "_encoder.py",
+        "line": 82,
+        "function": "number",
+        "calls": 100000,
+        "own_seconds": 0.068029273,
+        "cumulative_seconds": 0.099170248
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.isinstance>",
+        "calls": 600014,
+        "own_seconds": 0.059136759000000004,
+        "cumulative_seconds": 0.059136759000000004
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'append' of 'list' objects>",
+        "calls": 500005,
+        "own_seconds": 0.048316702,
+        "cumulative_seconds": 0.048316702
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method cjson5._core.encode>",
+        "calls": 1,
+        "own_seconds": 0.027505958,
+        "cumulative_seconds": 0.027505958
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'pop' of 'list' objects>",
+        "calls": 200003,
+        "own_seconds": 0.020493618,
+        "cumulative_seconds": 0.020493618
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'bit_length' of 'int' objects>",
+        "calls": 100000,
+        "own_seconds": 0.010278775,
+        "cumulative_seconds": 0.010278775
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.len>",
+        "calls": 100001,
+        "own_seconds": 0.008310070000000001,
+        "cumulative_seconds": 0.008310070000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method sys.get_int_max_str_digits>",
+        "calls": 100000,
+        "own_seconds": 0.007472035,
+        "cumulative_seconds": 0.007472035
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.abs>",
+        "calls": 100000,
+        "own_seconds": 0.0068594730000000005,
+        "cumulative_seconds": 0.0068594730000000005
+      },
+      {
+        "file": "_encoder.py",
+        "line": 10,
+        "function": "_options",
+        "calls": 1,
+        "own_seconds": 1.7793e-05,
+        "cumulative_seconds": 3.0334e-05
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'encode' of 'str' objects>",
+        "calls": 1,
+        "own_seconds": 1.775e-05,
+        "cumulative_seconds": 1.775e-05
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.6083000000000002e-05,
+        "cumulative_seconds": 1.6083000000000002e-05
+      },
+      {
+        "file": "__init__.py",
+        "line": 58,
+        "function": "_limit_option",
+        "calls": 3,
+        "own_seconds": 2.126e-06,
+        "cumulative_seconds": 6.542e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'startswith' of 'str' objects>",
+        "calls": 2,
+        "own_seconds": 1.833e-06,
+        "cumulative_seconds": 1.833e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.any>",
+        "calls": 2,
+        "own_seconds": 1.291e-06,
+        "cumulative_seconds": 1.458e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.id>",
+        "calls": 3,
+        "own_seconds": 1.1240000000000002e-06,
+        "cumulative_seconds": 1.1240000000000002e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'remove' of 'set' objects>",
+        "calls": 1,
+        "own_seconds": 6.25e-07,
+        "cumulative_seconds": 6.25e-07
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.iter>",
+        "calls": 1,
+        "own_seconds": 5.830000000000001e-07,
+        "cumulative_seconds": 5.830000000000001e-07
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'add' of 'set' objects>",
+        "calls": 1,
+        "own_seconds": 3.3300000000000003e-07,
+        "cumulative_seconds": 3.3300000000000003e-07
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "meteorjson",
+    "operation": "loads_str",
+    "total_seconds": 0.001127125,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 1.3750000000000002e-06,
+        "cumulative_seconds": 0.001114083
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<meteorjson.loads>",
+        "calls": 1,
+        "own_seconds": 0.001112708,
+        "cumulative_seconds": 0.001112708
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.3042000000000002e-05,
+        "cumulative_seconds": 1.3042000000000002e-05
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "meteorjson",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.000479083,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 107,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 9.58e-07,
+        "cumulative_seconds": 0.00047158300000000003
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<meteorjson.dumps>",
+        "calls": 1,
+        "own_seconds": 0.000470625,
+        "cumulative_seconds": 0.000470625
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 7.5e-06,
+        "cumulative_seconds": 7.5e-06
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "json",
+    "operation": "loads_str",
+    "total_seconds": 0.005362458,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 1.875e-06,
+        "cumulative_seconds": 0.0053525000000000005
+      },
+      {
+        "file": "__init__.py",
+        "line": 299,
+        "function": "loads",
+        "calls": 1,
+        "own_seconds": 4.125e-06,
+        "cumulative_seconds": 0.005350625
+      },
+      {
+        "file": "decoder.py",
+        "line": 333,
+        "function": "decode",
+        "calls": 1,
+        "own_seconds": 7.872e-06,
+        "cumulative_seconds": 0.005345666000000001
+      },
+      {
+        "file": "decoder.py",
+        "line": 344,
+        "function": "raw_decode",
+        "calls": 1,
+        "own_seconds": 0.005334542,
+        "cumulative_seconds": 0.005334542
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 9.958e-06,
+        "cumulative_seconds": 9.958e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'match' of 're.Pattern' objects>",
+        "calls": 2,
+        "own_seconds": 2.334e-06,
+        "cumulative_seconds": 2.334e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'end' of 're.Match' objects>",
+        "calls": 2,
+        "own_seconds": 6.68e-07,
+        "cumulative_seconds": 6.68e-07
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'startswith' of 'str' objects>",
+        "calls": 1,
+        "own_seconds": 6.67e-07,
+        "cumulative_seconds": 6.67e-07
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.len>",
+        "calls": 1,
+        "own_seconds": 2.5000000000000004e-07,
+        "cumulative_seconds": 2.5000000000000004e-07
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.isinstance>",
+        "calls": 1,
+        "own_seconds": 1.67e-07,
+        "cumulative_seconds": 1.67e-07
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "json",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.005259334000000001,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 104,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 2.125e-06,
+        "cumulative_seconds": 0.005235417
+      },
+      {
+        "file": "compare.py",
+        "line": 100,
+        "function": "compact",
+        "calls": 1,
+        "own_seconds": 2.624e-06,
+        "cumulative_seconds": 0.0052149580000000004
+      },
+      {
+        "file": "__init__.py",
+        "line": 183,
+        "function": "dumps",
+        "calls": 1,
+        "own_seconds": 3.917e-06,
+        "cumulative_seconds": 0.005212334000000001
+      },
+      {
+        "file": "encoder.py",
+        "line": 183,
+        "function": "encode",
+        "calls": 1,
+        "own_seconds": 8.666e-06,
+        "cumulative_seconds": 0.0052077090000000005
+      },
+      {
+        "file": "encoder.py",
+        "line": 205,
+        "function": "iterencode",
+        "calls": 1,
+        "own_seconds": 0.005197042000000001,
+        "cumulative_seconds": 0.005197042000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 2.3917e-05,
+        "cumulative_seconds": 2.3917e-05
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'encode' of 'str' objects>",
+        "calls": 1,
+        "own_seconds": 1.8334e-05,
+        "cumulative_seconds": 1.8334e-05
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.isinstance>",
+        "calls": 2,
+        "own_seconds": 1.542e-06,
+        "cumulative_seconds": 1.542e-06
+      },
+      {
+        "file": "encoder.py",
+        "line": 105,
+        "function": "__init__",
+        "calls": 1,
+        "own_seconds": 7.08e-07,
+        "cumulative_seconds": 7.08e-07
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'join' of 'str' objects>",
+        "calls": 1,
+        "own_seconds": 4.59e-07,
+        "cumulative_seconds": 4.59e-07
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "orjson",
+    "operation": "loads_str",
+    "total_seconds": 0.0010686250000000001,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 8.33e-07,
+        "cumulative_seconds": 0.0010621250000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<orjson.loads>",
+        "calls": 1,
+        "own_seconds": 0.0010612920000000001,
+        "cumulative_seconds": 0.0010612920000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 6.5000000000000004e-06,
+        "cumulative_seconds": 6.5000000000000004e-06
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "orjson",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.000342875,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 107,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 5.830000000000001e-07,
+        "cumulative_seconds": 0.00033687500000000004
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<orjson.dumps>",
+        "calls": 1,
+        "own_seconds": 0.000336292,
+        "cumulative_seconds": 0.000336292
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 6e-06,
+        "cumulative_seconds": 6e-06
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "ujson",
+    "operation": "loads_str",
+    "total_seconds": 0.001451333,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 1.0000000000000002e-06,
+        "cumulative_seconds": 0.0014450420000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method ujson.loads>",
+        "calls": 1,
+        "own_seconds": 0.001444042,
+        "cumulative_seconds": 0.001444042
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 6.291e-06,
+        "cumulative_seconds": 6.291e-06
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "ujson",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.0013989170000000002,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 104,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 2.6250000000000003e-06,
+        "cumulative_seconds": 0.001391
+      },
+      {
+        "file": "compare.py",
+        "line": 100,
+        "function": "compact",
+        "calls": 1,
+        "own_seconds": 2.167e-06,
+        "cumulative_seconds": 0.001377167
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method ujson.dumps>",
+        "calls": 1,
+        "own_seconds": 0.0013750000000000001,
+        "cumulative_seconds": 0.0013750000000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'encode' of 'str' objects>",
+        "calls": 1,
+        "own_seconds": 1.1208e-05,
+        "cumulative_seconds": 1.1208e-05
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 7.917e-06,
+        "cumulative_seconds": 7.917e-06
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "rapidjson",
+    "operation": "loads_str",
+    "total_seconds": 0.0038249990000000004,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 1.7920000000000002e-06,
+        "cumulative_seconds": 0.003811708
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method rapidjson.loads>",
+        "calls": 1,
+        "own_seconds": 0.0038099160000000004,
+        "cumulative_seconds": 0.0038099160000000004
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.3291e-05,
+        "cumulative_seconds": 1.3291e-05
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "rapidjson",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.005611792000000001,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 104,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 5.2500000000000006e-06,
+        "cumulative_seconds": 0.0055996250000000004
+      },
+      {
+        "file": "compare.py",
+        "line": 100,
+        "function": "compact",
+        "calls": 1,
+        "own_seconds": 3.6670000000000002e-06,
+        "cumulative_seconds": 0.0055827080000000005
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method rapidjson.dumps>",
+        "calls": 1,
+        "own_seconds": 0.005579041000000001,
+        "cumulative_seconds": 0.005579041000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.2167e-05,
+        "cumulative_seconds": 1.2167e-05
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'encode' of 'str' objects>",
+        "calls": 1,
+        "own_seconds": 1.1667e-05,
+        "cumulative_seconds": 1.1667e-05
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "msgspec",
+    "operation": "loads_str",
+    "total_seconds": 0.0014369170000000002,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 9.59e-07,
+        "cumulative_seconds": 0.0014290840000000002
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method msgspec._core.json_decode>",
+        "calls": 1,
+        "own_seconds": 0.0014281250000000001,
+        "cumulative_seconds": 0.0014281250000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 7.833000000000001e-06,
+        "cumulative_seconds": 7.833000000000001e-06
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "msgspec",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.000561291,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 107,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 1.041e-06,
+        "cumulative_seconds": 0.0005552910000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method msgspec._core.json_encode>",
+        "calls": 1,
+        "own_seconds": 0.0005542500000000001,
+        "cumulative_seconds": 0.0005542500000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 6e-06,
+        "cumulative_seconds": 6e-06
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "pyjson5",
+    "operation": "loads_str",
+    "total_seconds": 0.005981333,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 82,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 0.005967166,
+        "cumulative_seconds": 0.005967166
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.4167e-05,
+        "cumulative_seconds": 1.4167e-05
+      }
+    ]
+  },
+  {
+    "case": "numbers",
+    "library": "pyjson5",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.009331375000000001,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 86,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 0.009314792,
+        "cumulative_seconds": 0.009318417
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.2958e-05,
+        "cumulative_seconds": 1.2958e-05
+      },
+      {
+        "file": "<frozen abc>",
+        "line": 117,
+        "function": "__instancecheck__",
+        "calls": 1,
+        "own_seconds": 1.875e-06,
+        "cumulative_seconds": 3.625e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method _abc._abc_instancecheck>",
+        "calls": 1,
+        "own_seconds": 1.7500000000000002e-06,
+        "cumulative_seconds": 1.7500000000000002e-06
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "cjson5",
+    "operation": "loads_str",
+    "total_seconds": 0.138575042,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 1.8340000000000001e-06,
+        "cumulative_seconds": 0.138551625
+      },
+      {
+        "file": "__init__.py",
+        "line": 125,
+        "function": "loads",
+        "calls": 1,
+        "own_seconds": 8.832000000000001e-06,
+        "cumulative_seconds": 0.138549791
+      },
+      {
+        "file": "__init__.py",
+        "line": 136,
+        "function": "_loads",
+        "calls": 1,
+        "own_seconds": 5.708e-06,
+        "cumulative_seconds": 0.138531167
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method cjson5._core.decode>",
+        "calls": 1,
+        "own_seconds": 0.039738073000000006,
+        "cumulative_seconds": 0.138521959
+      },
+      {
+        "file": "__init__.py",
+        "line": 184,
+        "function": "policy",
+        "calls": 50000,
+        "own_seconds": 0.021197585,
+        "cumulative_seconds": 0.098783886
+      },
+      {
+        "file": "__init__.py",
+        "line": 150,
+        "function": "_finish",
+        "calls": 20000,
+        "own_seconds": 0.012690009,
+        "cumulative_seconds": 0.07109778600000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.next>",
+        "calls": 180000,
+        "own_seconds": 0.023845495,
+        "cumulative_seconds": 0.058407777
+      },
+      {
+        "file": "__init__.py",
+        "line": 160,
+        "function": "_object_policy",
+        "calls": 180000,
+        "own_seconds": 0.026786974,
+        "cumulative_seconds": 0.034562282
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'append' of 'list' objects>",
+        "calls": 80000,
+        "own_seconds": 0.007775308000000001,
+        "cumulative_seconds": 0.007775308000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'startswith' of 'str' objects>",
+        "calls": 20000,
+        "own_seconds": 0.0035616930000000003,
+        "cumulative_seconds": 0.0035616930000000003
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method sys.get_int_max_str_digits>",
+        "calls": 20000,
+        "own_seconds": 0.0015990770000000002,
+        "cumulative_seconds": 0.0015990770000000002
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.len>",
+        "calls": 20000,
+        "own_seconds": 0.0013277450000000002,
+        "cumulative_seconds": 0.0013277450000000002
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 2.3417000000000003e-05,
+        "cumulative_seconds": 2.3417000000000003e-05
+      },
+      {
+        "file": "__init__.py",
+        "line": 78,
+        "function": "_decode_options",
+        "calls": 1,
+        "own_seconds": 5.376000000000001e-06,
+        "cumulative_seconds": 9.792e-06
+      },
+      {
+        "file": "__init__.py",
+        "line": 58,
+        "function": "_limit_option",
+        "calls": 3,
+        "own_seconds": 3.125e-06,
+        "cumulative_seconds": 4.416000000000001e-06
+      },
+      {
+        "file": "__init__.py",
+        "line": 98,
+        "function": "_input_data",
+        "calls": 1,
+        "own_seconds": 1.7920000000000002e-06,
+        "cumulative_seconds": 1.875e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.isinstance>",
+        "calls": 4,
+        "own_seconds": 1.582e-06,
+        "cumulative_seconds": 1.582e-06
+      },
+      {
+        "file": "__init__.py",
+        "line": 181,
+        "function": "_decode_policy",
+        "calls": 1,
+        "own_seconds": 7.5e-07,
+        "cumulative_seconds": 7.5e-07
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.min>",
+        "calls": 1,
+        "own_seconds": 6.67e-07,
+        "cumulative_seconds": 6.67e-07
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "cjson5",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.810835625,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 104,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 7.3340000000000004e-06,
+        "cumulative_seconds": 0.810819583
+      },
+      {
+        "file": "compare.py",
+        "line": 100,
+        "function": "compact",
+        "calls": 1,
+        "own_seconds": 4.4990000000000005e-06,
+        "cumulative_seconds": 0.810774458
+      },
+      {
+        "file": "_encoder.py",
+        "line": 225,
+        "function": "dumps",
+        "calls": 1,
+        "own_seconds": 0.0074965430000000005,
+        "cumulative_seconds": 0.810769959
+      },
+      {
+        "file": "__init__.py",
+        "line": 150,
+        "function": "_finish",
+        "calls": 1,
+        "own_seconds": 0.030541603,
+        "cumulative_seconds": 0.774810791
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.next>",
+        "calls": 690005,
+        "own_seconds": 0.09793493900000001,
+        "cumulative_seconds": 0.7442691880000001
+      },
+      {
+        "file": "_encoder.py",
+        "line": 56,
+        "function": "_snapshot",
+        "calls": 550004,
+        "own_seconds": 0.391142445,
+        "cumulative_seconds": 0.668629306
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'append' of 'list' objects>",
+        "calls": 690005,
+        "own_seconds": 0.070629836,
+        "cumulative_seconds": 0.070629836
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.isinstance>",
+        "calls": 670014,
+        "own_seconds": 0.062285613000000004,
+        "cumulative_seconds": 0.062285613000000004
+      },
+      {
+        "file": "_encoder.py",
+        "line": 82,
+        "function": "number",
+        "calls": 30000,
+        "own_seconds": 0.023888009,
+        "cumulative_seconds": 0.032911928
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'pop' of 'list' objects>",
+        "calls": 280003,
+        "own_seconds": 0.028735843,
+        "cumulative_seconds": 0.028735843
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method cjson5._core.encode>",
+        "calls": 1,
+        "own_seconds": 0.028462625000000002,
+        "cumulative_seconds": 0.028462625000000002
+      },
+      {
+        "file": "_encoder.py",
+        "line": 106,
+        "function": "key_text",
+        "calls": 80000,
+        "own_seconds": 0.017604966,
+        "cumulative_seconds": 0.022725696
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.len>",
+        "calls": 190001,
+        "own_seconds": 0.016534476,
+        "cumulative_seconds": 0.016534476
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.id>",
+        "calls": 90003,
+        "own_seconds": 0.008537243,
+        "cumulative_seconds": 0.008537243
+      },
+      {
+        "file": "_encoder.py",
+        "line": 196,
+        "function": "<genexpr>",
+        "calls": 100000,
+        "own_seconds": 0.008376636,
+        "cumulative_seconds": 0.008376636
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'remove' of 'set' objects>",
+        "calls": 30001,
+        "own_seconds": 0.00430285,
+        "cumulative_seconds": 0.00430285
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'add' of 'set' objects>",
+        "calls": 30001,
+        "own_seconds": 0.0037117990000000004,
+        "cumulative_seconds": 0.0037117990000000004
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'items' of 'dict' objects>",
+        "calls": 20000,
+        "own_seconds": 0.002909533,
+        "cumulative_seconds": 0.002909533
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'bit_length' of 'int' objects>",
+        "calls": 20000,
+        "own_seconds": 0.002364216,
+        "cumulative_seconds": 0.002364216
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.abs>",
+        "calls": 20000,
+        "own_seconds": 0.0017609540000000001,
+        "cumulative_seconds": 0.0017609540000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method sys.get_int_max_str_digits>",
+        "calls": 20000,
+        "own_seconds": 0.0017132030000000002,
+        "cumulative_seconds": 0.0017132030000000002
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.iter>",
+        "calls": 10001,
+        "own_seconds": 0.0009660640000000001,
+        "cumulative_seconds": 0.0009660640000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method math.isfinite>",
+        "calls": 10000,
+        "own_seconds": 0.000848937,
+        "cumulative_seconds": 0.000848937
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'encode' of 'str' objects>",
+        "calls": 1,
+        "own_seconds": 3.7791000000000005e-05,
+        "cumulative_seconds": 3.7791000000000005e-05
+      },
+      {
+        "file": "_encoder.py",
+        "line": 10,
+        "function": "_options",
+        "calls": 1,
+        "own_seconds": 1.5795e-05,
+        "cumulative_seconds": 2.425e-05
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "meteorjson",
+    "operation": "loads_str",
+    "total_seconds": 0.005080834,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 0.000582584,
+        "cumulative_seconds": 0.005071709000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<meteorjson.loads>",
+        "calls": 1,
+        "own_seconds": 0.004489125,
+        "cumulative_seconds": 0.004489125
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 9.125e-06,
+        "cumulative_seconds": 9.125e-06
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "meteorjson",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.002152208,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 107,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 1.9990000000000003e-06,
+        "cumulative_seconds": 0.002143541
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<meteorjson.dumps>",
+        "calls": 1,
+        "own_seconds": 0.002141542,
+        "cumulative_seconds": 0.002141542
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 8.667e-06,
+        "cumulative_seconds": 8.667e-06
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "json",
+    "operation": "loads_str",
+    "total_seconds": 0.01095925,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 2.4170000000000003e-06,
+        "cumulative_seconds": 0.010946375000000001
+      },
+      {
+        "file": "__init__.py",
+        "line": 299,
+        "function": "loads",
+        "calls": 1,
+        "own_seconds": 5.0410000000000005e-06,
+        "cumulative_seconds": 0.010943958
+      },
+      {
+        "file": "decoder.py",
+        "line": 333,
+        "function": "decode",
+        "calls": 1,
+        "own_seconds": 9.415e-06,
+        "cumulative_seconds": 0.010937
+      },
+      {
+        "file": "decoder.py",
+        "line": 344,
+        "function": "raw_decode",
+        "calls": 1,
+        "own_seconds": 0.010922084,
+        "cumulative_seconds": 0.010922084
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.2875000000000001e-05,
+        "cumulative_seconds": 1.2875000000000001e-05
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'match' of 're.Pattern' objects>",
+        "calls": 2,
+        "own_seconds": 4.0420000000000004e-06,
+        "cumulative_seconds": 4.0420000000000004e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'startswith' of 'str' objects>",
+        "calls": 1,
+        "own_seconds": 1.5830000000000001e-06,
+        "cumulative_seconds": 1.5830000000000001e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'end' of 're.Match' objects>",
+        "calls": 2,
+        "own_seconds": 1.209e-06,
+        "cumulative_seconds": 1.209e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.isinstance>",
+        "calls": 1,
+        "own_seconds": 3.34e-07,
+        "cumulative_seconds": 3.34e-07
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.len>",
+        "calls": 1,
+        "own_seconds": 2.5000000000000004e-07,
+        "cumulative_seconds": 2.5000000000000004e-07
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "json",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.011027333,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 104,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 1.7920000000000002e-06,
+        "cumulative_seconds": 0.011011917000000001
+      },
+      {
+        "file": "compare.py",
+        "line": 100,
+        "function": "compact",
+        "calls": 1,
+        "own_seconds": 2.875e-06,
+        "cumulative_seconds": 0.01098325
+      },
+      {
+        "file": "__init__.py",
+        "line": 183,
+        "function": "dumps",
+        "calls": 1,
+        "own_seconds": 3.5830000000000003e-06,
+        "cumulative_seconds": 0.010980375
+      },
+      {
+        "file": "encoder.py",
+        "line": 183,
+        "function": "encode",
+        "calls": 1,
+        "own_seconds": 1.0416e-05,
+        "cumulative_seconds": 0.010976417
+      },
+      {
+        "file": "encoder.py",
+        "line": 205,
+        "function": "iterencode",
+        "calls": 1,
+        "own_seconds": 0.010963042000000001,
+        "cumulative_seconds": 0.010963042000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'encode' of 'str' objects>",
+        "calls": 1,
+        "own_seconds": 2.6875000000000003e-05,
+        "cumulative_seconds": 2.6875000000000003e-05
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.5416e-05,
+        "cumulative_seconds": 1.5416e-05
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.isinstance>",
+        "calls": 2,
+        "own_seconds": 2.542e-06,
+        "cumulative_seconds": 2.542e-06
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'join' of 'str' objects>",
+        "calls": 1,
+        "own_seconds": 4.1700000000000004e-07,
+        "cumulative_seconds": 4.1700000000000004e-07
+      },
+      {
+        "file": "encoder.py",
+        "line": 105,
+        "function": "__init__",
+        "calls": 1,
+        "own_seconds": 3.75e-07,
+        "cumulative_seconds": 3.75e-07
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "orjson",
+    "operation": "loads_str",
+    "total_seconds": 0.0045905830000000005,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 0.000650458,
+        "cumulative_seconds": 0.004578958
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<orjson.loads>",
+        "calls": 1,
+        "own_seconds": 0.003928500000000001,
+        "cumulative_seconds": 0.003928500000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.1625000000000001e-05,
+        "cumulative_seconds": 1.1625000000000001e-05
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "orjson",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.001303,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 107,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 8.760000000000001e-07,
+        "cumulative_seconds": 0.0012963340000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<orjson.dumps>",
+        "calls": 1,
+        "own_seconds": 0.001295458,
+        "cumulative_seconds": 0.001295458
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 6.666e-06,
+        "cumulative_seconds": 6.666e-06
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "ujson",
+    "operation": "loads_str",
+    "total_seconds": 0.007264916000000001,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 0.001029208,
+        "cumulative_seconds": 0.007248500000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method ujson.loads>",
+        "calls": 1,
+        "own_seconds": 0.006219292,
+        "cumulative_seconds": 0.006219292
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.6416e-05,
+        "cumulative_seconds": 1.6416e-05
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "ujson",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.006100625000000001,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 104,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 2.917e-06,
+        "cumulative_seconds": 0.0060897500000000005
+      },
+      {
+        "file": "compare.py",
+        "line": 100,
+        "function": "compact",
+        "calls": 1,
+        "own_seconds": 5.292e-06,
+        "cumulative_seconds": 0.006065708
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method ujson.dumps>",
+        "calls": 1,
+        "own_seconds": 0.006060416000000001,
+        "cumulative_seconds": 0.006060416000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'encode' of 'str' objects>",
+        "calls": 1,
+        "own_seconds": 2.1125000000000002e-05,
+        "cumulative_seconds": 2.1125000000000002e-05
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.0875e-05,
+        "cumulative_seconds": 1.0875e-05
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "rapidjson",
+    "operation": "loads_str",
+    "total_seconds": 0.010600834,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 0.0006393340000000001,
+        "cumulative_seconds": 0.010585959
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method rapidjson.loads>",
+        "calls": 1,
+        "own_seconds": 0.009946625,
+        "cumulative_seconds": 0.009946625
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.4875e-05,
+        "cumulative_seconds": 1.4875e-05
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "rapidjson",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.005725334,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 104,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 3.2510000000000003e-06,
+        "cumulative_seconds": 0.005717417000000001
+      },
+      {
+        "file": "compare.py",
+        "line": 100,
+        "function": "compact",
+        "calls": 1,
+        "own_seconds": 2.458e-06,
+        "cumulative_seconds": 0.005687583
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method rapidjson.dumps>",
+        "calls": 1,
+        "own_seconds": 0.005685125,
+        "cumulative_seconds": 0.005685125
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'encode' of 'str' objects>",
+        "calls": 1,
+        "own_seconds": 2.6583000000000003e-05,
+        "cumulative_seconds": 2.6583000000000003e-05
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 7.917e-06,
+        "cumulative_seconds": 7.917e-06
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "msgspec",
+    "operation": "loads_str",
+    "total_seconds": 0.005055208,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 89,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 0.000629499,
+        "cumulative_seconds": 0.005046916
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method msgspec._core.json_decode>",
+        "calls": 1,
+        "own_seconds": 0.004417417,
+        "cumulative_seconds": 0.004417417
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 8.292000000000001e-06,
+        "cumulative_seconds": 8.292000000000001e-06
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "msgspec",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.0016842080000000002,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 107,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 2.2920000000000002e-06,
+        "cumulative_seconds": 0.001677125
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method msgspec._core.json_encode>",
+        "calls": 1,
+        "own_seconds": 0.0016748330000000001,
+        "cumulative_seconds": 0.0016748330000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 7.083000000000001e-06,
+        "cumulative_seconds": 7.083000000000001e-06
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "pyjson5",
+    "operation": "loads_str",
+    "total_seconds": 0.010904042000000001,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 82,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 0.010892292000000001,
+        "cumulative_seconds": 0.010892292000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.1750000000000001e-05,
+        "cumulative_seconds": 1.1750000000000001e-05
+      }
+    ]
+  },
+  {
+    "case": "records",
+    "library": "pyjson5",
+    "operation": "dumps_bytes",
+    "total_seconds": 0.0160655,
+    "functions": [
+      {
+        "file": "compare.py",
+        "line": 86,
+        "function": "<lambda>",
+        "calls": 1,
+        "own_seconds": 0.010688207,
+        "cumulative_seconds": 0.01605225
+      },
+      {
+        "file": "<frozen abc>",
+        "line": 117,
+        "function": "__instancecheck__",
+        "calls": 30001,
+        "own_seconds": 0.002387185,
+        "cumulative_seconds": 0.005364043000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method _abc._abc_instancecheck>",
+        "calls": 30001,
+        "own_seconds": 0.002976858,
+        "cumulative_seconds": 0.002976858
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'disable' of '_lsprof.Profiler' objects>",
+        "calls": 1,
+        "own_seconds": 1.325e-05,
+        "cumulative_seconds": 1.325e-05
+      }
+    ]
+  }
+]

@@ -7,24 +7,24 @@
   "machine": "arm64",
   "processor": "arm",
   "cpu": null,
-  "native_compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin27.2.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+  "native_compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin27.2.0\nThread model: posix",
   "build_config": {
     "CC": "clang",
     "CXX": "clang++",
     "CFLAGS": "-fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall",
-    "CONFIG_ARGS": "'--prefix=/Users/thomaspsk/.pyenv/versions/3.12.8' '--enable-shared' '--libdir=/Users/thomaspsk/.pyenv/versions/3.12.8/lib' '--with-openssl=/opt/homebrew/opt/openssl@3' 'PKG_CONFIG_PATH=/opt/homebrew/opt/openssl@3/lib/pkgconfig/:/opt/homebrew/opt/mysql-client@8.0/lib/pkgconfig' 'CC=clang' 'LDFLAGS=-L/opt/homebrew/opt/readline/lib -L/opt/homebrew/opt/readline/lib -L/Users/thomaspsk/.pyenv/versions/3.12.8/lib -Wl,-rpath,/Users/thomaspsk/.pyenv/versions/3.12.8/lib -L/opt/homebrew/opt/mysql-client@8.0/lib -L/opt/homebrew/lib -Wl,-rpath,/opt/homebrew/lib -L/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib' 'LIBS=-L/Users/thomaspsk/.pyenv/versions/3.12.8/lib -Wl,-rpath,/Users/thomaspsk/.pyenv/versions/3.12.8/lib -L/opt/homebrew/lib -Wl,-rpath,/opt/homebrew/lib' 'CPPFLAGS=-I/opt/homebrew/opt/readline/include -I/opt/homebrew/opt/readline/include -I/Users/thomaspsk/.pyenv/versions/3.12.8/include -I/opt/homebrew/opt/mysql-client@8.0/include -I/opt/homebrew/include -I/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include'"
+    "CONFIG_ARGS": "sha256:d407bf9f80de58c32c701424e68abfa8f7959b44401aea79185921b5149cd19a"
   },
   "build_environment": {
     "CC": null,
     "CXX": null,
     "CFLAGS": null,
     "CXXFLAGS": null,
-    "LDFLAGS": "-L/opt/homebrew/opt/mysql-client@8.0/lib"
+    "LDFLAGS": "sha256:935af387d41c07a6e7ce36e78f34fb30336cea843b8c4812ccf87194cff115f4"
   },
   "git_commit": "8d6df2929f595047decfcfe8a92913e8a96d8af9",
-  "git_status": "M CMakeLists.txt\n M MANIFEST.in\n M benchmarks/asyncio_phases.py\n?? benchmarks/storage.cpp\n?? benchmarks/suite.py",
-  "facade": "/Users/thomaspsk/Documents/thomaspsk/cjson5/src/cjson5/__init__.py",
-  "extension": "/Users/thomaspsk/Documents/thomaspsk/cjson5/src/cjson5/_core.cpython-312-darwin.so",
+  "git_status": "dirty",
+  "facade": "src/cjson5/__init__.py",
+  "extension": "src/cjson5/_core.cpython-312-darwin.so",
   "count": 100000,
   "warmup": 1,
   "repeat": 5,
@@ -1259,5 +1259,6 @@
       ],
       "median_seconds": 0.2732093338854611
     }
-  ]
+  ],
+  "metadata_redacted": true
 }

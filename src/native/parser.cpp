@@ -6,7 +6,7 @@
 namespace cjson5 {
 namespace {
 enum class Phase { first, key, colon, value, comma };
-struct Frame { std::size_t node; Phase phase; };
+struct Frame { ParsedNode node; Phase phase; Key pending; };
 bool digit(char32_t c) { return c >= U'0' && c <= U'9'; }
 int hex(char32_t c) {
     if (digit(c)) return static_cast<int>(c - U'0');
@@ -15,7 +15,8 @@ int hex(char32_t c) {
     return -1;
 }
 class Parser {
-    const std::u32string& source;
+    ParsedDocument doc;
+    std::u32string& source = doc.source;
     const std::size_t max_depth;
     const std::atomic<bool>* cancel;
     std::size_t next_check = 0;
@@ -26,7 +27,6 @@ class Parser {
         }
     }
     std::size_t pos = 0;
-    Document doc;
     std::vector<Frame> stack;
 
     char32_t peek() const { return pos < source.size() ? source[pos] : U'\0'; }
@@ -63,19 +63,23 @@ class Parser {
         }
         return result;
     }
-    std::u32string string() {
+    std::size_t string() {
         const auto quote = source[pos++];
-        std::u32string result;
+        const auto start = pos;
+        auto write = start;
         while (pos < source.size()) {
             poll();
             const auto at = pos;
             auto c = source[pos++];
-            if (c == quote) return result;
+            if (c == quote) return write - start;
             if (c == U'\r' || c == U'\n') throw ParseError("Unescaped line break", at);
             if (c != U'\\') {
                 if ((c == 0x2028 || c == 0x2029) && doc.raw_separator == std::u32string::npos)
                     doc.raw_separator = at;
-                result.push_back(c);
+                // Escapes only shorten the token. Leave plain runs untouched
+                // until the write cursor falls behind the read cursor.
+                if (write != at) source[write] = c;
+                ++write;
                 continue;
             }
             if (pos == source.size()) throw ParseError("Incomplete escape", pos);
@@ -117,13 +121,14 @@ class Parser {
                 default:
                     if (digit(c)) throw ParseError("Invalid decimal escape", pos - 1);
             }
-            result.push_back(c);
+            source[write++] = c;
         }
         throw ParseError("Unterminated string", pos);
     }
-    std::u32string key() {
+    std::size_t key() {
         if (peek() == U'\'' || peek() == U'"') return string();
-        std::u32string result;
+        const auto start = pos;
+        auto write = start;
         while (pos < source.size()) {
             poll();
             const auto at = pos;
@@ -132,26 +137,27 @@ class Parser {
                 ++pos;
                 if (!take(U'u')) throw ParseError("Expected identifier Unicode escape", pos);
                 c = hex_escape(4);
-                if (!(result.empty() ? identifier_start(c) : identifier_part(c)))
+                if (!(write == start ? identifier_start(c) : identifier_part(c)))
                     throw ParseError("Invalid escaped identifier character", at);
             } else {
-                if (!(result.empty() ? identifier_start(c) : identifier_part(c))) break;
+                if (!(write == start ? identifier_start(c) : identifier_part(c))) break;
                 ++pos;
             }
-            result.push_back(c);
+            if (write != at || source[at] != c) source[write] = c;
+            ++write;
         }
-        if (result.empty()) throw ParseError("Expected object key", pos);
-        return result;
+        if (write == start) throw ParseError("Expected object key", pos);
+        return write - start;
     }
-    bool word(const std::u32string& text) {
-        if (source.compare(pos, text.size(), text) != 0) {
-            const auto remaining = source.size() - pos;
-            if (remaining && remaining < text.size() &&
-                text.compare(0, remaining, source, pos, remaining) == 0)
-                throw ParseError("Incomplete token", source.size());
-            return false;
-        }
-        pos += text.size();
+    template<std::size_t N>
+    bool word(const char32_t (&text)[N]) {
+        // Compare the literal in place, preserving the EOF position for prefixes.
+        if (peek() != text[0]) return false;
+        constexpr auto length = N - 1;
+        const auto count = std::min(length, source.size() - pos);
+        if (source.compare(pos, count, text, count) != 0) return false;
+        if (count < length) throw ParseError("Incomplete token", source.size());
+        pos += length;
         return true;
     }
     Kind number() {
@@ -188,21 +194,17 @@ class Parser {
         }
         return floating ? Kind::floating : Kind::integer;
     }
-    std::u32string lexeme(std::size_t start) {
-        std::u32string text;
-        for (auto at = start; at < pos; at += 65536) {
-            check_cancel(cancel);
-            text.append(source, at, std::min<std::size_t>(65536, pos - at));
-        }
-        return text;
-    }
     void value() {
         if (pos == source.size()) throw ParseError("Expected value", pos);
         const auto start = pos;
         const auto c = peek();
-        const auto index = doc.nodes.size();
-        if (index % 256 == 0) check_cancel(cancel);
-        Node node{Kind::null, start, {}, {}, {}, {}};
+        if ((doc.nodes.size() + stack.size()) % 256 == 0) check_cancel(cancel);
+        ParsedNode node{Kind::null, start, 0, {}};
+        if (!stack.empty()) {
+            auto& parent = stack.back();
+            ++parent.node.size;
+            node.key = parent.pending;
+        }
         const bool container = c == U'{' || c == U'[';
         if (container) {
             if (stack.size() >= max_depth) throw DepthError(pos, stack.size() + 1);
@@ -210,47 +212,43 @@ class Parser {
             ++pos;
         } else if (c == U'\'' || c == U'"') {
             node.kind = Kind::string;
-            node.text = string();
+            node.size = string();
         } else if (word(U"true") || word(U"false")) {
             node.kind = Kind::boolean;
-            node.text = lexeme(start);
+            node.size = pos - start;
         } else if (word(U"null")) node.kind = Kind::null;
         else if (c == U'+' || c == U'-' || c == U'.' || digit(c) || c == U'I' || c == U'N') {
             node.kind = number();
-            node.text = lexeme(start);
+            node.size = pos - start;
         } else throw ParseError("Expected value", pos);
-        doc.nodes.push_back(std::move(node));
-        if (!stack.empty()) doc.nodes[stack.back().node].children.push_back(index);
-        if (container) stack.push_back(Frame{index, Phase::first});
-        else doc.completed.push_back(index);
+        if (container) stack.push_back({node, Phase::first, {}});
+        else doc.nodes.push_back(node);
     }
     void close() {
-        if (doc.completed.size() % 256 == 0) check_cancel(cancel);
+        if (doc.nodes.size() % 256 == 0) check_cancel(cancel);
         ++pos;
-        doc.completed.push_back(stack.back().node);
+        doc.nodes.push_back(stack.back().node);
         stack.pop_back();
     }
 public:
-    Parser(const std::u32string& text, std::size_t depth, const std::atomic<bool>* token)
-        : source(text), max_depth(depth), cancel(token) {}
-    Document run() {
+    Parser(std::u32string&& text, std::size_t depth, const std::atomic<bool>* token)
+        : max_depth(depth), cancel(token) { source = std::move(text); }
+    ParsedDocument run() {
         check_cancel(cancel);
         trivia();
         value();
         while (!stack.empty()) {
             trivia();
             if (pos == source.size()) throw ParseError("Unclosed container", pos);
-            const auto index = stack.back().node;
             const auto phase = stack.back().phase;
-            const bool object = doc.nodes[index].kind == Kind::object;
+            const bool object = stack.back().node.kind == Kind::object;
             const auto end = object ? U'}' : U']';
             const auto c = peek();
             if (phase == Phase::first || phase == Phase::key) {
                 if (c == end) { close(); continue; }
                 if (object) {
-                    doc.nodes[index].key_positions.push_back(pos);
-                    auto text = key();
-                    doc.nodes[index].keys.push_back(std::move(text));
+                    const auto start = pos;
+                    stack.back().pending = {start, key()};
                     stack.back().phase = Phase::colon;
                 } else {
                     stack.back().phase = Phase::comma;
@@ -273,9 +271,38 @@ public:
         return std::move(doc);
     }
 };
+TextView view(const std::u32string& source, std::size_t start, std::size_t length) {
+    if (start > source.size() || length > source.size() - start)
+        throw std::out_of_range("Invalid parsed text span");
+    return {source.data() + start, length};
+}
 }  // namespace
-Document parse(const std::u32string& source, std::size_t max_depth,
-               const std::atomic<bool>* cancel) {
-    return Parser(source, max_depth, cancel).run();
+
+TextView ParsedDocument::text(const ParsedNode& node) const {
+    if (node.container() || node.pos >= source.size())
+        throw std::invalid_argument("Invalid parsed text node");
+    return view(source, node.pos + (node.kind == Kind::string), node.size);
+}
+TextView ParsedDocument::key(const ParsedNode& node) const {
+    const auto first = source.at(node.key.pos);
+    const bool quoted = first == U'"' || first == U'\'';
+    return view(source, node.key.pos + quoted, node.key.length);
+}
+ParsedDocument parse(std::u32string&& source, std::size_t max_depth,
+                     const std::atomic<bool>* cancel) {
+    return Parser(std::move(source), max_depth, cancel).run();
+}
+ParsedDocument parse(const std::u32string& source, std::size_t max_depth,
+                     const std::atomic<bool>* cancel) {
+    // Native callers such as encoder validation retain their original text.
+    // Keep the copy cancellable for large literals.
+    check_cancel(cancel);
+    std::u32string owned;
+    owned.reserve(source.size());
+    for (std::size_t at = 0; at < source.size(); at += 65536) {
+        check_cancel(cancel);
+        owned.append(source, at, std::min<std::size_t>(65536, source.size() - at));
+    }
+    return parse(std::move(owned), max_depth, cancel);
 }
 }  // namespace cjson5

@@ -3,6 +3,7 @@
 #include "encoder.hpp"
 #include <algorithm>
 #include <memory>
+#include <utility>
 
 namespace {
 struct Detached {
@@ -12,6 +13,7 @@ struct Detached {
 struct Job {
     std::atomic<bool> cancelled{false}, busy{false};
     std::u32string source, output;
+    cjson5::ParsedDocument parsed;
     cjson5::Document doc;
 };
 constexpr const char* capsule_name = "cjson5.async_job";
@@ -43,11 +45,11 @@ bool copy(PyObject* value, std::u32string& text, bool bounded = true) {
         text.push_back(static_cast<char32_t>(PyUnicode_READ(kind, data, i)));
     return true;
 }
-PyObject* slice(const std::u32string& text, std::size_t start) {
-    if (start > text.size()) throw std::out_of_range("Invalid text offset");
-    const auto count = std::min<std::size_t>(65536, text.size() - start);
+PyObject* slice(cjson5::TextView text, std::size_t start) {
+    if (start > text.size) throw std::out_of_range("Invalid text offset");
+    const auto count = std::min<std::size_t>(65536, text.size - start);
     return PyUnicode_FromKindAndData(PyUnicode_4BYTE_KIND,
-        text.data() + start, static_cast<Py_ssize_t>(count));
+        text.data + start, static_cast<Py_ssize_t>(count));
 }
 std::u32string& payload(Job& job, std::size_t index, Py_ssize_t key) {
     auto& node = job.doc.nodes.at(index);
@@ -99,8 +101,8 @@ static PyObject* job_impl(PyObject* args) {
             if (depth < 0) throw std::invalid_argument("Invalid depth");
             try {
                 Detached detached;
-                job->doc = cjson5::parse(job->source, static_cast<std::size_t>(depth), &job->cancelled);
-                job->source.clear();
+                job->parsed = cjson5::parse(std::move(job->source),
+                                            static_cast<std::size_t>(depth), &job->cancelled);
             } catch (const cjson5::DepthError& e) {
                 return Py_BuildValue("sKKn", "depth", static_cast<unsigned long long>(e.pos),
                     static_cast<unsigned long long>(e.observed), depth);
@@ -108,27 +110,23 @@ static PyObject* job_impl(PyObject* args) {
                 return Py_BuildValue("sKs", "syntax", static_cast<unsigned long long>(e.pos), e.what());
             }
         } else if (op == "summary") {
-            return Py_BuildValue("Kn", static_cast<unsigned long long>(job->doc.completed.size()),
-                job->doc.raw_separator == std::u32string::npos ? Py_ssize_t(-1) :
-                static_cast<Py_ssize_t>(job->doc.raw_separator));
-        } else if (op == "completed") {
-            if (!PyArg_ParseTuple(args, "sOn", &operation, &capsule, &index)) return nullptr;
-            return PyLong_FromSize_t(job->doc.completed.at(static_cast<std::size_t>(index)));
+            return Py_BuildValue("Kn", static_cast<unsigned long long>(job->parsed.nodes.size()),
+                job->parsed.raw_separator == std::u32string::npos ? Py_ssize_t(-1) :
+                static_cast<Py_ssize_t>(job->parsed.raw_separator));
         } else if (op == "node") {
             if (!PyArg_ParseTuple(args, "sOn", &operation, &capsule, &index)) return nullptr;
-            const auto& node = job->doc.nodes.at(static_cast<std::size_t>(index));
-            return Py_BuildValue("iKKK", static_cast<int>(node.kind),
+            const auto& node = job->parsed.nodes.at(static_cast<std::size_t>(index));
+            return Py_BuildValue("iKnK", static_cast<int>(node.kind),
                 static_cast<unsigned long long>(node.pos),
-                static_cast<unsigned long long>(node.text.size()),
-                static_cast<unsigned long long>(node.children.size()));
+                node.key.pos == std::u32string::npos ? Py_ssize_t(-1) :
+                    static_cast<Py_ssize_t>(node.key.pos),
+                static_cast<unsigned long long>(node.container() ? node.size : 0));
         } else if (op == "text") {
             if (!PyArg_ParseTuple(args, "sOnnn", &operation, &capsule, &index, &key, &start)) return nullptr;
-            return slice(payload(*job, static_cast<std::size_t>(index), key), static_cast<std::size_t>(start));
-        } else if (op == "edge") {
-            if (!PyArg_ParseTuple(args, "sOnn", &operation, &capsule, &index, &key)) return nullptr;
-            const auto& node = job->doc.nodes.at(static_cast<std::size_t>(index));
-            return Py_BuildValue("KK", static_cast<unsigned long long>(node.children.at(key)),
-                static_cast<unsigned long long>(node.kind == cjson5::Kind::object ? node.key_positions.at(key) : 0));
+            const auto& node = job->parsed.nodes.at(static_cast<std::size_t>(index));
+            if (key != -1 && key != 0) throw std::invalid_argument("Invalid text selector");
+            return slice(key == -1 ? job->parsed.text(node) : job->parsed.key(node),
+                         static_cast<std::size_t>(start));
         } else if (op == "node_add") {
             const char* tag;
             if (!PyArg_ParseTuple(args, "sOs", &operation, &capsule, &tag)) return nullptr;
@@ -138,7 +136,7 @@ static PyObject* job_impl(PyObject* args) {
             else if (std::string(tag) == "s") kind = cjson5::Kind::string;
             else if (std::string(tag) == "n") kind = cjson5::Kind::integer;
             else throw std::invalid_argument("Invalid node tag");
-            { Detached detached; job->doc.nodes.push_back({kind, 0, {}, {}, {}, {}}); }
+            { Detached detached; job->doc.nodes.push_back({kind, {}, {}, {}}); }
         } else if (op == "edge_add") {
             Py_ssize_t child;
             if (!PyArg_ParseTuple(args, "sOnn", &operation, &capsule, &index, &child)) return nullptr;
@@ -176,7 +174,7 @@ static PyObject* job_impl(PyObject* args) {
             catch (const cjson5::OutputSizeError&) { return PyLong_FromSsize_t(cap); }
         } else if (op == "output") {
             if (!PyArg_ParseTuple(args, "sOn", &operation, &capsule, &start)) return nullptr;
-            return slice(job->output, static_cast<std::size_t>(start));
+            return slice({job->output.data(), job->output.size()}, static_cast<std::size_t>(start));
         } else throw std::invalid_argument("Unknown job operation");
         Py_RETURN_NONE;
     } catch (const std::bad_alloc&) { return PyErr_NoMemory(); }

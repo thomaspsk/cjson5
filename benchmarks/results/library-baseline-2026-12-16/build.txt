@@ -1,0 +1,10 @@
+Sanitized build summary for the 2026-12-16 library baseline
+Rebuild    .venv/bin/python setup.py build_ext --inplace --force
+Toolchain  Apple clang 21.0.0, CPython 3.12.8, macOS arm64
+Sources    src/native/async.cpp, encoder.cpp, parser.cpp, python.cpp
+C++ flags  -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -std=c++14 -Wall -Wextra
+Link flags -bundle -undefined dynamic_lookup
+Original build log SHA-256  c34c29557b14665cacbb416611f78b7022b8fa3a405970ac842a492576256d1c
+
+This summary omits machine-specific paths and linker search directories.
+The digest identifies the original private log.

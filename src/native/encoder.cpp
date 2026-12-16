@@ -85,6 +85,40 @@ public:
     std::u32string finish() { return std::move(text); }
 };
 }  // namespace
+Document snapshot(const ParsedDocument& parsed) {
+    // Reverse postorder gives each parent a lower index than its children,
+    // as required by the encoder. Keep sibling order in the child lists.
+    Document doc;
+    const auto count = parsed.nodes.size();
+    doc.nodes.resize(count);
+    std::vector<std::size_t> values;
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto& input = parsed.nodes[i];
+        const auto index = count - 1 - i;
+        auto& node = doc.nodes[index];
+        node.kind = input.kind;
+        if (input.container()) {
+            if (input.size > values.size()) throw std::invalid_argument("Missing parsed children");
+            const auto first = values.size() - input.size;
+            node.children.assign(values.begin() + first, values.end());
+            if (input.kind == Kind::object) {
+                node.keys.reserve(input.size);
+                for (const auto child : node.children) {
+                    const auto key = parsed.key(parsed.nodes[count - 1 - child]);
+                    node.keys.emplace_back(key.data, key.size);
+                }
+            }
+            values.resize(first);
+        } else {
+            const auto text = parsed.text(input);
+            node.text.assign(text.data, text.size);
+        }
+        values.push_back(index);
+    }
+    if (values.size() != 1) throw std::invalid_argument("Invalid parsed document");
+    return doc;
+}
+
 std::u32string render(const Document& doc, const EncodeOptions& opts,
                       const std::atomic<bool>* cancel) {
     check_cancel(cancel);
@@ -123,8 +157,9 @@ std::u32string render(const Document& doc, const EncodeOptions& opts,
             const auto scalar = parse(n.text, 0, cancel);
             if (scalar.nodes.size() != 1 || scalar.nodes[0].kind == Kind::string ||
                 scalar.nodes[0].kind == Kind::array || scalar.nodes[0].kind == Kind::object ||
+                scalar.nodes[0].pos != 0 ||
                 (scalar.nodes[0].kind == Kind::null ? n.text != U"null" :
-                 scalar.nodes[0].text != n.text))
+                 scalar.nodes[0].size != n.text.size()))
                 throw std::invalid_argument("Invalid snapshot literal");
         }
     }

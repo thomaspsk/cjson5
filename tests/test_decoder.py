@@ -87,6 +87,20 @@ class DecoderTests(unittest.TestCase):
         for token, value in [('Infinity', math.inf), ('+Infinity', math.inf), ('-Infinity', -math.inf)]:
             self.assertEqual(value, cjson5.loads(token))
 
+    def test_dec_04_05_06_default_conversion_matches_hook_path(self):
+        for length in (63, 64, 65):
+            decimal = '-' + '9' * (length - 1)
+            hex_token = '+0X' + 'f' * (length - 3)
+            text = (r'{a:{old:1}, b:[], "\u0061":[' + decimal + ',' + hex_token +
+                    ', -.0, 1.e-2, +Infinity, {flag:false, other:null}]}')
+            with self.subTest(length=length):
+                expected = cjson5.loads(text, object_hook=lambda obj: obj)
+                actual = cjson5.loads(text.encode())
+                self.assertEqual(list(expected.items()), list(actual.items()))
+                self.assertIs(type(actual['a'][0]), int)
+                self.assertIs(type(actual['a'][1]), int)
+                self.assertEqual(-1, math.copysign(1, actual['a'][2]))
+
     def test_dec_02_03_reject_extensions_and_incomplete_tokens(self):
         texts = ['', '/*only*/', '//only', 'undefined', 'True', 'None', 'nan', 'inf',
                  '0b1', '0o7', '01', '-01', '00.1', '1_000', '1n', '0x', '0xG',
@@ -311,6 +325,21 @@ class DecoderTests(unittest.TestCase):
             self.assertIsInstance(cjson5.loads('0x' + 'f' * (cap + 1)), int)
         self.assertEqual([], calls)
         self.assertEqual(cap, sys.get_int_max_str_digits())
+
+    def test_safe_03_default_conversion_limit_after_completed_object(self):
+        prefix = '[{a:[1,2.5], b:true},'
+        cap = sys.get_int_max_str_digits()
+        limits = [('max_int_digits', 2, {'max_int_digits': 2})]
+        if cap:
+            limits.append(('interpreter_int_digits', cap, {}))
+        for name, limit, options in limits:
+            text = prefix + '-' + '9' * (limit + 1) + ']'
+            with self.subTest(name=name), self.assertRaises(cjson5.JSON5LimitError) as caught:
+                cjson5.loads(text, **options)
+            error = caught.exception
+            self.assertEqual((name, limit, limit + 1, len(prefix)),
+                             (error.limit_name, error.limit, error.observed, error.pos))
+        self.assertEqual([{'a': 1}], cjson5.loads('[{a:1}]'))
 
     def test_dec_08_input_subclasses_use_base_data(self):
         class Text(str):

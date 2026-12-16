@@ -172,7 +172,7 @@ of an installed cjson5 library.
 | Native bounds, ownership, exceptions or parser behavior | Shared checker plus native and binding ASan/UBSan below. |
 | Async | Include responsiveness, cancellation, hook thread/context and concurrent-call tests already in root discovery; native lifetime changes also need sanitizers. |
 | Packaging/release | Shared checker plus actual portable-wheel CI; follow [releasing](releasing.md) for publication. |
-| Performance | [Reproducible benchmarks](performance.md), raw measurements and limits, with no ordinary unit-test timing thresholds. |
+| Performance | [Reproducible benchmarks](performance.md), [cross-library tracking](benchmarking.md), raw measurements and limits, with no ordinary unit-test timing thresholds. |
 
 Native sanitizer smoke checks on macOS/Linux with Clang:
 
