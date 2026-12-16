@@ -7,5 +7,5 @@ recursive-include .agents/skills *.md
 recursive-include src/native *.hpp *.cpp
 recursive-include tests *.py *.cpp *.txt
 recursive-include tools *.py
-recursive-include benchmarks *.py *.cpp *.json *.jsonl
+recursive-include benchmarks *.py *.cpp *.json *.jsonl *.txt
 recursive-include src/cjson5 *.pyi py.typed

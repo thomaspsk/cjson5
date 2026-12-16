@@ -1,0 +1,9 @@
+# Optional performance references tested on 2026-12-16; not runtime or CI dependencies.
+# Keep versions fixed when measuring cjson5 development. Record reference upgrades
+# as a new baseline; each report records the actual installed versions.
+meteorjson==3.13.0
+orjson==3.13.0
+ujson==6.1.0
+python-rapidjson==1.26
+msgspec==0.23.0
+pyjson5==2.0.1

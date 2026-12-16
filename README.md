@@ -167,6 +167,7 @@ and consistency checks.
 - [Changelog](https://github.com/thomaspsk/cjson5/blob/main/CHANGELOG.md)
 - [Release rollout](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md)
 - [Development status](docs/development.md), [architecture](architecture.md) and [requirements](requirements.md)
+- [Performance benchmarks and version history](docs/benchmarking.md)
 
 The project is dedicated to the public domain under
 [CC0 1.0 Universal](https://github.com/thomaspsk/cjson5/blob/main/LICENSE).
