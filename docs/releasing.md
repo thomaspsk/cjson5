@@ -3,19 +3,18 @@
 The implementation plan M0–M4 is complete. Release preparation adds the work
 needed to distribute cjson5 publicly; it does not expand the parser or async API.
 Candidate `0.1.0rc3` contains the merged performance work from PR #29.
-Preparation is in progress. Its tagged build, TestPyPI rehearsal and exact-file
-PyPI promotion must each pass before claiming availability. The published
-`0.1.0rc2` evidence remains below as history.
-
+Its immutable tagged build, TestPyPI rehearsal and exact-file PyPI promotion
+passed. All five target architecture index installs passed on both indexes.
+The rc3 evidence is recorded below, followed by the historical rc2 and rc1 records.
 
 ## Rollout
 
 | Stage | Deliverable and exit criteria | Current status |
 | --- | --- | --- |
 | R0: repository readiness | User README, contribution/security guidance, changelog, authoritative metadata/version, license notices; local build and fresh wheel/source installation checks. | Complete: preparation and security-hardening PRs merged; reviewed source, package metadata and validation are recorded below. |
-| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Complete: [release build 49634482291](https://github.com/thomaspsk/cjson5/actions/runs/49634482291), attempt 4, passed all 27 checks and produced the validated 21-file bundle for tagged commit `c4482818718cc97e5fb7b24278ab3dad49efe08e`. |
-| R2: index rehearsal | PyPI/TestPyPI accounts and trusted publishers; publish the candidate to TestPyPI; successful binary-only index installs and semantics on every target architecture. | Complete: all 21 files match the saved manifest. [Rehearsal 49649115968](https://github.com/thomaspsk/cjson5/actions/runs/49649115968) passed verification, publication and binary-only installation/semantic checks on all five architecture targets. |
-| R3: public candidate | Promote the exact rehearsed artifacts to PyPI; verify index installs; publish release notes; collect real-user feedback. | Exact-artifact PyPI promotion and all five production index-install/semantic checks are complete. [GitHub prerelease notes](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc2) are published; candidate feedback is the next stage. |
+| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Complete for rc3 in [build 49929903872](https://github.com/thomaspsk/cjson5/actions/runs/49929903872), with all 28 checks passing. |
+| R2: index rehearsal | Trusted publication and binary-only index installation checks on every target architecture. | Complete for rc3 in [rehearsal 49931336960](https://github.com/thomaspsk/cjson5/actions/runs/49931336960), with identical hashes for all 21 files. |
+| R3: public candidate | Promote exact rehearsed artifacts, verify index installs and publish prerelease notes. | Complete for rc3 in [promotion 49931749016](https://github.com/thomaspsk/cjson5/actions/runs/49931749016). All five installation checks passed and [GitHub notes](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc3) are published. |
 | R4: stable 0.1.0 | Resolve candidate bugs, review API/defaults and support evidence, rebuild under version 0.1.0, repeat the rehearsal and promote. | Pending candidate feedback. |
 
 Use roughly one to two weeks of candidate feedback as a starting point, extending
@@ -37,9 +36,8 @@ Each target builds GIL-enabled CPython 3.11, 3.12, 3.13 and 3.14: **20 wheels pl
 one sdist**. cibuildwheel repairs Linux wheel dependencies/tags and runs all
 semantic/async modules against each installed wheel. Native and binding sanitizer
 checks and the existing source-install matrix also gate non-PR release builds.
-CI exercises the matrix for each candidate. The historical `rc1` TestPyPI record
-does not establish index availability for `rc2`; a new tagged build and index
-checks are required. The sdist requires a C++14 compiler and Python development
+CI exercises the matrix for each candidate. Each candidate requires its own tagged build and index installation checks.
+Historical index evidence does not establish availability for a new version. The sdist requires a C++14 compiler and Python development
 headers.
 
 The [M4 CI run](https://github.com/thomaspsk/cjson5/actions/runs/49432041822)
@@ -126,7 +124,7 @@ gh workflow run publish.yml --ref v0.1.0rc2 -f index=testpypi -f build_run_id=49
 ```
 
 That upload and all five installation checks succeeded; do not re-upload this
-version. Use its saved build ID for production promotion.
+version. For a new candidate, use its own successful saved build ID for production promotion.
 
 The workflow rejects untagged refs, tags outside main history, unsuccessful or
 PR builds, other build workflows, commit/version mismatches, missing targets,
@@ -167,7 +165,7 @@ trusted publisher was missing; the maintainer configured it before retrying.
 Do not dispatch another upload of this published version.
 
 After the five production index-install jobs pass, publish GitHub release notes
-from the changelog, marking `0.1.0rc2` as a prerelease. Add the final PyPI install
+from the changelog, marking the candidate as a prerelease. Add the final PyPI install
 command/link and actual support evidence to the README. Announce the candidate
 and ask for installation, compatibility and API feedback before `0.1.0`.
 
@@ -195,20 +193,30 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 Build and TestPyPI evidence checked on 2026-12-15 through GitHub's API and the
 package indexes. Production evidence updated on 2026-12-16 UTC.
 
-### Candidate in preparation — 0.1.0rc3
+### Published candidate — 0.1.0rc3
 
-The user authorized a new candidate and publication on 2026-12-16. PR #29 merged
-as `002d821` after all 28 CI checks passed, including Windows 3.11–3.14.
-Its GitHub Codex review could not complete because the account review quota
-was exhausted. Local self-review and sanitizer results are recorded in the PR.
-Release preparation updates metadata and changelog. Tagged-build and index
-acceptance evidence will be recorded after each gate completes.
+Evidence checked on 2026-12-16 UTC.
+
+| Item | Observed result |
+| --- | --- |
+| Source and preparation | [PR #30](https://github.com/thomaspsk/cjson5/pull/30) merged as `a4817c500fe88877d2d0602b7328ac82cb8b55e2`. Its complete 28-check CI passed after macOS runner-capacity retries. Codex review completed without findings on preparation commit `1a562ac`. Local verification passed 124 Python tests, three native checks and fresh wheel/source installations. |
+| Immutable tag | Annotated `v0.1.0rc3` tag object `1327dc7d9bcb7ae108c96bf82402f5cabd4d2734` identifies the same merged source commit. |
+| Tagged build | [Build 49929903872](https://github.com/thomaspsk/cjson5/actions/runs/49929903872) passed all 28 checks, including CPython 3.11–3.14 platform verification, sanitizers and all five wheel targets. |
+| Artifact | Immutable ID `17061476201` contains 20 wheels, one sdist and the manifest. Bundle SHA-256 `a0172d87d5ce5c16448dfca7cd6488d4e9db5f3275c2df57cc0ce40984b925d3`. Manifest SHA-256 `5f8a794ae059d1bf73d1f12768568cc424293eae871741b52b1f4f77a0b5de3e`. Local validation passed archive paths, complete matrix, metadata and all file hashes. |
+| TestPyPI | [Rehearsal 49931336960](https://github.com/thomaspsk/cjson5/actions/runs/49931336960) passed publication and binary-only installations with semantic/async tests on CPython 3.12 across all five targets. All 21 index filenames and hashes match the saved manifest. |
+| PyPI | [Promotion 49931749016](https://github.com/thomaspsk/cjson5/actions/runs/49931749016) passed using the same build ID and artifact ID. Production environment approval followed the successful rehearsal and exact-file comparison. All five binary-only installation checks passed. All 21 filenames and index hashes match the manifest, and independently downloaded production bytes match those hashes. No files are yanked. |
+| GitHub | [Prerelease v0.1.0rc3](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc3) is published on the immutable tag. |
+
+The duplicate main-branch CI run was cancelled to free hosted capacity. The
+separate tagged build ran the complete required matrix. Neither PR previews
+nor the cancelled main run supplied the published files. Attestation signature
+verification was not performed during this release acceptance.
 
 ### Published candidate — 0.1.0rc2
 
 | Item | Observed result or remaining gate |
 | --- | --- |
-| Version | `pyproject.toml` selects `0.1.0rc2`; README, changelog and active runbook commands use that version. |
+| Version | The rc2 tagged `pyproject.toml` selects `0.1.0rc2`; its release metadata and package files retain that version. |
 | Reviewed source | Preparation PR #22 was followed by the merged [security-hardening PR #23](https://github.com/thomaspsk/cjson5/pull/23). Its complete 27-check CI passed, and the reviewed file tree matches tagged main commit `c4482818718cc97e5fb7b24278ab3dad49efe08e`. |
 | Preparation checks | Local package checks and the preparation PR's **CI** result establish readiness for review. PR/main bundles are previews and are not publishable release provenance. |
 | Tag and release build | Annotated tag `v0.1.0rc2` (tag object `5af61cddf4ec64ec3d5fc5fb838cbfbc119920c2`) and successful [release build 49634482291](https://github.com/thomaspsk/cjson5/actions/runs/49634482291) identify commit `c4482818718cc97e5fb7b24278ab3dad49efe08e`. All 27 checks passed on attempt 4 after hosted macOS runner-capacity retries. |

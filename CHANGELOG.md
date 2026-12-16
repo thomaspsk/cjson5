@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0rc3 — release candidate
+## 0.1.0rc3 — PyPI prerelease
 
 Third candidate, with performance improvements and reproducible cross-library
 benchmarks. Public Python signatures, defaults, runtime dependencies and license
@@ -19,6 +19,12 @@ terms remain unchanged.
 The measured parser change reduced UTF-8 nested-record decoding from 29.12 to
 15.38 ms and process peak RSS from 91.7 to 66.0 MiB on the documented M1 Max.
 These observations are workload-specific. See [benchmark tracking](docs/benchmarking.md).
+
+The immutable tagged build, TestPyPI rehearsal and production installations
+passed. The same 20 wheels and source archive are published on
+[PyPI](https://pypi.org/project/cjson5/0.1.0rc3/). See
+[release evidence](docs/releasing.md#release-evidence).
+
 
 
 ## 0.1.0rc2 — PyPI prerelease
