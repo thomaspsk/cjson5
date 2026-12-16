@@ -2,12 +2,11 @@
 
 The implementation plan M0–M4 is complete. Release preparation adds the work
 needed to distribute cjson5 publicly; it does not expand the parser or async API.
-Candidate `0.1.0rc2` has been built from its immutable tag, rehearsed on TestPyPI
-and promoted to PyPI with identical files. It includes the repository, CI and
-security-hardening work completed since the `rc1`
-rehearsal; stable `0.1.0` follows candidate feedback and release validation. The
-release gates below apply to `rc2`; prior `rc1` evidence is recorded separately
-and cannot substitute for a new candidate rehearsal.
+Candidate `0.1.0rc3` contains the merged performance work from PR #29.
+Preparation is in progress. Its tagged build, TestPyPI rehearsal and exact-file
+PyPI promotion must each pass before claiming availability. The published
+`0.1.0rc2` evidence remains below as history.
+
 
 ## Rollout
 
@@ -83,7 +82,7 @@ release tools read the version without importing cjson5 during a build.
 The SPDX expression describes the existing CC0 project dedication and bundled
 Unicode License v3 data; both original license notices remain included.
 
-1. Merge the `0.1.0rc2` preparation PR and any candidate fixes into `main`.
+1. Merge the `0.1.0rc3` preparation PR and any candidate fixes into `main`.
    Review [CHANGELOG.md](../CHANGELOG.md), the README release status and this
    runbook's evidence. Published files cannot be replaced; later candidates
    must use a new version.
@@ -91,13 +90,13 @@ Unicode License v3 data; both original license notices remain included.
    artifacts in a new or empty output directory:
 
    ```sh
-   python tools/verify.py --output-dir /tmp/cjson5-0.1.0rc2
+   python tools/verify.py --output-dir /tmp/cjson5-0.1.0rc3
    ```
 
 3. Review the green aggregate **CI** check, including its distribution builds.
    PR artifacts are previews and cannot be published. Build failures must be resolved rather
    than silently removing a platform or Python version from the advertised matrix.
-4. Create the new immutable tag `v0.1.0rc2` on the reviewed main commit and push
+4. Create the new immutable tag `v0.1.0rc3` on the reviewed main commit and push
    it. The tag, build-run head and artifact manifest must all identify that same
    commit. Do not move or reuse `v0.1.0rc1`; its current provenance mismatch is
    recorded below. Pushing the new tag starts
@@ -196,7 +195,16 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 Build and TestPyPI evidence checked on 2026-12-15 through GitHub's API and the
 package indexes. Production evidence updated on 2026-12-16 UTC.
 
-### Current candidate: 0.1.0rc2
+### Candidate in preparation — 0.1.0rc3
+
+The user authorized a new candidate and publication on 2026-12-16. PR #29 merged
+as `002d821` after all 28 CI checks passed, including Windows 3.11–3.14.
+Its GitHub Codex review could not complete because the account review quota
+was exhausted. Local self-review and sanitizer results are recorded in the PR.
+Release preparation updates metadata and changelog. Tagged-build and index
+acceptance evidence will be recorded after each gate completes.
+
+### Published candidate — 0.1.0rc2
 
 | Item | Observed result or remaining gate |
 | --- | --- |
@@ -232,7 +240,7 @@ candidate's results.
 | Integration repair | [Run 49488119414](https://github.com/thomaspsk/cjson5/actions/runs/49488119414) exposed pip's rejection of `PIP_BUILD_CONSTRAINT` with `--no-build-isolation`. The repaired checker now clears that setting for editable installs and enables it only for fresh isolated installs; regression coverage is included in `rc2`. |
 
 Current CLI validation reads the version from `pyproject.toml`, so it expects
-`rc2` artifacts. Reproducing the original `rc1` validation requires that saved
+`rc3` artifacts. Reproducing the original `rc1` validation requires that saved
 source/version context and manifest. Neither the prior build run ID nor its
 TestPyPI installation results may be reused as `rc2` acceptance evidence.
 
