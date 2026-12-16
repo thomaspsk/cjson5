@@ -19,32 +19,48 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Select CI checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      verification: ${{ steps.plan.outputs.verification }}
+      distributions: ${{ steps.plan.outputs.distributions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select checks from the complete change range
+        id: plan
+        run: python3 tools/ci.py plan
+
   verification:
+    needs: changes
+    if: needs.changes.outputs.verification == 'true'
     uses: ./.github/workflows/verification.yml
 
   maintenance:
     uses: ./.github/workflows/maintenance.yml
 
   distributions:
+    needs: changes
+    if: needs.changes.outputs.distributions == 'true'
     uses: ./.github/workflows/distributions.yml
 
   ci:
     name: CI
-    needs: [verification, maintenance, distributions]
+    needs: [changes, verification, maintenance, distributions]
     # A default success() condition would skip this check after a failed job.
-    # Required checks must reject failed, cancelled and skipped prerequisites.
+    # Accept skipped groups only when the successful selector excluded them.
     if: ${{ always() }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Require every check group to succeed
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require every selected check group to succeed
         env:
-          VERIFICATION_RESULT: ${{ needs.verification.result }}
-          MAINTENANCE_RESULT: ${{ needs.maintenance.result }}
-          DISTRIBUTIONS_RESULT: ${{ needs.distributions.result }}
-        run: |
-          printf 'Verification: %s\nMaintenance: %s\nDistributions: %s\n' \
-            "$VERIFICATION_RESULT" "$MAINTENANCE_RESULT" "$DISTRIBUTIONS_RESULT"
-          [[ "$VERIFICATION_RESULT" == success && \
-             "$MAINTENANCE_RESULT" == success && \
-             "$DISTRIBUTIONS_RESULT" == success ]]
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: python3 tools/ci.py check

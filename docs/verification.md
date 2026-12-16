@@ -56,9 +56,35 @@ to `main`, weekly checks and manual runs. It calls reusable workflows for:
 - [Distribution builds](../.github/workflows/distributions.yml): the source
   archive, all 20 portable wheels and complete artifact/manifest validation.
 
+### Change selection
+
+The entry workflow always runs, so branch protection receives its required
+**CI** check even for documentation-only PRs and merges. The
+[selector](../tools/ci.py) uses the complete Git change range, with full history:
+PR merge-base to PR head, or the push's previous commit to its new commit on
+`main`. It includes deletions and both sides of renames, without a file-count
+limit. The default for unknown paths, unavailable history or an empty diff is
+the full suite.
+
+| Change | Checks selected (in addition to maintenance) |
+| --- | --- |
+| Root Markdown, Markdown under `docs/`, `.agents/` or `.github/`, issue templates, CODEOWNERS or Dependabot configuration | None |
+| `maintenance.yml` or `publish.yml` | None; publishing remains a separate manual operation. |
+| `verification.yml` | Library verification and sanitizers |
+| `distributions.yml` or `wheels.yml` | Source and portable-wheel builds, including manifest validation |
+| `ci.yml`, selector/tests, library code, tests, packaging, requirements, licenses or unclassified paths | Both groups |
+| Weekly, manual and release-tag builds | Both groups, regardless of changed paths |
+
+Mixed changes take the union of their selected checks. Maintenance always checks
+Markdown links, actionlint and the selector/required-check regression tests.
+Changes to build/test workflows exercise their affected jobs even when the
+library source is unchanged. This policy skips rebuilding preview artifacts for
+docs-only changes even though documentation is included in the sdist; release
+builds always create and validate fresh artifacts from the release commit.
+
 External fork runs require maintainer approval under the
 [CI trust policy](workflow.md#ci-trust-and-resource-policy), including for returning
-contributors. Keep the full matrix after approval. Superseded PR runs are
+contributors. Run each selected group's complete matrix after approval. Superseded PR runs are
 cancelled; verification and wheel matrices allow four and two concurrent jobs
 per run, respectively. Verification/sanitizers time out after 20 minutes, wheel
 jobs after 30, and supporting jobs after 5–15. PR artifacts and verification
@@ -67,9 +93,11 @@ for 90 days. These YAML limits reduce waste but cannot enforce trust against a
 PR that changes them; the repository's external-contributor approval setting
 provides that boundary.
 
-The final job is named **CI**. It runs after all three groups, including when a
-prerequisite fails, and passes only when every group reports success. Failed,
-cancelled or skipped prerequisites cannot produce a successful CI check. In
+The final job is named **CI**. It runs after selection and all three groups,
+including when a prerequisite fails. Selection and maintenance must succeed;
+each selected build group must succeed and each excluded group must be skipped.
+An unexpected skip, missing selection output, failure, cancellation or abandoned
+selected job fails the check. Selection and results appear in the run summary. In
 branch protection, select the **CI** status check from GitHub Actions; individual
 matrix job names do not need to be configured as required checks. Do not filter
 the entry workflow by changed paths, which could leave the required check absent.
@@ -83,6 +111,35 @@ another group failed.
 A local pass demonstrates only the host tested. Check the actual PR head's
 aggregate CI result before claiming CI green. No Python/platform support is
 added by this workflow.
+
+### Reliability and failure diagnosis
+
+Runner labels pin OS generations to Ubuntu 24.04 (x86/arm), macOS 15 (arm/Intel)
+and Windows 2025, including publication smoke checks. This prevents an automatic
+`-latest` migration from changing the compiler/SDK baseline. Hosted images still
+receive updates; these labels do not freeze toolchains or guarantee capacity.
+Verification and distribution support jobs cache pip downloads against both
+committed requirement files. Dependency installation still runs with hashes;
+environments, extensions and release artifacts are rebuilt rather than restored
+from cache.
+
+The failure audit for this change found unassigned `macos-latest` jobs in runs
+[49686291253](https://github.com/thomaspsk/cjson5/actions/runs/49686291253),
+[49682997773](https://github.com/thomaspsk/cjson5/actions/runs/49682997773) and
+[49633625367](https://github.com/thomaspsk/cjson5/actions/runs/49633625367).
+GitHub's annotation on job 153048335546 reported that no hosted runner acquired
+the job after multiple attempts and cited macOS arm64 capacity constraints.
+These are infrastructure failures, not passing tests. Selective runs reduce
+unnecessary demand; OS pins reduce image drift, but neither eliminates hosted
+capacity incidents. Keep the full runtime/architecture coverage for build changes.
+
+For an incomplete run, inspect the failed job and its annotations before changing
+timeouts or code. A job with no runner assignment/steps needs a GitHub capacity
+check and a manual **Re-run failed jobs** after capacity recovers. Increasing a
+job's execution timeout cannot repair runner acquisition. Compilation, dependency,
+semantic and sanitizer failures require diagnosis and fixes. Do not retry tests
+automatically or accept abandoned jobs as success. Existing matrix limits,
+timeouts and cancellation of superseded PR runs remain in place.
 
 ## Repository maintenance checks
 
