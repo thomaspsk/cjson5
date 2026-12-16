@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0rc2 — TestPyPI rehearsal
+## 0.1.0rc2 — PyPI prerelease
 
 Second release candidate, incorporating the repository and release-readiness
 work completed after the first TestPyPI rehearsal, plus resource-limit and
@@ -30,7 +30,8 @@ dependencies and license terms are unchanged.
 The `rc1` tag no longer matches its saved build/manifest commit. Its recorded
 TestPyPI rehearsal is historical evidence, not an rc2 release gate. The new
 `v0.1.0rc2` tagged build, all 21 artifact hashes and all five TestPyPI architecture
-installation checks passed. Production PyPI promotion remains pending; see
+installation checks passed. The exact 20 wheels and source archive are now
+published on [PyPI](https://pypi.org/project/cjson5/0.1.0rc2/); see
 [release evidence](docs/releasing.md#release-evidence).
 
 ## 0.1.0rc1 — TestPyPI rehearsal
