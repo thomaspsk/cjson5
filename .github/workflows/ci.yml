@@ -12,6 +12,12 @@ on:
 permissions:
   contents: read
 
+# Fork approval is enforced in repository settings, outside PR-controlled YAML.
+# Cancel superseded PR runs without interrupting main or release builds.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verification:
     uses: ./.github/workflows/verification.yml
@@ -29,6 +35,7 @@ jobs:
     # Required checks must reject failed, cancelled and skipped prerequisites.
     if: ${{ always() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Require every check group to succeed
         env:
