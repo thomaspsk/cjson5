@@ -15,10 +15,10 @@ current development procedure or evidence for a later commit.
 | Area | Implementation | Acceptance evidence |
 | --- | --- | --- |
 | Build and imports (M0) | Setuptools builds the `cjson5._core` extension under the Python facade; CMake tests the independent C++14 core. | `tests/test_bootstrap.py`, `tests/test_verification.py`; fresh wheel/source installation checks. |
-| Decode (M1) | Full JSON5 grammar, Python conversion, hooks, Unicode, diagnostics and limits. | `tests/test_cjson5.py`, `tests/test_decoder.py`, `tests/native/test_parser.cpp`. |
-| Encode and streams (M2) | Python graph snapshots, native rendering, formatting, callbacks, limits and synchronous streams. | `tests/test_encoder.py`, `tests/test_streams.py`, `tests/native/test_encoder.cpp`. |
+| Decode (M1) | Full JSON5 grammar, compact postorder storage with in-place unescaping, direct sync conversion of common objects and numbers, hooks, Unicode, diagnostics and limits. | `tests/test_cjson5.py`, `tests/test_decoder.py`, `tests/native/test_parser.cpp`. |
+| Encode and streams (M2) | Direct native snapshots for common sync inputs, general Python snapshots, shared rendering, formatting, callbacks, limits and streams. | `tests/test_encoder.py`, `tests/test_streams.py`, `tests/native/test_encoder.cpp`. |
 | Asyncio (M3) | Cooperative Python conversion, native workers, cancellation and async streams. | `tests/test_async.py`; phase heartbeat, cancellation, concurrency, hook context and worker cleanup checks. |
-| Performance (M4) | Reproducible throughput, latency and storage measurements; measured integer snapshot optimization. | [Performance record](performance.md), committed benchmark reports and deterministic benchmark smoke checks. |
+| Performance (M4) | Reproducible throughput, latency and storage measurements; measured integer snapshot optimization; optional versioned cross-library comparisons. | [Performance record](performance.md), [benchmark tracking](benchmarking.md), committed reports and `tests/test_benchmarks.py` (corpus/version evidence, comparisons and smoke; no timing gates). |
 | Distribution | Metadata, typing, licenses, complete wheel matrix and artifact provenance. | `tests/test_release.py`, archive validation, installed semantic tests and [release evidence](releasing.md#release-evidence). |
 
 Run root-based unittest discovery through the shared verifier once the extension

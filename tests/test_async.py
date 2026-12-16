@@ -45,6 +45,26 @@ class Writer:
 
 
 class AsyncTests(unittest.IsolatedAsyncioTestCase):
+    async def test_decoded_spans_across_transfer_boundaries(self):
+        # Escapes shorten both keys and values. Keep original positions for
+        # duplicate diagnostics, even after several 64 Ki transfers.
+        prefix = 'x' * 65535
+        key = prefix + 'π'
+        payload = prefix + '\0' + '😀' * 65537
+        text = ("{'" + prefix + r"\u03c0': ['" + prefix + r"\x00" +
+                '😀' * 65537 + r"', {a: +0xFF}], " + key + ': {}}')
+        expected = [(key, [payload, [('a', '+0xFF')]]), (key, [])]
+        options = dict(object_pairs_hook=list, parse_int=str)
+        self.assertEqual(expected, cjson5.loads(text, **options))
+        self.assertEqual(expected, await cjson5.aloads(text.encode(), **options))
+        for decode in (cjson5.loads, cjson5.aloads):
+            with self.assertRaises(cjson5.JSON5DecodeError) as caught:
+                result = decode(text, allow_duplicate_keys=False)
+                if inspect.isawaitable(result):
+                    await result
+            self.assertEqual(text.rindex(key), caught.exception.pos)
+            self.assertEqual(text, caught.exception.doc)
+
     async def test_size_checks_before_callbacks_and_stream_writes(self):
         class Count(int):
             def __lt__(self, other): raise AssertionError

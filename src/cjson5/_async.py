@@ -120,22 +120,17 @@ async def _materialize(s, options, job, budget):
         warnings.warn(JSON5Warning(s, separator), stacklevel=4)
     policy = _decode_policy(s, **{k: v for k, v in options.items()
                                  if k not in ('max_size', 'max_depth')})
+    # Use dense stack indices so a container can consume its children in
+    # source order, with a cancellation point for each removal.
     values = {}
-    for completed in range(count):
+    for index in range(count):
         await budget.tick()
-        index = _core.job('completed', job, completed)
-        kind, pos, _, children = _core.job('node', job, index)
+        kind, pos, key_pos, children = _core.job('node', job, index)
         if kind in (0, 1):
             items = []
-            for j in range(children):
+            for child in range(len(values) - children, len(values)):
                 await budget.tick()
-                child, key_pos = _core.job('edge', job, index, j)
-                value = values.pop(child)
-                if kind == 0:
-                    key = await _text(job, index, j, budget)
-                    items.append((key, value, key_pos))
-                else:
-                    items.append(value)
+                items.append(values.pop(child))
             if kind == 0:
                 value = await _drive(_object_policy(
                     s, items, options['object_hook'], options['object_pairs_hook'],
@@ -150,7 +145,10 @@ async def _materialize(s, options, job, budget):
             text = await _text(job, index, -1, budget)
             value = text if kind == 2 else policy(
                 {3: 'integer', 4: 'float', 5: 'constant'}[kind], text, pos)
-        values[index] = value
+        if key_pos >= 0:
+            key = await _text(job, index, 0, budget)
+            value = (key, value, key_pos)
+        values[len(values)] = value
     # Deliver cancellation requested by the final callback before returning.
     await asyncio.sleep(0)
     return values[0]

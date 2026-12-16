@@ -5,7 +5,8 @@ Status: synchronous and asyncio APIs implemented through M4.
 decoder arena; `unicode.hpp` holds
 shared generated category tables. `src/native/python.cpp` converts arena values
 and dispatches per-call policy callbacks to the Python facade.
-`src/cjson5/_encoder.py` snapshots Python graphs into a flat arena and
+`src/cjson5/_encoder.py` validates encoder options and selects how to snapshot
+Python graphs. The binding copies common synchronous inputs directly and
 `src/native/encoder.*` renders owned native values. `src/cjson5/_async.py`
 orchestrates cooperative conversion, async streams and shared-executor workers;
 `src/native/async.cpp` exposes bounded transfers into per-call native capsules.
@@ -28,12 +29,28 @@ during development so imports cannot silently bypass the facade.
 The facade should own keyword validation, stream orchestration and asyncio.
 The core must still validate internal invariants at its boundary.
 
-M1 uses owned UTF-32 source, a flat arena and an explicit parser stack with a
-configurable depth ceiling (512 by default). A source-order postorder list drives
-bottom-up Python conversion with RAII references. Children are released from the
-conversion work array after attachment to their parent. Native parsing releases
-the GIL through an exception-safe thread-state guard. Input copying and Python
-materialization retain the GIL; synchronous hooks execute on the calling thread.
+The decoder moves its private UTF-32 buffer into the parsed document. Numeric
+tokens and unescaped strings refer to ranges in that buffer. The scanner decodes
+escapes in place within each token, keeping its write cursor behind unread input.
+Offsets stay valid across document moves. The Python source remains unchanged
+for diagnostics. The native buffer lives through conversion, including comments
+and whitespace that no longer need scanning.
+
+The parser uses an explicit stack with a configurable depth ceiling (512 by
+default). It appends each scalar when read and each container when closed.
+Each node carries its source position, text length or child count, and optional
+key position and length. This postorder layout lets both converters replace
+the last N completed values with their parent in source order. The synchronous
+converter owns references with RAII. Native parsing releases the GIL through
+an exception-safe thread-state guard. Synchronous input copying and Python
+materialization retain the GIL. Synchronous hooks execute on the calling thread.
+
+With duplicates allowed, no hooks and no explicit
+integer digit limit, it inserts members directly into Python dictionaries in
+source order. It also uses CPython conversions for floats and integer tokens
+up to 64 characters, safely below the interpreter's minimum digit limit. The
+Python policy handles longer integers, nonfinite literals and warnings. Custom
+policies and cooperative async conversion retain the general conversion path.
 
 The facade owns public exception/warning types, byte decoding, option validation,
 numeric policies and object hooks. The private binding receives the policy and
@@ -48,7 +65,21 @@ continuation adds Mn/Mc/Nd/Pc and U+200C/U+200D. Whitespace uses Zs plus the
 explicit JSON5 whitespace and line terminators. These are category rules, not
 Python's identifier normalization or Other_ID_Start/Other_ID_Continue additions.
 
-Snapshotting uses a shared resumable generator, an explicit task stack, strong
+For synchronous encoding the binding first tries to copy exact built-in dicts
+with exact str keys, lists, tuples, strings, signed 64-bit integers, finite
+floats, booleans and None directly into the native arena. It uses CPython's
+numeric representations and an explicit traversal stack. The call arguments
+keep the input alive while the binding holds the GIL. The traversal uses no
+user callbacks. Only active ancestors count as cycles.
+
+Sorting, duplicate rejection, a default callback, max_size or max_int_digits
+select the general snapshot from the start. A cycle, depth violation, large
+integer, nonfinite float, subclass or unsupported value discards the attempted
+copy and restarts with the general policy, including its original error order.
+Allocation and Python API errors propagate immediately. A late fallback can
+therefore cost an extra traversal of the supported prefix.
+
+The general snapshot uses a shared resumable generator, an explicit task stack, strong
 references for active ancestry, and per-container shallow copies collected with
 base container iterators. M3 batches that collection and traversal; sync drains
 the same generator inline. Supported subclasses use their base data; default callbacks run synchronously on the caller
@@ -60,12 +91,13 @@ retained child as it collects a container. It counts delimiters, separators,
 keys and scalar lengths as they become known, limiting expansion of shared
 subgraphs before native transfer. Escapes and indentation can add more.
 
-The binding copies the snapshot into native storage, validates that it is a
-forward tree, and detaches only for native validation/rendering. The renderer uses
+The binding copies the general snapshot into native storage. Both paths release
+the GIL only for native validation and rendering. The renderer validates the
+forward tree and uses
 an explicit stack, shared identifier tables and checked output growth, including
 indentation multiplication. Scalar lexemes are checked with the native parser.
-The Python snapshot and native arena coexist during rendering; input graphs,
-number conversions, copying and Python str construction still retain the GIL.
+On the general path the Python snapshot and native arena coexist during rendering.
+Graph traversal, number conversions, copying and Python str construction retain the GIL.
 The synchronous path does not yield cooperatively. `load`/`dump` buffer complete
 documents, then
 perform synchronous 64 Ki-unit I/O with explicit short-write retries. Setuptools
@@ -104,12 +136,14 @@ input -> validate/snapshot -> decode bytes -> owned Unicode source
 Encode pipeline:
 
 ```text
-Python value -> validated snapshot + default callbacks -> native arena
+Python value -> validated options -> direct copy or general snapshot -> native arena
              -> native renderer -> Python str -> optional stream writer
 ```
 
-The arena stores ordered object pairs, arrays, booleans, nulls, strings and numeric
-lexemes. Preserve duplicate members until conversion policy is applied. Preserve
+The decoder and encoder use separate storage. Encoder snapshots own individual
+strings and forward child indexes. Native round-trip tests and storage accounting
+can expand a parsed document into an encoder snapshot. Python decoding never
+needs this expansion. Preserve duplicate members until conversion policy is applied. Preserve
 original numeric spelling and source positions for hooks and errors. Do not
 pre-convert all numbers to double. Keep strings capable of representing isolated
 surrogates without passing them through strict UTF-8 encoding.
@@ -220,8 +254,8 @@ construction, callbacks and output conversion. Benchmark these phases separately
 and end to end. A native arena may temporarily coexist with both input and output;
 there is no zero-copy or low-memory promise. Sorting is O(k log k), and Python
 numeric conversions/hooks may dominate parser time. Apply optimizations only
-after conformance and failure cleanup are covered. SIMD, direct Python object
-construction and eliminating the arena are later experiments, not prerequisites.
+after conformance and failure cleanup are covered. SIMD and constructing Python
+objects during parsing would require separate experiments.
 
 M4's [performance suite](docs/performance.md) records end-to-end samples, phase
 heartbeats/cancellation and separate native capacity/Python graph estimates.

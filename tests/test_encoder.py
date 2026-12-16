@@ -18,6 +18,53 @@ from cjson5 import _core
 
 
 class EncoderTests(unittest.TestCase):
+    def test_builtin_graph_matches_cooperative_snapshot(self):
+        # Exercise vector growth, shared siblings, sparse dict iteration, tuple
+        # children and numeric boundaries. Supplying default forces the general
+        # snapshot path, but this graph must never invoke it.
+        shared = (None, True, False, -2**63, 2**63 - 1, -0.0, 5e-324, 1e200)
+        row = {'removed': 0, 'π': shared, 'a\0b': '\ud800\u2028😀', 'nested': [(), {}]}
+        del row['removed']
+        graph = [row, shared, row] * 64
+        for options in ({}, {'ensure_ascii': False, 'separators': (',', ':')},
+                        {'quote_keys': False, 'quote_style': 'single',
+                         'indent': '\t', 'trailing_commas': True}):
+            with self.subTest(options=options):
+                expected = cjson5.dumps(graph, default=self.fail, **options)
+                self.assertEqual(expected, cjson5.dumps(graph, **options))
+                self.assertEqual(expected, asyncio.run(cjson5.adumps(graph, **options)))
+
+    def test_builtin_snapshot_miss_and_cleanup(self):
+        def attempt(obj, depth=512):
+            return _core.try_encode(obj, depth, True, True, False, False, None,
+                                    ', ', ': ', sys.maxsize, cjson5.JSON5LimitError)
+
+        prefix = [{'key': [i, True, None]} for i in range(100)]
+        self.assertEqual(json.dumps(prefix), attempt(prefix, 3))
+        self.assertIsNone(attempt(prefix, 2))
+        with self.assertRaises(TypeError):
+            attempt(prefix, -1)
+        cycle = []
+        cycle.append(cycle)
+        for tail in (2**63, -2**63 - 1, float('inf'), float('nan'), {1: 'key'}, cycle):
+            with self.subTest(tail=tail):
+                self.assertIsNone(attempt([prefix, tail]))
+                if tail is not cycle:
+                    self.assertEqual(cjson5.dumps([prefix, tail], default=self.fail),
+                                     cjson5.dumps([prefix, tail]))
+        class Unsupported:
+            def __repr__(self):
+                raise AssertionError('must not invoke user repr')
+        obj = Unsupported()
+        ref = weakref.ref(obj)
+        for _ in range(10):
+            with self.assertRaises(TypeError):
+                cjson5.dumps([prefix, obj])
+        del obj
+        gc.collect()
+        self.assertIsNone(ref())
+        self.assertEqual(json.dumps(prefix), attempt(prefix))
+
     def roundtrip(self, value, **options):
         text = cjson5.dumps(value, **options)
         self.assertIs(type(text), str)

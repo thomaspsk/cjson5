@@ -4,6 +4,19 @@
 #include <limits>
 
 namespace cjson5 {
+// Encoder snapshots are built top down and own independently supplied strings.
+struct Node {
+    Kind kind;
+    std::u32string text;
+    std::vector<std::size_t> children;
+    std::vector<std::u32string> keys;
+};
+struct Document {
+    std::vector<Node> nodes;
+};
+// For native parse/render round trips and storage measurements.
+Document snapshot(const ParsedDocument& parsed);
+
 struct EncodeOptions {
     bool ensure_ascii = true, quote_keys = true, single_quotes = false;
     bool trailing_commas = false, pretty = false;

@@ -3,6 +3,11 @@
 M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
 build, not a speed guarantee. The public API and default limits remain unchanged.
 
+For the repeatable eight-library comparison, tested versions, historical baseline
+and development regression checks, use [benchmark tracking](benchmarking.md).
+The cjson5-only M4 experiments below use their own corpus/method; their timings
+are not interchangeable with the cross-library runner.
+
 ## Reproduction
 
 Build an editable extension as in [verification](verification.md)
@@ -63,11 +68,14 @@ cmake --build /tmp/cjson5-storage --config Release
 ```
 
 On multi-configuration generators the executable is under `Release/`. Record
-CMake's compiler and flags with the output. Arena accounting includes Node vector
-capacity, completion order, children, keys, key positions and text capacities.
-String capacity estimates also count inline storage already present in object
-sizes, so these are conservative nominal capacity totals, not exact live bytes.
-Allocator metadata, parser stacks and transient reallocation peaks are excluded.
+CMake's compiler and flags with the output. Arena accounting includes the
+parsed document and its node vector capacity. Text and keys use offsets into the
+owned input buffer, whose capacity is reported separately. Historical reports
+also counted completion order, child lists and per-token string capacities,
+including inline storage already present in object sizes. These are nominal
+capacity estimates. Allocator metadata, parser stacks, transient reallocation
+peaks and the encoder snapshot used to measure output are excluded. See the
+[parser comparison](benchmarking.md#native-parser-storage) for process peaks.
 The tool's deterministic workloads are related to, but not byte-identical to,
 the Python suite; compare each tool only against itself.
 
