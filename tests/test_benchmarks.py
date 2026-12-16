@@ -45,20 +45,25 @@ class BenchmarkTests(unittest.TestCase):
                     if name not in ('cjson5', 'json')}
         self.assertEqual(expected, pins)
 
-    def test_archived_library_reports_have_redacted_metadata(self):
-        for path in BASELINE.parents[1].rglob('*.json'):
+    def test_archived_reports_have_redacted_metadata(self):
+        for path in (ROOT / 'benchmarks/results').rglob('*.json'):
             report = json.loads(path.read_text(encoding='utf-8'))
-            if not isinstance(report, dict) or 'corpus_version' not in report or 'versions' not in report:
+            if not isinstance(report, dict):  # Archived profiles are a list.
                 continue
             with self.subTest(report=path.name):
                 self.assertTrue(report['metadata_redacted'])
                 self.assertIsNone(report.get('build_log'))
-                self.assertIn(report['git_status'], ('clean', 'dirty'))
-                self.assertNotIn('InstalledDir:', report['compiler'] or '')
-                for value in report['build_environment'].values():
+                if 'git_status' in report:
+                    self.assertIn(report['git_status'], ('clean', 'dirty'))
+                compiler = report.get('native_compiler') or report.get('compiler')
+                self.assertNotIn('InstalledDir:', compiler or '')
+                config_args = report.get('build_config', {}).get('CONFIG_ARGS')
+                for value in [config_args, *report.get('build_environment', {}).values()]:
                     if value is not None:
                         self.assertRegex(value, r'^sha256:[a-f0-9]{64}$')
-                for name in [report['cjson5_extension'], *report['imports'].values()]:
+                paths = [report[key] for key in ('facade', 'extension', 'cjson5_extension')
+                         if key in report]
+                for name in [*paths, *report.get('imports', {}).values()]:
                     self.assertNotRegex(name, r'^(?:[/\\]|[A-Za-z]:|~)')
 
     def test_portable_selection_and_semantic_validation(self):

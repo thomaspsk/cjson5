@@ -140,7 +140,12 @@ Git HEAD plus a dirty worktree; the optimization had not yet been committed.
 The CPU query was unavailable inside the benchmark sandbox; the model and RAM
 above were read separately with `sysctl`.
 
-Raw observations: [sync before](../benchmarks/results/m4-before.json),
+The archived reports retain the original samples. Local paths and working
+tree filenames were removed. Python configure arguments and nonempty build
+environment values were replaced with SHA-256 digests. Compare the two
+redacted reports together to preserve the build context check.
+
+See the [sync before](../benchmarks/results/m4-before.json),
 [sync after](../benchmarks/results/m4-after.json),
 [async before](../benchmarks/results/m4-async-before.json),
 [async after](../benchmarks/results/m4-async-after.json),
