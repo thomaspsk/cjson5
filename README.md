@@ -32,8 +32,10 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-Candidate [`0.1.0rc2`](https://pypi.org/project/cjson5/0.1.0rc2/) is available on
-PyPI with all 20 wheels and the source archive; see the
+Candidate `0.1.0rc3` is being prepared for TestPyPI rehearsal and PyPI
+publication with 20 wheels and one source archive. Candidate
+[`0.1.0rc2`](https://pypi.org/project/cjson5/0.1.0rc2/) remains available while
+the release gates run. See the
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence).
 
 Install the exact prerelease with:

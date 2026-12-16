@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.0rc3 — release candidate
+
+Third candidate, with performance improvements and reproducible cross-library
+benchmarks. Public Python signatures, defaults, runtime dependencies and license
+terms remain unchanged.
+
+- Copy common built-in encoder inputs directly into native storage and convert
+  ordinary decoded dictionaries and numbers directly in the binding.
+- Store parsed values in compact completion order and decode escapes in the
+  owned input buffer, reducing per-value allocations and string copying.
+- Preserve async hook order and cancellation while using the compact parser.
+- Add versioned comparisons with seven JSON libraries, retained measurements,
+  optional benchmark dependencies and reproducible latency/memory checks.
+- Redact local metadata from shared reports and preserve the archived benchmark
+  checksum across Windows checkouts.
+
+The measured parser change reduced UTF-8 nested-record decoding from 29.12 to
+15.38 ms and process peak RSS from 91.7 to 66.0 MiB on the documented M1 Max.
+These observations are workload-specific. See [benchmark tracking](docs/benchmarking.md).
+
+
 ## 0.1.0rc2 — PyPI prerelease
 
 Second release candidate, incorporating the repository and release-readiness
