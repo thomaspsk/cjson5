@@ -90,10 +90,14 @@ The repository uses these additional controls:
   suite. Selection and maintenance always run and the required **CI** check
   validates each selected result. These controls are not account-wide compute
   quotas or a substitute for the approval policy, and a PR can propose changing them.
-- Protect `main` with the required **CI** check, strict up-to-date checks,
-  maintainer code-owner review and dismissal of stale approvals. The
-  [CODEOWNERS file](../.github/CODEOWNERS) covers the whole repository. Admin
-  bypass remains a maintainer responsibility; CI approval is not merge approval.
+- Protect `main` with the required **CI** check from GitHub Actions and strict
+  up-to-date checks. Pull requests remain required, with zero required approving
+  reviews and no mandatory code-owner approval, so the maintainer can merge their
+  own PRs after CI passes and they have checked the latest Codex review. The
+  [CODEOWNERS file](../.github/CODEOWNERS) still requests maintainer review across
+  the repository. Dismiss stale approvals when voluntary reviews are submitted.
+  Admin bypass remains a maintainer responsibility; CI approval is not merge
+  approval.
 - Publishing stays manual and separate, with validated release-build provenance,
   tag/environment restrictions and OIDC only in the publish job. PR artifacts
   are previews and cannot be promoted as trusted release inputs.
@@ -122,6 +126,34 @@ dismissal, the existing strict **CI** check and required code-owner review, and
 zero registered self-hosted runners. The external-fork awaiting-approval smoke
 check remains pending. Workflow resource limits and the new CODEOWNERS file take
 effect upstream after this change is reviewed and merged.
+
+The subsequent maintainer-requested merge policy retains the strict **CI** check
+from GitHub Actions (app ID 15368) and the pull-request requirement, but sets
+`required_approving_review_count` to `0` and `require_code_owner_reviews` to
+`false`. All external contributors still require Actions approval
+(`all_external_contributors`), and the read-only token defaults and prohibition
+on Actions approving PRs remain in place. Force pushes and branch deletion remain
+disabled. This policy applies to all PRs targeting `main`; external contributors
+still have no merge permission, and the maintainer reviews their changes before
+merging.
+
+## Codex review before merging
+
+Codex GitHub reviews use the maintainer's ChatGPT subscription allowance and run
+separately from Actions. In `cjson5`, automatic review follows the maintainer's
+personal preference and runs on every push to their PRs. For a selected external
+PR, the maintainer requests a review with `@codex review`. Approving its CI run
+does not request a Codex review. See the
+[Codex GitHub review guide](https://learn.chatgpt.com/docs/third-party/github).
+
+Before merging, check the current PR head's successful **CI** result, read the
+Codex review for that revision, and resolve or assess its findings against the
+diff. Request another review if feedback covers an older revision. If a review
+cannot run, leave the PR unmerged until it is available. Checking Codex feedback
+is a maintainer procedure; GitHub does not enforce it as an approval or required
+status check. A comment, reaction or absence of findings is not code-owner
+approval and does not replace the maintainer's review. Automatic reviews are off
+for the other six connected repositories; extra-credit usage for reviews is off.
 
 ## Package acceptance
 
