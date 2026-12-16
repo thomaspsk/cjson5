@@ -60,8 +60,10 @@ The wheel targets are GIL-enabled CPython 3.11–3.14 on:
 - macOS Intel and Apple silicon, macOS 11+.
 - Windows x64.
 
-CI builds and tests the full matrix. Tagged release builds and package-index
-installation checks establish availability for each candidate separately.
+CI builds and tests the full matrix for build-relevant changes; documentation
+and maintenance changes use [targeted checks](docs/verification.md#change-selection).
+Tagged release builds and package-index installation checks establish
+availability for each candidate separately.
 
 Source installation also requires Python development headers. PyPy,
 free-threaded builds, subinterpreters and Alpine/musl wheels are outside the

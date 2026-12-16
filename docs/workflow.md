@@ -84,8 +84,12 @@ The repository uses these additional controls:
 - Superseded runs of the same PR are cancelled. Verification runs at most four
   matrix jobs at once and wheel builds at most two per run. Every runner job has
   an explicit timeout; PR artifacts expire after seven days. These reduce waste
-  after approval; they are not account-wide compute quotas or a substitute for
-  the approval policy, and a PR can propose changing them.
+  after approval. [Change selection](verification.md#change-selection) skips
+  build groups for recognized documentation/maintenance changes; build/test
+  workflow edits exercise the affected group and unknown paths run the full
+  suite. Selection and maintenance always run and the required **CI** check
+  validates each selected result. These controls are not account-wide compute
+  quotas or a substitute for the approval policy, and a PR can propose changing them.
 - Protect `main` with the required **CI** check, strict up-to-date checks,
   maintainer code-owner review and dismissal of stale approvals. The
   [CODEOWNERS file](../.github/CODEOWNERS) covers the whole repository. Admin
