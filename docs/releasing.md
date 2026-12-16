@@ -110,7 +110,7 @@ Unicode License v3 data; both original license notices remain included.
    Metadata, typing, native extension and both license notices are checked.
 
 The build uses [cibuildwheel](https://cibuildwheel.pypa.io/en/stable/ci-services/)
-4.3.5. Its selection and baselines live in pyproject.toml; the runner/architecture
+4.4.0. Its selection and baselines live in pyproject.toml; the runner/architecture
 matrix lives in [distributions.yml](../.github/workflows/distributions.yml), and
 the expected complete set lives in [check_release.py](../tools/check_release.py). Update all three together when
 intentionally changing the distribution matrix.

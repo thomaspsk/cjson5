@@ -40,7 +40,7 @@ namespaces = false
 cjson5 = ["*.pyi", "py.typed"]
 
 [dependency-groups]
-release = ["build>=1.2", "twine>=6", "cibuildwheel==4.3.5"]
+release = ["build>=1.2", "twine>=6", "cibuildwheel==4.4.0"]
 
 [tool.cibuildwheel]
 build = "cp3{11,12,13,14}-*"
