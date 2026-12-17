@@ -5,6 +5,8 @@ build, not a speed guarantee. The public API and default limits remain unchanged
 
 For the repeatable eight-library comparison, tested versions, historical baseline
 and development regression checks, use [benchmark tracking](benchmarking.md).
+The [published rc2/rc3 comparison](benchmarking.md#published-rc2-versus-rc3)
+measures installed PyPI wheels in separate environments.
 The cjson5-only M4 experiments below use their own corpus/method; their timings
 are not interchangeable with the cross-library runner.
 
