@@ -63,6 +63,28 @@ required. Smoke results validate the tool, not development speed.
 
 ## Compare a candidate
 
+To compare published wheels, create two fresh environments with the same Python
+interpreter. Install each candidate and the pinned references directly from PyPI,
+retaining pip's installation report. For example, from the repository root:
+
+```sh
+.venv/bin/python -m venv /tmp/cjson5-rc2
+.venv/bin/python -m venv /tmp/cjson5-rc3
+/tmp/cjson5-rc2/bin/python -m pip install --index-url https://pypi.org/simple --only-binary=:all: --no-cache-dir --report /tmp/rc2-install.json cjson5==0.1.0rc2 -r requirements/benchmarks.txt
+/tmp/cjson5-rc3/bin/python -m pip install --index-url https://pypi.org/simple --only-binary=:all: --no-cache-dir --report /tmp/rc3-install.json cjson5==0.1.0rc3 -r requirements/benchmarks.txt
+/tmp/cjson5-rc2/bin/python benchmarks/libraries.py --installed-package --installation-report /tmp/rc2-install.json --machine-id m1-max-64g --label pypi-rc2 --output /tmp/pypi-rc2-results
+/tmp/cjson5-rc3/bin/python benchmarks/libraries.py --installed-package --installation-report /tmp/rc3-install.json --machine-id m1-max-64g --label pypi-rc3 --output /tmp/pypi-rc3-results
+```
+
+Run sequentially with heavy work stopped. Installed mode checks the facade and
+extension belong to the same non-editable distribution. The optional installation
+report must match the imported version and identify a wheel. Its filename and
+SHA-256 are retained without local download paths or URL credentials. The report's
+Git commit identifies the benchmark checkout, while the package version and wheel
+hash identify the measured library. Local compiler metadata describes the host,
+not the wheel's original build. Source and installed modes are distinct comparison
+contexts. The measured corpus and protocol are identical.
+
 After a change, rebuild and rerun using the same references, selections and settings:
 
 ```sh
@@ -139,6 +161,7 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-16 | 0.1.0rc2, `4e865640ca4a90db4b9a4f977829c5714ebbe7e9` plus local changes | 3.12.8 | stdlib json 3.12.8 and meteorjson 3.13.0 | [Encoder before](../benchmarks/results/encoder-builtins-2026-12-16-before.json) and [after](../benchmarks/results/encoder-builtins-2026-12-16-after.json) |
 | 2026-12-16 | 0.1.0rc2, `4e865640ca4a90db4b9a4f977829c5714ebbe7e9` plus local changes | 3.12.8 | stdlib json 3.12.8, meteorjson 3.13.0 and pyjson5 2.0.1 | [Decoder before](../benchmarks/results/decoder-conversion-2026-12-16-before.json) and [after](../benchmarks/results/decoder-conversion-2026-12-16-after.json) |
 | 2026-12-16 | 0.1.0rc2, `4e865640ca4a90db4b9a4f977829c5714ebbe7e9` plus local changes | 3.12.8 | stdlib json 3.12.8, meteorjson 3.13.0 and pyjson5 2.0.1 | [Parser before](../benchmarks/results/parser-arena-2026-12-16-before.json) and [after](../benchmarks/results/parser-arena-2026-12-16-after.json) |
+| 2026-12-16–17 | Published 0.1.0rc2 and 0.1.0rc3 wheels | 3.12.8 | Same seven references and versions as the initial baseline | [rc2](../benchmarks/results/published-rc2-2026-12-17.json) and [rc3](../benchmarks/results/published-rc3-2026-12-17.json) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links
@@ -316,3 +339,114 @@ capacity in both reports. The old estimate included some inline string storage
 twice. Use the RSS results above for whole-process memory. The new decoder
 retains its UTF-32 buffer through conversion, so comment-heavy input can keep
 substantial memory live even with very few nodes.
+
+
+## Published rc2 versus rc3
+
+[Published rc2 report](../benchmarks/results/published-rc2-2026-12-17.json)
+and [published rc3 report](../benchmarks/results/published-rc3-2026-12-17.json)
+measure the actual PyPI wheels on the same Apple M1 Max, 64 GiB RAM,
+macOS 27.2.1 arm64 and CPython 3.12.8. The rc2 run started on December 16
+and the rc3 run finished on December 17, 2026 UTC. Each wheel was installed
+in a fresh environment from PyPI with binary-only selection. Wheel filenames
+and SHA-256 hashes from pip's installation reports matched PyPI's file records.
+
+| Package | Wheel | SHA-256 |
+| --- | --- | --- |
+| 0.1.0rc2 | `cjson5-0.1.0rc2-cp312-cp312-macosx_11_0_arm64.whl` | `d9788064829ffd78125ccaf4936cf21b7199fc3116b5a17c88a203da25d1ff66` |
+| 0.1.0rc3 | `cjson5-0.1.0rc3-cp312-cp312-macosx_11_0_arm64.whl` | `0a3a3e0758cffd166309d3e9ee2059d614fbb4154727d4a110fc049214c2898a` |
+
+All eight libraries ran the full corpus/protocol 1 with count 100,000,
+five timing rounds, 50 ms target batches and three independent RSS probes
+per row. The 368 rows per version cover nine JSON workloads in five
+operations, plus two JSON5 workloads for cjson5 and pyjson5 in two input modes.
+Reference versions were unchanged from the pinned baseline. Runs were sequential,
+with no builds, tests or profiling alongside timing.
+
+The report Git commit identifies the runner checkout at `760c36c` plus the
+installed-mode tooling changes. It does not identify the measured package source.
+The original wheels and extension hashes identify the installed packages.
+Package imports and native extensions came from their respective environments.
+Only report metadata was redacted for sharing. All 736 measurement rows retain
+their original values.
+
+### Decoding published wheels
+
+Median latency and median process peak RSS for UTF-8 bytes follow. Speedup
+is rc2 latency divided by rc3 latency.
+
+| Workload | Median ms, rc2 / rc3 | Speedup | Peak RSS MiB, rc2 / rc3 |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.0058 / 0.0043 | 1.35× | 30.7 / 30.9 |
+| 100,000 integers | 56.40 / 8.52 | 6.62× | 70.7 / 52.3 |
+| 100,000 floats | 37.82 / 10.59 | 3.57× | 73.7 / 53.8 |
+| 100,000 small arrays | 97.67 / 26.37 | 3.70× | 174.0 / 104.3 |
+| 100,000 object members | 95.86 / 20.64 | 4.64× | 120.7 / 78.9 |
+| 100,000 Unicode strings | 22.42 / 11.18 | 2.01× | 106.3 / 83.7 |
+| 10,000 nested records | 66.41 / 16.10 | 4.12× | 91.4 / 66.3 |
+| One long string | 7.34 / 3.60 | 2.04× | 62.3 / 53.8 |
+| Depth 100 | 0.0129 / 0.0095 | 1.35× | 30.8 / 30.8 |
+| JSON5 config | 0.0060 / 0.0044 | 1.36× | 30.9 / 31.1 |
+| 10,000 JSON5 records | 69.62 / 19.99 | 3.48× | 91.8 / 66.3 |
+
+### Encoding published wheels
+
+Compact UTF-8 output includes UTF-8 conversion in both measurements.
+
+| Workload | Median ms, rc2 / rc3 | Speedup | Peak RSS MiB, rc2 / rc3 |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.0113 / 0.0052 | 2.20× | 30.9 / 31.0 |
+| 100,000 integers | 153.75 / 20.58 | 7.47× | 84.7 / 51.2 |
+| 100,000 floats | 171.17 / 36.23 | 4.72× | 90.7 / 56.2 |
+| 100,000 small arrays | 632.65 / 44.48 | 14.22× | 219.4 / 113.9 |
+| 100,000 object members | 196.78 / 31.00 | 6.35× | 117.2 / 82.5 |
+| 100,000 Unicode strings | 123.66 / 15.00 | 8.24× | 110.9 / 81.4 |
+| 10,000 nested records | 212.13 / 22.76 | 9.32× | 97.6 / 66.5 |
+| One long string | 8.18 / 8.02 | 1.02× | 60.6 / 60.4 |
+| Depth 100 | 0.1309 / 0.0155 | 8.44× | 30.9 / 31.1 |
+
+For nested record bytes, decoding latency fell 75.8% and process peak RSS
+fell 27.4%. Encoding latency fell 89.3% and process peak RSS fell 31.9%.
+All 49 cjson5 workload/operation rows had lower medians in rc3.
+Long-string encoding improved only 1–2%. Default and compact-text sample ranges
+overlapped. Byte-output ranges were separate in this run.
+Tiny and deep workloads remained near the process memory baseline.
+
+For the same 10,000 nested records, the rc3 run measured the following
+reference performance. Output details and capability differences are described
+in the protocol and retained semantic probes.
+
+| Library | Decode UTF-8 median ms | Encode compact UTF-8 median ms |
+| --- | ---: | ---: |
+| cjson5 | 16.10 | 22.76 |
+| meteorjson | 6.60 | 2.06 |
+| json | 12.42 | 10.81 |
+| orjson | 6.13 | 1.33 |
+| ujson | 8.81 | 6.30 |
+| rapidjson | 12.09 | 5.73 |
+| msgspec | 6.52 | 1.66 |
+| pyjson5 | 13.33 | 11.50 |
+
+All semantic probes matched across the two runs. Source hashes, transport
+types and encoded output hashes/sizes matched in every corresponding row.
+The geometric mean latency change for each reference library was between
+−0.1% and +0.5% across its rows, providing a check on host drift. That does
+not establish confidence intervals or eliminate sequential-run bias.
+
+Use the installed-wheel procedure above, then compare the retained reports:
+
+```sh
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/published-rc2-2026-12-17.json benchmarks/results/published-rc3-2026-12-17.json
+```
+
+Both distributions passed installed metadata and their own release's semantic
+suite before timing. The rc3 tests include a private native encoder entry point
+that rc2 does not expose, so the rc2 checks use the rc2 tag's tests.
+The benchmark independently checks result equivalence outside every timed batch.
+
+These are synchronous default-policy workloads on one host and Python version.
+Async performance, custom hooks, explicit limits, concurrent calls, rejection
+throughput, cold imports and other platforms were not measured. Whole-process
+RSS includes the interpreter, reference graph and input as well as library
+allocations. The two releases include their respective published build settings,
+so this comparison measures the packages users install.

@@ -291,6 +291,7 @@ def compare_reports(before, after, *, allow_context_change=False, max_regression
         raise ValueError('incompatible workload/library selection')
     changes = {}
     for field, default in (('python', None), ('platform', None), ('machine', None),
+                           ('package_mode', 'checkout'),
                            ('cpu', None), ('ram_bytes', None), ('machine_id', None),
                            ('compiler', None), ('build_config', None), ('build_environment', None),
                            ('repeat', None), ('target_ms', None), ('warmup_calls', None),
@@ -328,6 +329,39 @@ def compare_reports(before, after, *, allow_context_change=False, max_regression
                 results=comparisons, passed=not any(row['exceeds_threshold'] for row in comparisons))
 
 
+def package_origin(root, installed):
+    import cjson5
+    from cjson5 import _core
+    package = Path(cjson5.__file__).resolve().parent
+    native = Path(_core.__file__).resolve().parent
+    if installed:
+        dist = importlib.metadata.distribution('cjson5')
+        expected = Path(dist.locate_file('cjson5')).resolve()
+        direct = json.loads(dist.read_text('direct_url.json') or '{}')
+        if direct.get('dir_info', {}).get('editable') or package != expected or native != expected:
+            raise RuntimeError('installed mode requires cjson5 and _core from one non-editable distribution')
+    elif package != root / 'src/cjson5' or native != root / 'src/cjson5':
+        raise RuntimeError('cjson5 facade and _core must import from the requested checkout; rebuild it')
+    return _core
+
+
+def installation_artifact(path, version):
+    if path is None:
+        return None
+    report = json.loads(path.read_text(encoding='utf-8'))
+    entries = [item for item in report['install'] if item['metadata']['name'].lower() == 'cjson5']
+    if len(entries) != 1 or entries[0]['metadata']['version'] != version:
+        raise ValueError('installation report must identify the measured cjson5 version')
+    info = entries[0]['download_info']
+    # Retain identity, avoiding local install paths or URL query credentials.
+    from urllib.parse import urlsplit, unquote
+    filename = Path(unquote(urlsplit(info['url']).path)).name
+    digest = info['archive_info']['hashes']['sha256']
+    if not filename.endswith('.whl') or len(digest) != 64 or any(c not in '0123456789abcdef' for c in digest):
+        raise ValueError('installation report must identify a wheel and its SHA-256')
+    return dict(filename=filename, sha256=digest)
+
+
 def run_benchmarks(args):
     root = args.repo.resolve()
     if args.output.exists() and (not args.output.is_dir() or any(args.output.iterdir())):
@@ -346,11 +380,8 @@ def run_benchmarks(args):
                 raise RuntimeError('cjson5 unavailable; build the editable checkout as in docs/verification.md') from error
             raise RuntimeError(f'{name} unavailable; install requirements/benchmarks.txt '
                                'or select --libraries cjson5 json') from error
-    import cjson5
-    from cjson5 import _core
-    if (Path(cjson5.__file__).resolve().parent != root / 'src/cjson5' or
-            Path(_core.__file__).resolve().parent != root / 'src/cjson5'):
-        raise RuntimeError('cjson5 facade and _core must import from the requested checkout; rebuild it')
+    _core = package_origin(root, args.installed_package)
+    artifact = installation_artifact(args.installation_report, versions['cjson5'])
     build_log = args.build_log.read_text(encoding='utf-8') if args.build_log else None
     args.output.mkdir(parents=True, exist_ok=True)
     report = dict(schema=1, corpus_version=CORPUS_VERSION, protocol_version=PROTOCOL_VERSION,
@@ -367,6 +398,8 @@ def run_benchmarks(args):
                   git_commit=command('git', 'rev-parse', 'HEAD', cwd=root),
                   git_status=command('git', 'status', '--porcelain', cwd=root),
                   label=args.label, versions=versions, imports=imports,
+                  package_mode='installed' if args.installed_package else 'checkout',
+                  package_artifact=artifact,
                   cjson5_extension=_core.__file__,
                   extension_sha256=hashlib.sha256(Path(_core.__file__).read_bytes()).hexdigest(),
                   harness_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
@@ -410,6 +443,10 @@ def run_benchmarks(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repo', type=Path, default=ROOT)
+    parser.add_argument('--installed-package', action='store_true',
+                        help='Measure a non-editable installed distribution instead of the checkout')
+    parser.add_argument('--installation-report', type=Path,
+                        help='pip --report file identifying the installed cjson5 wheel')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--count', type=int, default=100000)
     parser.add_argument('--repeat', type=int, default=5)

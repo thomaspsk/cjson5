@@ -92,6 +92,37 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             libraries.validate({'wrong': 1}, {'right': 1}, 'loads_str')
 
+    def test_installed_origin_rejects_editables_and_mixed_packages(self):
+        libraries.package_origin(ROOT, False)
+        with patch.object(libraries.importlib.metadata, 'distribution') as lookup:
+            dist = lookup.return_value
+            dist.locate_file.return_value = ROOT / 'src/cjson5'
+            dist.read_text.return_value = '{}'
+            libraries.package_origin(ROOT, True)
+            dist.read_text.return_value = '{"dir_info":{"editable":true}}'
+            with self.assertRaisesRegex(RuntimeError, 'non-editable'):
+                libraries.package_origin(ROOT, True)
+            dist.read_text.return_value = '{}'
+            dist.locate_file.return_value = ROOT / 'other/cjson5'
+            with self.assertRaisesRegex(RuntimeError, 'one non-editable'):
+                libraries.package_origin(ROOT, True)
+
+    def test_installation_report_checks_version_and_omits_private_url(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'install.json'
+            record = dict(metadata=dict(name='cjson5', version='0.1.0rc3'),
+                          download_info=dict(url='file:///private/wheels/cjson5-test.whl?token=secret',
+                                             archive_info=dict(hashes=dict(sha256='a' * 64))))
+            path.write_text(json.dumps(dict(install=[record])), encoding='utf-8')
+            self.assertEqual(dict(filename='cjson5-test.whl', sha256='a' * 64),
+                             libraries.installation_artifact(path, '0.1.0rc3'))
+            with self.assertRaises(ValueError):
+                libraries.installation_artifact(path, '0.1.0rc2')
+            record['download_info']['url'] = 'file:///source.tar.gz'
+            path.write_text(json.dumps(dict(install=[record])), encoding='utf-8')
+            with self.assertRaises(ValueError):
+                libraries.installation_artifact(path, '0.1.0rc3')
+
     def test_comparison_tracks_cjson5_versions_and_regression_direction(self):
         changed = copy.deepcopy(self.baseline)
         changed['versions']['cjson5'] = '0.2.0'
@@ -111,7 +142,8 @@ class BenchmarkTests(unittest.TestCase):
 
     def test_context_changes_and_reference_upgrades_need_explicit_opt_in(self):
         for key, value in (('python', 'different Python'), ('machine_id', 'other host'),
-                           ('target_ms', 25), ('build_environment', {'CFLAGS': '-O0'})):
+                           ('target_ms', 25), ('build_environment', {'CFLAGS': '-O0'}),
+                           ('package_mode', 'installed')):
             candidate = copy.deepcopy(self.baseline)
             candidate[key] = value
             with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'incompatible context'):
