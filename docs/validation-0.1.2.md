@@ -82,10 +82,48 @@ collisions, mutable parents, strict errors and sync/async parity.
 
 The real hs-utils benchmark repository is private and unavailable, as confirmed
 by the maintainer. Its aiohttp throughput/p99 results cannot be rerun here.
-Same-runtime synthetic measurements, fresh local verification and sanitizer
-results for this follow-up are recorded below when complete. The initial report
+The clean follow-up source is `61e25cccc8a9dc4c18cb65c83cd73326836bb154`.
+Same-runtime synthetic measurements are retained in the
+[before](../benchmarks/results/service-gaps-0.1.2-before.json) and
+[after](../benchmarks/results/service-gaps-0.1.2-after.json) reports; their harness
+SHA-256 hashes match. The refreshed [368-row release report](../benchmarks/results/development-0.1.2-service-gaps-2026-12-18.json)
+contains five timing samples and three memory probes per row. Sources, native
+binary, harness and actual build-log hashes identify the observed build.
+
+| Follow-up check | Result |
+| --- | --- |
+| Root discovery | 171 tests passed on macOS arm64 CPython 3.15.3. |
+| Shared pre-benchmark verifier | Passed native/semantic/async checks, archive/metadata checks and fresh wheel/source installs including the new service-gap module. |
+| Native ASan/UBSan | Parser/encoder checks and 80,000 JSON5/strict-JSON fuzz/mutation cases passed for the final native source. |
+| Binding ASan/UBSan | All 171 tests passed on an instrumented CPython 3.15.3 binding in a disposable checkout. LeakSanitizer was disabled for the host Python. A sitecustomize in the disposable environment re-exported the macOS ASan runtime for nested Python processes. |
+| Workflow/link checks | Actionlint passed; final offline local links/fragments pass. |
+
+Final packaging verification after the refreshed reports passed: 171 root tests,
+three native checks, strict metadata/archive checks, and both fresh install
+suites including service options/gaps. All 368 release rows compare against the
+initial 0.1.2 run with unchanged output hashes. The packaged README/PKG-INFO and
+wheel METADATA descriptions match the approved README.
+The original reports retain their measured commits and are not relabelled. The initial report
 and archive identities above remain historical; they are not relabelled.
 
+
+### Follow-up sanitizer log identity
+
+| Log | SHA-256 |
+| --- | --- |
+| `cjson5-gaps-binding-asan-final.log` | `d0b4070e8224ac2c9d33052a2fb7706682ed0d6e960deb72dbd462360575865a` |
+| `cjson5-gaps-native-asan-final.log` | `22b1b7c0f9a42eadbf93f5ab3908d5612ae40ac4c2790bc31dfbe1854bd86f6a` |
+
+### Follow-up local archives
+
+These are host-local verification builds; portable wheels and publication are pending.
+
+| Archive | SHA-256 |
+| --- | --- |
+| `cjson5-0.1.2-cp315-cp315-macosx_27_0_arm64.whl` | `7ec67aab5611566f3ec660586fbd5b065b5cf29f8c26555062b3ab320a0a597c` |
+| `cjson5-0.1.2.tar.gz` | `1275c8d8fec00ddae0c50605c301059c6feda35e1e97204bbcd9001d390319aa` |
+
+Final shared-verifier log SHA-256: `07140664b28b1daf12729b650da0f4d6214adda93a51831b7f8ead252b8aa5c4`.
 
 ## Review
 

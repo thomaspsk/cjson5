@@ -238,7 +238,7 @@ signatures, defaults, conversion policies or native ownership rules change.
 ## Service response workloads
 
 Fresh 0.1.2 measurements on CPython 3.15.3 are retained in the
-[current service report](../benchmarks/results/service-0.1.2-python315.json)
+[current service report](../benchmarks/results/service-0.1.2-followup-python315.json)
 and [release benchmark guide](benchmarking.md#stable-012-development-build).
 The matched-Python 3.12.8 before/after comparison below remains historical;
 its measurements are not relabelled as a new version or Python runtime.
@@ -309,3 +309,18 @@ response_body = cjson5.dumps_bytes(
 Select timestamp options to match the application's wire contract. With native
 conversion disabled, the existing `default` callback remains the customization
 point. With it enabled, native conversions take precedence for those values.
+
+## Remaining service findings follow-up
+
+The initial PR only partly covered dataclasses, configured small calls, extended
+non-string keys and escaped decoding. The follow-up implements native sync
+field traversal with shared per-call metadata snapshots, `non_str_keys=True`,
+a validated common-options path, and narrow ASCII escapes with Unicode retry.
+See the [same-Python comparison](benchmarking.md#follow-up-service-comparison)
+and current release report for measured results. Strict JSON and direct bytes
+output were already implemented in the initial pass.
+
+General UTF-8 decoding and call overhead still leave room for optimization; the
+reported gains do not establish universal parity with reference libraries.
+The original hs-utils aiohttp benchmark remains unavailable/private, so HTTP
+throughput/p99 claims remain unverified.

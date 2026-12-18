@@ -174,14 +174,14 @@ the service workload.
 
 | Library | Decode | Decode peak | Decoded size | Encode | Encode peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| orjson | 5.85 ms | 49.2 MiB | 7.39 MiB | 1.43 ms | 38.6 MiB |
-| msgspec | 6.30 ms | 45.6 MiB | 7.55 MiB | 1.84 ms | 39.0 MiB |
-| MeteorJSON | 6.60 ms | 49.5 MiB | 7.39 MiB | 2.12 ms | 38.9 MiB |
-| ujson | 8.78 ms | 48.8 MiB | 11.08 MiB | 6.88 ms | 39.9 MiB |
-| **cjson5 (0.1.2)** | 10.91 ms | 52.1 MiB | 7.03 MiB | 5.80 ms | 47.4 MiB |
-| python-rapidjson | 11.81 ms | 47.7 MiB | 7.55 MiB | 6.19 ms | 40.6 MiB |
-| Python’s `json` | 12.23 ms | 46.1 MiB | 7.55 MiB | 8.85 ms | 40.1 MiB |
-| pyjson5 | 13.48 ms | 49.1 MiB | 11.08 MiB | 11.25 ms | 38.6 MiB |
+| orjson | 5.80 ms | 49.2 MiB | 7.39 MiB | 1.42 ms | 38.8 MiB |
+| msgspec | 6.28 ms | 45.6 MiB | 7.55 MiB | 1.83 ms | 39.3 MiB |
+| MeteorJSON | 6.47 ms | 49.2 MiB | 7.39 MiB | 2.10 ms | 38.7 MiB |
+| ujson | 8.70 ms | 48.7 MiB | 11.08 MiB | 6.90 ms | 39.5 MiB |
+| **cjson5 (0.1.2)** | 11.04 ms | 52.1 MiB | 7.03 MiB | 5.87 ms | 47.3 MiB |
+| python-rapidjson | 11.90 ms | 47.7 MiB | 7.55 MiB | 6.08 ms | 40.6 MiB |
+| Python’s `json` | 12.24 ms | 46.0 MiB | 7.55 MiB | 8.88 ms | 40.1 MiB |
+| pyjson5 | 13.46 ms | 49.1 MiB | 11.08 MiB | 11.41 ms | 39.6 MiB |
 
 **Peak** includes the whole Python process. **Decoded size** estimates distinct
 returned objects, counting shared strings once. All rows come from the same run

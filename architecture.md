@@ -130,10 +130,12 @@ float keys and the async encoder, keeps Python's numeric policy.
 
 Sorting, duplicate rejection, max_size or max_int_digits select the general
 snapshot from the start. A default callback no longer disables compact storage.
-After a callback-free attempt, unsupported synchronous graphs use an owned native
+Common service options can enter the binding directly; other eligible graphs
+can start with a callback-free attempt. Unsupported graphs use an owned native
 task stack when sorting, skipping and explicit limits do not require the general
-policy. Each container is shallow-copied and all pending values have strong
-references before any callback can run. Converted keys are checked before child
+policy. Dict/list/tuple parents are shallow-copied before child callbacks;
+dataclass field reads retain owned partial state across descriptors. Pending
+values have strong references before traversal continues. Converted keys are checked before child
 callbacks. Default replacements stay in the same traversal, with active-ancestor,
 depth and replacement-chain checks; traversal never restarts after a callback.
 Opt-in exact datetime/date formatting reads CPython fields in the binding and

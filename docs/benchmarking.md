@@ -533,6 +533,95 @@ so this comparison measures the packages users install.
 
 ## Stable 0.1.2 development build
 
+The current [follow-up report](../benchmarks/results/development-0.1.2-service-gaps-2026-12-18.json)
+measures clean source commit `61e25cccc8a9dc4c18cb65c83cd73326836bb154` after the remaining
+service gaps were addressed. It supersedes the initial 0.1.2 preparation for the
+README table; the earlier report remains historical below. Both use CPython
+3.15.3 and the same pinned reference versions. Later commits add reports/docs,
+without changing the measured library/build/harness inputs.
+
+The full eight-library run completed 368 rows with five timing samples and three
+independent memory probes per row, count 100,000 and 50 ms target batches.
+Records contain 10,000 nested records. Host: Apple M1 Max, 64 GiB RAM, macOS
+27.2.1 arm64, GIL-enabled CPython 3.15.3. References: stdlib json 3.15.3,
+MeteorJSON/orjson 3.13.0, ujson 6.1.0, python-rapidjson 1.26, msgspec 0.23.0,
+pyjson5 2.0.1. Timing did not overlap builds/tests/profiling. Reviewed reports
+retain samples and actual source/native/harness/build-log hashes; private paths
+and log contents are removed. This is a checkout build, not a portable wheel.
+The existing cross-library bytes adapter still converts cjson5 text to UTF-8;
+direct bytes output is measured in the service report.
+
+### Follow-up service comparison
+
+The frozen [harness](../benchmarks/service_gaps.py),
+[before](../benchmarks/results/service-gaps-0.1.2-before.json) and
+[after](../benchmarks/results/service-gaps-0.1.2-after.json) reports use the same
+CPython 3.15.3 interpreter and public synthetic payloads. Five samples alternate
+case order. The baseline uses the original PR source at `350a1c8`; the new report
+records the clean source above. Both retain source/harness/native hashes. The
+new `non_str_keys` case was unsupported before and is not a timing comparison.
+
+| Operation | Before µs | After µs |
+| --- | ---: | ---: |
+| Small configured encode | 4.30 | 1.26 |
+| Small configured encode, unused hook | 6.05 | 1.43 |
+| Small response, native types/bytes | 7.30 | 3.40 |
+| Dataclass page | 316.04 | 197.94 |
+| Equivalent dict page, native types | 190.61 | 173.03 |
+| Escaped ASCII decode | 295.96 | 269.85 |
+| UTF-8 decode | 248.06 | 233.69 |
+
+Dataclass field definitions are cached per metadata mapping for each call, while
+values are read per instance. Descriptors/custom attribute access and tzinfo may
+still execute Python. Normal sync field traversal uses the binding; async and
+policy-heavy calls retain cooperative/general traversal. The common-options
+path preserves option and coroutine-hook validation. ASCII escapes use narrow
+storage until a wider escaped code point requests a native-only Unicode retry.
+The UTF-8 case records the observed limit: no general Unicode speedup is claimed.
+Calls still have overhead and no parity with MeteorJSON is promised.
+
+The [fresh original service workload](../benchmarks/results/service-0.1.2-followup-python315.json)
+also records this commit and native build. The real hs-utils repository/harness
+is private and unavailable, as confirmed by the maintainer; no HTTP throughput
+or p99 improvement is established. Earlier CPython 3.12 before/after results
+remain separately labelled in [performance](performance.md#service-response-workloads).
+
+### Decoder results
+
+UTF-8 bytes, default options. Peak and retained memory are MiB.
+
+| Workload | 0.1.2, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.00 | 33.3 | 0.0005 |
+| 100,000 integers | 4.72 | 43.2 | 3.4333 |
+| 100,000 floats | 5.92 | 43.3 | 3.0518 |
+| 100,000 small arrays | 20.32 | 67.5 | 11.0627 |
+| 100,000 object members | 16.55 | 67.7 | 10.9994 |
+| 100,000 Unicode strings | 9.90 | 77.9 | 11.0203 |
+| 10,000 nested records | 11.04 | 52.1 | 7.0341 |
+| One long string | 4.03 | 56.5 | 3.4335 |
+| Depth 100 | 0.01 | 33.3 | 0.0061 |
+| JSON5 config | 0.00 | 33.2 | 0.0005 |
+| 10,000 JSON5 records | 12.14 | 52.1 | 7.0341 |
+
+### Encoder results
+
+Compact UTF-8 bytes using the unchanged text-to-UTF-8 adapter.
+
+| Workload | 0.1.2, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.00 | 33.3 | 0.0001 |
+| 100,000 integers | 2.54 | 39.8 | 0.5616 |
+| 100,000 floats | 2.63 | 41.6 | 0.8176 |
+| 100,000 small arrays | 8.77 | 56.0 | 1.7061 |
+| 100,000 object members | 5.53 | 56.2 | 1.6001 |
+| 100,000 Unicode strings | 8.47 | 70.5 | 1.8968 |
+| 10,000 nested records | 5.87 | 47.3 | 1.2078 |
+| One long string | 6.20 | 54.7 | 1.6213 |
+| Depth 100 | 0.01 | 33.4 | 0.0002 |
+
+## Initial 0.1.2 preparation build
+
 The [0.1.2 development report](../benchmarks/results/development-0.1.2-2026-12-18.json)
 measures clean preparation commit `f154623c572fd3b912a11bcf3ef6d9549eb4e413` on
 `codex/prepare-0.1.2`, before merging, tagging or publication. Later commits add
@@ -549,7 +638,8 @@ macOS 27.2.1 arm64 and GIL-enabled CPython 3.15.3. References are stdlib json
 msgspec 0.23.0 and pyjson5 2.0.1. Reports retain raw samples; private paths and
 build-log contents are removed while their original hashes remain available.
 
-The README uses only this run for 0.1.2 and its references. Earlier reports below
+The initial preparation README used this run; the follow-up above now supplies
+the current table. Earlier reports below
 remain historical, with their actual Python versions. Changing from CPython 3.12
 to 3.15 prevents treating a cross-run difference as an isolated library speedup.
 The cross-library `dumps_bytes` adapter is unchanged: cjson5 produces compact text
