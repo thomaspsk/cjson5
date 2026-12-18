@@ -242,11 +242,10 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 | Acceptance and scope | The maintainer requested preparation and publication of stable 0.1.0. Public signatures, defaults, library sources, runtime dependencies and target matrix remain unchanged from rc5; metadata now declares Production/Stable. No open issues were returned by the repository check. |
 | Source and review | Preparation branch `codex/release-0.1.0`; PR, current-head CI and review pending. |
 | Pre-release benchmarks | The clean preparation branch at `9c6c58893e9dbcab24f65de4d677cc027105f8f4` was rebuilt and measured: all 368 rows, five timing rounds and three memory probes per row passed. The [stable report](../benchmarks/results/development-0.1.0-2026-12-18.json) retains hashes and actual build identity; the README uses only 0.1.0 and seven references. CPU/RAM detection was sandbox-blocked and independently checked; raw fields remain null. |
-| Local verification | Initial shared verifier passed 149 Python tests, three native checks, archives/metadata and fresh wheel/source installation suites on macOS arm64 CPython 3.12.8. Final README metadata and link checks pending. |
+| Local verification | Final shared verifier passed 149 Python tests, three native checks, archives/metadata, strict twine checks and both fresh wheel/source installation suites on macOS arm64 CPython 3.12.8. The retained sdist README/PKG-INFO and wheel METADATA exactly match the stable README; Production/Stable metadata passed. Local Markdown checks passed with zero errors. |
 | Immutable tag and build | `v0.1.0`, full tagged CI and release-distributions manifest pending. |
 | TestPyPI | Publication, exact file/hash validation, rendered description review and five architecture installations pending. |
 | PyPI and GitHub | Exact-artifact promotion, five production index installations and stable GitHub notes pending. |
-
 
 Published rc5 evidence was checked on 2026-12-18 UTC. Prior candidate evidence
 retains its original inspection dates.
