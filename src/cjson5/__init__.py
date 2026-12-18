@@ -135,7 +135,7 @@ def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
         value = _input_data(s, None)
         if isinstance(value, bytes):
             encoding = json.detect_encoding(value)
-            if not (encoding == 'utf-8' and value.isascii() and b'\\' not in value):
+            if not (encoding == 'utf-8' and value.isascii()):
                 value = value.decode(encoding, errors='strict')
         # Rare constants/long integers/warnings resolve their document lazily.
         return _core.decode(value, 512, _decode_policy(value), JSON5DecodeError,
@@ -155,7 +155,7 @@ def _loads(s, *, max_size, max_depth, allow_duplicate_keys, strict_json=False, *
         encoding = json.detect_encoding(s)
         # Plain ASCII needs no intermediate Python str. Keep byte and character
         # positions identical and let the error paths materialize text on demand.
-        if not (direct and encoding == 'utf-8' and s.isascii() and b'\\' not in s):
+        if not (direct and encoding == 'utf-8' and s.isascii()):
             s = s.decode(encoding, errors='strict')
     policy = _decode_policy(s, allow_duplicate_keys=allow_duplicate_keys, **policy_options)
     return _core.decode(s, min(max_depth, sys.maxsize), policy, JSON5DecodeError,
@@ -269,7 +269,7 @@ def dump(obj, fp, *, skipkeys=False, ensure_ascii=True, check_circular=True,
          sort_keys=False, quote_keys=True, quote_style='double',
          trailing_commas=False, allow_duplicate_keys=True,
          max_depth=512, max_size=None, max_int_digits=None,
-         native_types=False, omit_microseconds=False, utc_z=False):
+         native_types=False, omit_microseconds=False, utc_z=False, non_str_keys=False):
     """Serialize before writing text chunks; leave fp open and unflushed."""
     text = dumps(obj, skipkeys=skipkeys, ensure_ascii=ensure_ascii,
                  check_circular=check_circular, allow_nan=allow_nan, indent=indent,
@@ -277,7 +277,8 @@ def dump(obj, fp, *, skipkeys=False, ensure_ascii=True, check_circular=True,
                  quote_keys=quote_keys, quote_style=quote_style,
                  trailing_commas=trailing_commas, allow_duplicate_keys=allow_duplicate_keys,
                  max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits,
-                 native_types=native_types, omit_microseconds=omit_microseconds, utc_z=utc_z)
+                 native_types=native_types, omit_microseconds=omit_microseconds, utc_z=utc_z,
+                 non_str_keys=non_str_keys)
     write = getattr(fp, 'write', None)
     if not callable(write):
         raise TypeError('fp must provide a callable write(str) method')

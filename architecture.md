@@ -43,7 +43,8 @@ binding owns references with RAII and runs hooks on the calling thread.
 
 Default synchronous decoding uses compact storage when duplicates are allowed,
 there are no hooks or explicit integer digit limit, and the input has fewer
-than 2²⁹ characters. ASCII input without backslashes uses one byte per character.
+than 2²⁹ characters. ASCII input uses one byte per character while its decoded
+escapes remain ASCII.
 Other input uses UTF-32. The parser records containers before their children,
 fills in each child count at close and stores keys immediately before values.
 The binding attaches completed values to their parents in order. Only open
@@ -62,11 +63,15 @@ with memchr and checks raw control characters in a vectorizable pass, retaining
 explicit lengths and source positions.
 
 For binary input the facade checks the encoding first. If UTF-8 bytes contain
-only ASCII and no backslashes, default synchronous decoding can pass immutable
+only ASCII, default synchronous decoding can pass immutable
 bytes directly to the binding. Mutable buffers are still copied first. The
 compact parser scans its own copy with the GIL released. Once the GIL is
-restored, the binding frees that copy and reads the original bytes or ASCII
-text while constructing Python values. The call arguments keep the input alive.
+restored, unescaped documents can free the copy and read the
+original immutable input during conversion. Escaped ASCII documents retain their
+mutated native source through Python conversion. An escaped non-ASCII code point
+requests a native-only UTF-32 retry from the unchanged caller input, before any
+Python conversion or hook. This shares the grammar and source positions.
+The call arguments keep the input alive.
 Syntax, depth and integer limit errors still carry decoded text.
 
 Larger inputs, custom policies and async decoding use the general UTF-32
@@ -133,9 +138,17 @@ callbacks. Default replacements stay in the same traversal, with active-ancestor
 depth and replacement-chain checks; traversal never restarts after a callback.
 Opt-in exact datetime/date formatting reads CPython fields in the binding and
 calls custom tzinfo methods with the GIL held. UUID integers use hexadecimal
-formatting in the binding; dataclass field inspection uses the shared Python
-conversion policy. Datetime C API layout validation uses a per-call capsule
-pointer, without initializing process-global binding state. A cycle, depth violation, large integer, nonfinite float, subclass or unsupported
+formatting in the binding; dataclass fields are traversed directly in the
+binding. Each call owns a metadata
+cache, keyed by the actual fields mapping and holding strong mapping/name refs.
+Names and field-kind filtering are snapshotted once per mapping; values are read
+per instance. The cooperative Python snapshot follows the same cache policy.
+Extended datetime/date/UUID keys use the native string conversion before child
+callbacks. The native walk owns shallow parent snapshots before any descriptor
+or custom tzinfo method can reenter Python. Datetime C API layout validation
+uses a per-call capsule
+pointer, without initializing process-global binding state. A cycle, depth
+violation, large integer, nonfinite float, subclass or unsupported
 value discards the initial callback-free copy and selects the conversion policy.
 Allocation and Python API errors propagate immediately. A late fallback can
 therefore cost an extra traversal of the supported prefix.

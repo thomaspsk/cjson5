@@ -19,11 +19,11 @@ The retained [before](../benchmarks/results/service-before.json) and
 CPython 3.12 environment and source/harness hashes. They are not relabelled as
 0.1.2 measurements. The real hs-utils aiohttp throughput/p99 harness was not rerun.
 
-## Combined 0.1.2 preparation
+## Initial combined 0.1.2 preparation
 
-The clean measurement commit is
-`f154623c572fd3b912a11bcf3ef6d9549eb4e413`. Subsequent commits retain its
-library/build inputs and add only reviewed reports, documentation and evidence.
+The initial clean measurement commit is
+`f154623c572fd3b912a11bcf3ef6d9549eb4e413`. The initial report/docs commits retained those inputs. The follow-up below
+changes library inputs and requires its own verification and measurements.
 
 | Check | Observed result |
 | --- | --- |
@@ -43,13 +43,13 @@ other runtime/platform results, TestPyPI rehearsal and PyPI promotion remain
 pending. Local verification cannot stand in for those results.
 
 
-## Final archive and log identity
+## Initial archive and log identity
 
 The final shared verifier passed again after the candidate reports and README
 were updated: 162 root tests, three native checks, strict archive/metadata checks
-and both fresh install suites, including service options. The sdist README and
-PKG-INFO and wheel METADATA descriptions match the approved README. No library,
-build or harness input changed after the measured commit.
+and both fresh install suites, including service options. The initial sdist README and
+PKG-INFO and wheel METADATA descriptions match the approved README. Those initial archives used the measured inputs. The follow-up below is a
+separate measured/verified revision.
 
 These are host-local verification archives, not a portable release manifest or
 published files. Later commits only record results/evidence; the sdist itself
@@ -69,6 +69,23 @@ These original log digests identify the observed runs:
 | `cjson5-0.1.2-final-verify.log` | `35bae112c9b826c2e85c62c01a3faaccf72fbc7ab39b9c961d317d8396a4c08a` |
 | `cjson5-binding-asan.log` | `04703c02164316686f8e3507fdfcb0f16f0c5479afb7b3d3c5fe8d112bbdf87c` |
 | `cjson5-binding-service-asan.log` | `29324c781b1966f13fbb8bf7114d1260da8b2874c6b1ba234ffbd2120eb14ce2` |
+
+## Follow-up on the original service findings
+
+The first pass left partial coverage for native dataclasses, service-configured
+small calls, extended non-string keys and escaped ASCII decoding. This follow-up
+adds direct field traversal and per-call metadata snapshots, `non_str_keys=True`,
+a fully validated common-options path and narrow ASCII escape decoding with
+Unicode retry. New tests cover descriptors/reentry/cleanup, inherited slots and
+pseudo-fields, field cache isolation, coroutine-marked hooks, extended keys,
+collisions, mutable parents, strict errors and sync/async parity.
+
+The real hs-utils benchmark repository is private and unavailable, as confirmed
+by the maintainer. Its aiohttp throughput/p99 results cannot be rerun here.
+Same-runtime synthetic measurements, fresh local verification and sanitizer
+results for this follow-up are recorded below when complete. The initial report
+and archive identities above remain historical; they are not relabelled.
+
 
 ## Review
 

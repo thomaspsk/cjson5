@@ -213,14 +213,15 @@ async def adumps(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
                  sort_keys=False, quote_keys=True, quote_style='double',
                  trailing_commas=False, allow_duplicate_keys=True,
                  max_depth=512, max_size=None, max_int_digits=None,
-         native_types=False, omit_microseconds=False, utc_z=False):
+         native_types=False, omit_microseconds=False, utc_z=False, non_str_keys=False):
     """Snapshot cooperatively on the loop thread, then render in a native worker."""
     options = dict(skipkeys=skipkeys, ensure_ascii=ensure_ascii, check_circular=check_circular,
                    allow_nan=allow_nan, indent=indent, separators=separators, default=default,
                    sort_keys=sort_keys, quote_keys=quote_keys, quote_style=quote_style,
                    trailing_commas=trailing_commas, allow_duplicate_keys=allow_duplicate_keys,
                    max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits,
-                   native_types=native_types, omit_microseconds=omit_microseconds, utc_z=utc_z)
+                   native_types=native_types, omit_microseconds=omit_microseconds, utc_z=utc_z,
+                   non_str_keys=non_str_keys)
     await asyncio.sleep(0)
     return await _adumps(obj, options)
 
@@ -265,14 +266,15 @@ async def adump(obj, fp, *, skipkeys=False, ensure_ascii=True, check_circular=Tr
                 sort_keys=False, quote_keys=True, quote_style='double',
                 trailing_commas=False, allow_duplicate_keys=True,
                 max_depth=512, max_size=None, max_int_digits=None,
-         native_types=False, omit_microseconds=False, utc_z=False):
+         native_types=False, omit_microseconds=False, utc_z=False, non_str_keys=False):
     """Serialize before sequential, backpressured writes to an async text writer."""
     options = dict(skipkeys=skipkeys, ensure_ascii=ensure_ascii, check_circular=check_circular,
                    allow_nan=allow_nan, indent=indent, separators=separators, default=default,
                    sort_keys=sort_keys, quote_keys=quote_keys, quote_style=quote_style,
                    trailing_commas=trailing_commas, allow_duplicate_keys=allow_duplicate_keys,
                    max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits,
-                   native_types=native_types, omit_microseconds=omit_microseconds, utc_z=utc_z)
+                   native_types=native_types, omit_microseconds=omit_microseconds, utc_z=utc_z,
+                   non_str_keys=non_str_keys)
     _options(**options)
     write = _method(fp, 'write')
     drain = _method(fp, 'drain') if hasattr(fp, 'drain') else None

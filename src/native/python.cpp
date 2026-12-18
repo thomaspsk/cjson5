@@ -11,6 +11,7 @@
 #include <cstring>
 #include <memory>
 #include <unordered_set>
+#include <unordered_map>
 #include <new>
 #include <utility>
 
@@ -253,17 +254,21 @@ PyObject* decode(PyObject*, PyObject* args) {
             const auto* data = binary ? PyBytes_AS_STRING(input) :
                 reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(input));
             const auto size = static_cast<std::size_t>(length);
-            if (binary || !std::memchr(data, '\\', size)) {
+            const bool escaped = std::memchr(data, '\\', size) != nullptr;
+            try {
                 std::string bytes(data, size);
                 cjson5::CompactDocument<char> compact;
                 {
                     Detached detached;
                     compact = cjson5::parse_ascii(std::move(bytes), static_cast<std::size_t>(depth), strict == Py_True);
                 }
-                // No escapes were decoded. With the GIL restored, use the
-                // immutable input kept alive by args and drop the private copy.
+                if (escaped)
+                    return convert_compact(compact, policy, {compact.source.data(), compact.source.size()});
+                // Unescaped documents can borrow the immutable caller input.
                 std::string().swap(compact.source);
                 return convert_compact(compact, policy, {data, size});
+            } catch (const cjson5::RequiresUnicode&) {
+                // Native-only speculation: retry from the unchanged input.
             }
         }
         // Widen the entire range once, before detaching from Python.
@@ -488,6 +493,91 @@ bool append_datetime(PyObject* value, bool datetime, bool omit_microseconds,
     return true;
 }
 
+// Return 1 for a supported string conversion, 0 for an unsupported type,
+// and -1 with a Python exception for conversion failure.
+int append_native_string(PyObject* value, PyObject* types, cjson5::Builtins& doc) {
+    if (types == Py_None) return 0;
+    const bool datetime = Py_TYPE(value) == reinterpret_cast<PyTypeObject*>(PyTuple_GET_ITEM(types, 0));
+    if (datetime || Py_TYPE(value) == reinterpret_cast<PyTypeObject*>(PyTuple_GET_ITEM(types, 1)))
+        return append_datetime(value, datetime, PyTuple_GET_ITEM(types, 3) == Py_True,
+                               PyTuple_GET_ITEM(types, 4) == Py_True, PyTuple_GET_ITEM(types, 6), doc) ? 1 : -1;
+    if (Py_TYPE(value) != reinterpret_cast<PyTypeObject*>(PyTuple_GET_ITEM(types, 2))) return 0;
+    Owned integer(PyObject_GetAttrString(value, "int"));
+    if (!integer) return -1;
+    if (!PyLong_Check(integer.get())) {
+        PyErr_SetString(PyExc_TypeError, "Invalid UUID integer"); return -1;
+    }
+    integer.reset(PyNumber_Index(integer.get()));
+    if (!integer) return -1;
+    Owned hex(PyObject_Format(integer.get(), PyTuple_GET_ITEM(types, 5)));
+    if (!hex) return -1;
+    if (PyUnicode_GetLength(hex.get()) != 32 || !PyUnicode_IS_ASCII(hex.get()) ||
+        PyUnicode_ReadChar(hex.get(), 0) == '-') {
+        PyErr_SetString(PyExc_ValueError, "Invalid UUID integer"); return -1;
+    }
+    const auto* data = PyUnicode_AsUTF8(hex.get());
+    if (!data) return -1;
+    for (int i = 0; i < 32; ++i) {
+        if (i == 8 || i == 12 || i == 16 || i == 20) doc.text.push_back(U'-');
+        doc.text.push_back(static_cast<unsigned char>(data[i]));
+    }
+    doc.append({cjson5::Kind::string, 36});
+    return 1;
+}
+
+// Snapshot field names before reading values, just like dataclasses.fields.
+// Metadata and descriptors may run user code; every object here is strongly
+// owned and the traversal has not borrowed any live iterator across a callback.
+struct FieldNames { Owned metadata; std::vector<Owned> names; };
+using FieldCache = std::unordered_map<PyObject*, FieldNames>;
+Owned dataclass_items(PyObject* value, PyObject* field_kind, FieldCache& cache) {
+    if (PyType_Check(value)) return Owned(Py_NewRef(Py_None));
+    Owned marker(PyObject_GetAttrString(reinterpret_cast<PyObject*>(Py_TYPE(value)), "__dataclass_fields__"));
+    if (!marker) {
+        if (!PyErr_ExceptionMatches(PyExc_AttributeError)) return nullptr;
+        PyErr_Clear();
+        return Owned(Py_NewRef(Py_None));
+    }
+    Owned fields(PyObject_GetAttrString(value, "__dataclass_fields__"));
+    if (!fields) return nullptr;
+    auto cached = cache.find(fields.get());
+    if (cached == cache.end()) {
+        Owned values(PyObject_CallMethod(fields.get(), "values", nullptr));
+        if (!values) return nullptr;
+        Owned iterator(PyObject_GetIter(values.get()));
+        if (!iterator) return nullptr;
+        std::vector<Owned> names;
+        while (true) {
+            Owned field(PyIter_Next(iterator.get()));
+            if (!field) {
+                if (PyErr_Occurred()) return nullptr;
+                break;
+            }
+            Owned kind(PyObject_GetAttrString(field.get(), "_field_type"));
+            if (!kind) return nullptr;
+            if (kind.get() != field_kind) continue;  // Exclude ClassVar/InitVar.
+            Owned name(PyObject_GetAttrString(field.get(), "name"));
+            if (!name) return nullptr;
+            names.push_back(std::move(name));
+        }
+        auto* key = fields.get();
+        cached = cache.emplace(key, FieldNames{std::move(fields), std::move(names)}).first;
+    }
+    const auto& names = cached->second.names;
+    Owned items(PyList_New(static_cast<Py_ssize_t>(names.size())));
+    if (!items) return nullptr;
+    // Fully initialized slots remain safe if a descriptor reenters the GC.
+    for (Py_ssize_t i = 0; i < static_cast<Py_ssize_t>(names.size()); ++i)
+        PyList_SET_ITEM(items.get(), i, Py_NewRef(Py_None));
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        Owned child(PyObject_GetAttr(value, names[i].get()));
+        if (!child) return nullptr;
+        Owned pair(PyTuple_Pack(2, names[i].get(), child.get()));
+        if (!pair || PyList_SetItem(items.get(), static_cast<Py_ssize_t>(i), pair.release()) < 0) return nullptr;
+    }
+    return items;
+}
+
 // Callback-capable traversal owns every pending value. Snapshot each container
 // before its children: reentrant callbacks may mutate the caller's graph.
 bool copy_converted(PyObject* root, std::size_t max_depth, cjson5::Builtins& doc,
@@ -498,6 +588,7 @@ bool copy_converted(PyObject* root, std::size_t max_depth, cjson5::Builtins& doc
     struct Task { Action action; Owned value; std::size_t depth, replacements; };
     std::vector<Task> tasks;
     std::unordered_set<PyObject*> active;
+    FieldCache field_cache;
     tasks.push_back({Action::value, Owned(Py_NewRef(root)), 0, 0});
     auto text = [&](PyObject* value, unsigned tag) {
         if (!PyUnicode_Check(value)) {
@@ -530,7 +621,20 @@ bool copy_converted(PyObject* root, std::size_t max_depth, cjson5::Builtins& doc
             continue;
         }
         const bool dict = PyDict_Check(value), list = PyList_Check(value), tuple = PyTuple_Check(value);
-        if (dict || list || tuple) {
+        Owned fields;
+        if (!dict && !list && !tuple && types != Py_None && PyTuple_GET_ITEM(types, 8) == Py_True &&
+            !PyUnicode_Check(value) && !PyLong_Check(value) && !PyFloat_Check(value) && value != Py_None) {
+            const auto native = append_native_string(value, types, doc);
+            if (native < 0) return false;
+            if (native > 0) continue;
+            if (circular && active.find(value) != active.end()) {
+                PyErr_SetString(PyExc_ValueError, "Circular reference detected"); return false;
+            }
+            fields = dataclass_items(value, PyTuple_GET_ITEM(types, 7), field_cache);
+            if (!fields) return false;
+        }
+        const bool dataclass = fields && fields.get() != Py_None;
+        if (dict || list || tuple || dataclass) {
             if (task.depth >= max_depth) {
                 Owned error(PyObject_CallFunction(limit_error, "sKK", "max_depth",
                     static_cast<unsigned long long>(max_depth),
@@ -542,25 +646,37 @@ bool copy_converted(PyObject* root, std::size_t max_depth, cjson5::Builtins& doc
                 PyErr_SetString(PyExc_ValueError, "Circular reference detected"); return false;
             }
             // Base APIs preserve subclass data and never call overridden iterators.
-            Owned items(dict ? PyDict_Items(value) : list ? PyList_AsTuple(value) : Py_NewRef(value));
+            Owned items(dataclass ? fields.release() : dict ? PyDict_Items(value) : list ? PyList_AsTuple(value) : Py_NewRef(value));
+            const bool object = dict || dataclass;
             if (!items) return false;
-            const auto count = dict ? PyList_GET_SIZE(items.get()) : PyTuple_GET_SIZE(items.get());
+            const auto count = object ? PyList_GET_SIZE(items.get()) : PyTuple_GET_SIZE(items.get());
             std::vector<Owned> keys;
-            if (dict) {
+            if (object) {
                 keys.reserve(static_cast<std::size_t>(count));
                 for (Py_ssize_t i = 0; i < count; ++i) {
                     auto* key = PyTuple_GET_ITEM(PyList_GET_ITEM(items.get(), i), 0);
-                    keys.push_back(PyUnicode_Check(key) ? Owned(Py_NewRef(key)) : call("key", key));
+                    Owned converted;
+                    if (PyUnicode_Check(key)) converted.reset(Py_NewRef(key));
+                    else if (types != Py_None && PyTuple_GET_ITEM(types, 9) == Py_True) {
+                        cjson5::Builtins temporary;
+                        const auto native = append_native_string(key, types, temporary);
+                        if (native < 0) return false;
+                        if (native > 0) {
+                            converted = temporary.ascii.empty() ? unicode({temporary.text.data(), temporary.text.size()}) :
+                                Owned(PyUnicode_DecodeASCII(temporary.ascii.data(), temporary.ascii.size(), nullptr));
+                        } else converted = call("key", key);
+                    } else converted = call("key", key);
+                    keys.push_back(std::move(converted));
                     if (!keys.back()) return false;
                 }
             }
-            doc.append({dict ? Kind::object : Kind::array, count});
+            doc.append({object ? Kind::object : Kind::array, count});
             if (circular) tasks.push_back({Action::leave, Owned(Py_NewRef(value)), 0, 0});
             for (Py_ssize_t i = count; i > 0; --i) {
-                auto* item = dict ? PyList_GET_ITEM(items.get(), i - 1) : PyTuple_GET_ITEM(items.get(), i - 1);
-                auto* child = dict ? PyTuple_GET_ITEM(item, 1) : item;
+                auto* item = object ? PyList_GET_ITEM(items.get(), i - 1) : PyTuple_GET_ITEM(items.get(), i - 1);
+                auto* child = object ? PyTuple_GET_ITEM(item, 1) : item;
                 tasks.push_back({Action::value, Owned(Py_NewRef(child)), task.depth + 1, 0});
-                if (dict) tasks.push_back({Action::key, std::move(keys[static_cast<std::size_t>(i - 1)]), 0, 0});
+                if (object) tasks.push_back({Action::key, std::move(keys[static_cast<std::size_t>(i - 1)]), 0, 0});
             }
         } else if (PyUnicode_Check(value)) {
             if (!text(value, static_cast<unsigned>(Kind::string))) return false;
@@ -584,41 +700,7 @@ bool copy_converted(PyObject* root, std::size_t max_depth, cjson5::Builtins& doc
             auto number_text = call("number", value);
             if (!number_text || !text(number_text.get(), static_cast<unsigned>(Kind::floating))) return false;
         } else {
-            // Exact stdlib types only: subclass overrides retain default policy.
             Owned replacement;
-            if (types != Py_None && (Py_TYPE(value) == reinterpret_cast<PyTypeObject*>(PyTuple_GET_ITEM(types, 0)) ||
-                                     Py_TYPE(value) == reinterpret_cast<PyTypeObject*>(PyTuple_GET_ITEM(types, 1)))) {
-                const bool datetime = Py_TYPE(value) == reinterpret_cast<PyTypeObject*>(PyTuple_GET_ITEM(types, 0));
-                if (!append_datetime(value, datetime, PyTuple_GET_ITEM(types, 3) == Py_True,
-                                     PyTuple_GET_ITEM(types, 4) == Py_True, PyTuple_GET_ITEM(types, 6), doc)) return false;
-                continue;
-            }
-            if (types != Py_None && Py_TYPE(value) == reinterpret_cast<PyTypeObject*>(PyTuple_GET_ITEM(types, 2))) {
-                Owned integer(PyObject_GetAttrString(value, "int"));
-                if (!integer) return false;
-                if (!PyLong_Check(integer.get())) {
-                    PyErr_SetString(PyExc_TypeError, "Invalid UUID integer"); return false;
-                }
-                integer.reset(PyNumber_Index(integer.get()));
-                if (!integer) return false;
-                Owned hex(PyObject_Format(integer.get(), PyTuple_GET_ITEM(types, 5)));
-                if (!hex) return false;
-                // Validate the stored integer even if a caller forged UUID state.
-                if (PyUnicode_GetLength(hex.get()) != 32 || !PyUnicode_IS_ASCII(hex.get()) ||
-                    PyUnicode_ReadChar(hex.get(), 0) == '-') {
-                    PyErr_SetString(PyExc_ValueError, "Invalid UUID integer"); return false;
-                }
-                const auto* data = PyUnicode_AsUTF8(hex.get());
-                if (!data) return false;
-                std::string uuid;
-                for (int i = 0; i < 32; ++i) {
-                    if (i == 8 || i == 12 || i == 16 || i == 20) uuid += '-';
-                    uuid += data[i];
-                }
-                replacement.reset(PyUnicode_FromStringAndSize(uuid.data(), uuid.size()));
-                if (!replacement || !text(replacement.get(), static_cast<unsigned>(Kind::string))) return false;
-                continue;
-            }
             if (circular && !active.insert(value).second) {
                 PyErr_SetString(PyExc_ValueError, "Circular reference detected"); return false;
             }
@@ -695,7 +777,7 @@ PyObject* encode_impl(PyObject* args, bool direct) {
         return nullptr;
     }
     if ((conversion != Py_None && !PyCallable_Check(conversion)) ||
-        (types != Py_None && (!PyTuple_CheckExact(types) || PyTuple_GET_SIZE(types) != 7))) {
+        (types != Py_None && (!PyTuple_CheckExact(types) || PyTuple_GET_SIZE(types) != 10))) {
         PyErr_SetString(PyExc_TypeError, "Invalid internal conversion arguments"); return nullptr;
     }
     if (types != Py_None) {
@@ -708,7 +790,8 @@ PyObject* encode_impl(PyObject* args, bool direct) {
             !PyType_Check(PyTuple_GET_ITEM(types, 2)) ||
             !PyBool_Check(PyTuple_GET_ITEM(types, 3)) || !PyBool_Check(PyTuple_GET_ITEM(types, 4)) ||
             !PyUnicode_CheckExact(PyTuple_GET_ITEM(types, 5)) ||
-            PyTuple_GET_ITEM(types, 6) != api->TimeZone_UTC) {
+            PyTuple_GET_ITEM(types, 6) != api->TimeZone_UTC ||
+            !PyBool_Check(PyTuple_GET_ITEM(types, 8)) || !PyBool_Check(PyTuple_GET_ITEM(types, 9))) {
             PyErr_SetString(PyExc_TypeError, "Invalid internal native types"); return nullptr;
         }
     }

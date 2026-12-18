@@ -61,6 +61,7 @@ class Parser {
     const std::size_t max_depth;
     const std::atomic<bool>* cancel;
     const bool strict;
+    const bool source_escapes;
     std::size_t next_check = 0;
     void poll() {
         if (cancel && pos >= next_check) {
@@ -110,27 +111,29 @@ class Parser {
         const char32_t quote = source[pos++];
         if (strict && quote != U'"') throw ParseError("Expected double-quoted string", pos - 1);
         const auto start = pos;
-        // The one-byte parser accepts only ASCII without backslashes. Find
+        // For unescaped runs in an ASCII source, find
         // the quote in libc and check control characters in a vectorizable pass.
         if (sizeof(typename Source::value_type) == 1) {
             const auto* begin = reinterpret_cast<const char*>(source.data()) + pos;
             const auto* end = static_cast<const char*>(std::memchr(begin, static_cast<int>(quote), source.size() - pos));
             const auto length = end ? static_cast<std::size_t>(end - begin) : source.size() - pos;
-            unsigned invalid = 0;
-            if (strict) {
-                for (std::size_t i = 0; i < length; ++i) invalid |= static_cast<unsigned char>(begin[i]) < 0x20;
-            } else {
-                for (std::size_t i = 0; i < length; ++i) invalid |= begin[i] == '\r' || begin[i] == '\n';
+            if (!source_escapes || !std::memchr(begin, '\\', length)) {
+                unsigned invalid = 0;
+                if (strict) {
+                    for (std::size_t i = 0; i < length; ++i) invalid |= static_cast<unsigned char>(begin[i]) < 0x20;
+                } else {
+                    for (std::size_t i = 0; i < length; ++i) invalid |= begin[i] == '\r' || begin[i] == '\n';
+                }
+                if (invalid) {
+                    for (std::size_t i = 0; i < length; ++i)
+                        if (strict ? static_cast<unsigned char>(begin[i]) < 0x20 : begin[i] == '\r' || begin[i] == '\n')
+                            throw ParseError("Unescaped control character", pos + i);
+                }
+                pos += length;
+                if (!end) throw ParseError("Unterminated string", pos);
+                ++pos;
+                return length;
             }
-            if (invalid) {
-                for (std::size_t i = 0; i < length; ++i)
-                    if (strict ? static_cast<unsigned char>(begin[i]) < 0x20 : begin[i] == '\r' || begin[i] == '\n')
-                        throw ParseError("Unescaped control character", pos + i);
-            }
-            pos += length;
-            if (!end) throw ParseError("Unterminated string", pos);
-            ++pos;
-            return length;
         }
         auto write = start;
         while (pos < source.size()) {
@@ -191,6 +194,7 @@ class Parser {
                 default:
                     if (digit(c)) throw ParseError("Invalid decimal escape", pos - 1);
             }
+            if (sizeof(typename Source::value_type) == 1 && c >= 128) throw RequiresUnicode();
             doc.source[write++] = static_cast<typename Source::value_type>(c);
         }
         throw ParseError("Unterminated string", pos);
@@ -214,6 +218,7 @@ class Parser {
                 if (!key_character(c, write == start)) break;
                 ++pos;
             }
+            if (sizeof(typename Source::value_type) == 1 && c >= 128) throw RequiresUnicode();
             if (write != at || static_cast<char32_t>(source[at]) != c)
                 doc.source[write] = static_cast<typename Source::value_type>(c);
             ++write;
@@ -307,10 +312,10 @@ class Parser {
         stack.pop_back();
     }
 public:
-    Parser(Source&& text, std::size_t depth, const std::atomic<bool>* token, bool strict_json)
-        : source(doc.source), max_depth(depth), cancel(token), strict(strict_json) { doc.source = std::move(text); }
+    Parser(Source&& text, std::size_t depth, const std::atomic<bool>* token, bool strict_json, bool escapes = true)
+        : source(doc.source), max_depth(depth), cancel(token), strict(strict_json), source_escapes(escapes) { doc.source = std::move(text); }
     Parser(const Source& text, const std::atomic<bool>* token)
-        : source(text), max_depth(0), cancel(token), strict(false) {}
+        : source(text), max_depth(0), cancel(token), strict(false), source_escapes(false) {}
     void literal() {
         check_cancel(cancel);
         const auto c = peek();
@@ -376,8 +381,8 @@ CompactDocument<char> parse_ascii(std::string&& source, std::size_t max_depth, b
     unsigned flags = 0;
     for (const unsigned char c : source)
         flags |= (c & 0x80) | (c == '\\');
-    if (flags) throw std::invalid_argument("Expected unescaped ASCII");
-    return Parser<CompactDocument<char>>(std::move(source), max_depth, nullptr, strict_json).run();
+    if (flags & 0x80) throw std::invalid_argument("Expected ASCII");
+    return Parser<CompactDocument<char>>(std::move(source), max_depth, nullptr, strict_json, (flags & 1) != 0).run();
 }
 CompactDocument<char32_t> parse_compact(std::u32string&& source, std::size_t max_depth, bool strict_json) {
     // All offsets, token lengths and child counts are bounded by source length.

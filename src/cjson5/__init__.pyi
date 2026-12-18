@@ -55,7 +55,7 @@ def dumps(obj: Any, *, skipkeys: bool = ..., ensure_ascii: bool = ...,
           trailing_commas: bool = ..., allow_duplicate_keys: bool = ...,
           max_depth: int = ..., max_size: int | None = ...,
           max_int_digits: int | None = ..., native_types: bool = ...,
-          omit_microseconds: bool = ..., utc_z: bool = ...) -> str: ...
+          omit_microseconds: bool = ..., utc_z: bool = ..., non_str_keys: bool = ...) -> str: ...
 def dumps_bytes(obj: Any, *, skipkeys: bool = ..., ensure_ascii: bool = ...,
           check_circular: bool = ..., allow_nan: bool = ...,
           indent: int | str | None = ..., separators: tuple[str, str] | None = ...,
@@ -64,7 +64,7 @@ def dumps_bytes(obj: Any, *, skipkeys: bool = ..., ensure_ascii: bool = ...,
           trailing_commas: bool = ..., allow_duplicate_keys: bool = ...,
           max_depth: int = ..., max_size: int | None = ...,
           max_int_digits: int | None = ..., native_types: bool = ...,
-          omit_microseconds: bool = ..., utc_z: bool = ...) -> bytes: ...
+          omit_microseconds: bool = ..., utc_z: bool = ..., non_str_keys: bool = ...) -> bytes: ...
 
 
 def dump(obj: Any, fp: _Writer, *, skipkeys: bool = ..., ensure_ascii: bool = ...,
@@ -75,7 +75,7 @@ def dump(obj: Any, fp: _Writer, *, skipkeys: bool = ..., ensure_ascii: bool = ..
          trailing_commas: bool = ..., allow_duplicate_keys: bool = ...,
          max_depth: int = ..., max_size: int | None = ...,
          max_int_digits: int | None = ..., native_types: bool = ...,
-         omit_microseconds: bool = ..., utc_z: bool = ...) -> None: ...
+         omit_microseconds: bool = ..., utc_z: bool = ..., non_str_keys: bool = ...) -> None: ...
 
 
 class _AsyncReader(Protocol):
@@ -110,7 +110,7 @@ async def adumps(obj: Any, *, skipkeys: bool = ..., ensure_ascii: bool = ...,
           trailing_commas: bool = ..., allow_duplicate_keys: bool = ...,
           max_depth: int = ..., max_size: int | None = ...,
           max_int_digits: int | None = ..., native_types: bool = ...,
-          omit_microseconds: bool = ..., utc_z: bool = ...) -> str: ...
+          omit_microseconds: bool = ..., utc_z: bool = ..., non_str_keys: bool = ...) -> str: ...
 
 async def adump(obj: Any, fp: _AsyncWriter, *, skipkeys: bool = ..., ensure_ascii: bool = ...,
          check_circular: bool = ..., allow_nan: bool = ...,
@@ -120,4 +120,4 @@ async def adump(obj: Any, fp: _AsyncWriter, *, skipkeys: bool = ..., ensure_asci
          trailing_commas: bool = ..., allow_duplicate_keys: bool = ...,
          max_depth: int = ..., max_size: int | None = ...,
          max_int_digits: int | None = ..., native_types: bool = ...,
-         omit_microseconds: bool = ..., utc_z: bool = ...) -> None: ...
+         omit_microseconds: bool = ..., utc_z: bool = ..., non_str_keys: bool = ...) -> None: ...

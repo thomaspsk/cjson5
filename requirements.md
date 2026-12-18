@@ -96,11 +96,11 @@ the explicitly permitted raw Unicode separators are handled by DEC-10.
 | ENC-02 | Handle dict, list, tuple, str, int, float, bool and None, with bool checked before int. Unsupported values use `default` or raise TypeError. No implicit datetime/Decimal/bytes/dataclass conversion. | M2 |
 | ENC-03 | Default to quoted keys, double-quoted strings, no trailing comma, ASCII escapes, insertion order and stdlib-style spacing. Nonfinite floats are allowed by default. | M2 |
 | ENC-04 | Provide familiar formatting/conversion options and explicit JSON5 options: quote_keys, quote_style and trailing_commas. Validate every option before emitting output. | M2 |
-| ENC-05 | Convert basic non-string dict keys to strings; skip unsupported key types only with skipkeys=True. Detect collisions after conversion when allow_duplicate_keys=False. | M2 |
+| ENC-05 | Convert basic non-string dict keys to strings; opt-in non_str_keys also converts exact datetime/date/UUID keys; skip unsupported key types only with skipkeys=True. Detect collisions after conversion when allow_duplicate_keys=False. | M2 |
 | ENC-06 | Preserve finite float round trips and negative zero. Emit NaN/Infinity/-Infinity when permitted; allow_nan=False raises ValueError. Never emit Python repr syntax for data. | M2 |
 | ENC-07 | Detect cycles by active ancestry, permitting repeated acyclic references. Guard depth even when check_circular=False. Unsupported values or unsafe recursion must never crash the interpreter. | M2 |
 | ENC-08 | Escape required characters, all isolated surrogates, and U+2028/U+2029. Unquoted keys require the same identifier rules as the decoder. | M2 |
-| ENC-10 | Opt-in native_types handles datetime/date/UUID and dataclass values; omit_microseconds and utc_z control timestamp spelling without changing defaults. | M4 |
+| ENC-10 | Opt-in native_types handles datetime/date/UUID and dataclass values, with normal sync dataclass traversal in the binding and per-call field-definition snapshots; omit_microseconds and utc_z control timestamp spelling without changing defaults. | M4 |
 | ENC-11 | dumps_bytes returns UTF-8 bytes with the same formatting and character-based limits as dumps. | M4 |
 | ENC-09 | No stdout/stderr output or implicit file flush/close. Stream and callback errors propagate. A failed dump may leave partial output; atomic file replacement is outside this API. | M2 |
 

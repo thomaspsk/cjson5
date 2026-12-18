@@ -3,6 +3,7 @@
 import dataclasses
 from datetime import date, datetime, timezone
 from uuid import UUID
+from types import FunctionType
 
 import inspect
 import math
@@ -14,7 +15,7 @@ from . import _core, _call, _finish, _GeneratorStop, _limit_option, JSON5LimitEr
 _UNSUPPORTED = object()
 
 
-def _native_value(value, omit_microseconds, utc_z):
+def _native_value(value, omit_microseconds, utc_z, field_cache=None):
     if type(value) is datetime:
         text = value.isoformat(timespec='seconds' if omit_microseconds else 'auto')
         return text[:-6] + 'Z' if utc_z and text.endswith('+00:00') else text
@@ -24,26 +25,147 @@ def _native_value(value, omit_microseconds, utc_z):
         return str(value)
     if not isinstance(value, type) and dataclasses.is_dataclass(value):
         # Shallow field access preserves shared references and cycle checks.
-        return {field.name: getattr(value, field.name) for field in dataclasses.fields(value)}
+        fields = value.__dataclass_fields__
+        cached = field_cache.get(id(fields)) if field_cache is not None else None
+        if cached is None:
+            names = tuple(field.name for field in fields.values() if field._field_type is dataclasses._FIELD)
+            if field_cache is not None:
+                field_cache[id(fields)] = (fields, names)  # Own metadata, preventing id reuse.
+        else:
+            _, names = cached
+        return {name: getattr(value, name) for name in names}
     return _UNSUPPORTED
+
+
+def _number(value, allow_nan, max_int_digits):
+    if isinstance(value, int):
+        value = int.__int__(value)
+        magnitude = abs(value)
+        interpreter = sys.get_int_max_str_digits()
+        # Only the stricter cap can fail first; ties retain the project
+        # cap. Avoid allocating/sorting a list for every integer. Read
+        # the interpreter cap per value: a callback can change it.
+        if max_int_digits is not None and (not interpreter or max_int_digits <= interpreter):
+            cap, name = max_int_digits, 'max_int_digits'
+        else:
+            cap, name = interpreter, 'interpreter_int_digits'
+        # Test before decimal conversion so CPython's digit-limit
+        # ValueError becomes our public limit error.
+        if cap and magnitude.bit_length() > cap and magnitude >= 10 ** cap:
+            raise JSON5LimitError(name, cap, cap + 1)
+        return int.__repr__(value)
+    value = float.__float__(value)
+    if not math.isfinite(value):
+        if not allow_nan:
+            raise ValueError('nonfinite floats are disabled')
+        return 'NaN' if math.isnan(value) else ('-Infinity' if value < 0 else 'Infinity')
+    return float.__repr__(value)
+
+
+def _key_text(key, allow_nan, max_int_digits, skipkeys, non_str_keys, omit_microseconds, utc_z):
+    if isinstance(key, str):
+        return str.__str__(key)
+    if key is True:
+        return 'true'
+    if key is False:
+        return 'false'
+    if key is None:
+        return 'null'
+    if isinstance(key, (int, float)):
+        return _number(key, allow_nan, max_int_digits)
+    if non_str_keys and type(key) in (datetime, date, UUID):
+        return _native_value(key, omit_microseconds, utc_z)
+    if not skipkeys:
+        raise TypeError('unsupported dictionary key type')
+    return None
+
+
+def _validate_default(default):
+    if default is None:
+        return
+    if type(default) is FunctionType:
+        attributes = default.__dict__
+        # An exact, empty function dict cannot carry inspect's coroutine mark.
+        # Decorated/marked functions and callable objects use inspect below.
+        if type(attributes) is dict and not attributes:
+            if default.__code__.co_flags & inspect.CO_COROUTINE:
+                raise TypeError('default must be a synchronous callable or None')
+            return
+    if default is not None and (not callable(default) or inspect.iscoroutinefunction(default)
+                               or inspect.iscoroutinefunction(getattr(default, '__call__', None))):
+        raise TypeError('default must be a synchronous callable or None')
+
+
+def _native_config(native_types, non_str_keys, omit_microseconds, utc_z):
+    return ((datetime, date, UUID, omit_microseconds, utc_z, '032x', timezone.utc,
+             dataclasses._FIELD, native_types, non_str_keys)
+            if native_types or non_str_keys else None)
+
+
+class _FastPolicy:
+    __slots__ = ('default', 'allow_nan', 'non_str_keys', 'omit_microseconds', 'utc_z')
+
+    def __init__(self, default, allow_nan, non_str_keys, omit_microseconds, utc_z):
+        self.default, self.allow_nan = default, allow_nan
+        self.non_str_keys, self.omit_microseconds, self.utc_z = non_str_keys, omit_microseconds, utc_z
+
+    def __call__(self, kind, value):
+        if kind == 'number':
+            return _number(value, self.allow_nan, None)
+        if kind == 'key':
+            return _key_text(value, self.allow_nan, None, False, self.non_str_keys,
+                             self.omit_microseconds, self.utc_z)
+        if self.default is None:
+            raise TypeError(f'Object of type {type(value).__name__} is not JSON5 serializable')
+        return _call(self.default, value)
+
+
+def _configured_encode(obj, binary, skipkeys, ensure_ascii, check_circular, allow_nan,
+                       indent, separators, default, sort_keys, quote_keys, quote_style,
+                       trailing_commas, allow_duplicate_keys, max_depth, max_size,
+                       max_int_digits, native_types, omit_microseconds, utc_z, non_str_keys):
+    # Accept only fully validated, common service configurations here. Other
+    # formatting/policies retain the shared validator and cooperative snapshot.
+    if not (skipkeys is False and type(ensure_ascii) is bool and type(check_circular) is bool
+            and type(allow_nan) is bool and indent is None and sort_keys is False
+            and quote_keys is True and type(quote_style) is str and quote_style == 'double'
+            and trailing_commas is False and allow_duplicate_keys is True
+            and type(max_depth) is int and max_depth == 512 and max_size is None
+            and max_int_digits is None and type(native_types) is bool
+            and type(omit_microseconds) is bool and type(utc_z) is bool and type(non_str_keys) is bool):
+        return None
+    if separators is None:
+        separators = (', ', ': ')
+    elif not (type(separators) is tuple and len(separators) == 2
+              and type(separators[0]) is str and type(separators[1]) is str
+              and separators[0] in (',', ', ') and separators[1] in (':', ': ')):
+        return None
+    _validate_default(default)
+    render = (ensure_ascii, True, False, False, None, *separators, sys.maxsize, JSON5LimitError)
+    if not native_types and not non_str_keys:
+        result = _core.try_encode(obj, 512, *render, None, None, check_circular, binary)
+        if result is not None:
+            return result
+    policy = _FastPolicy(default, allow_nan, non_str_keys, omit_microseconds, utc_z)
+    return _core.try_encode(obj, 512, *render, policy,
+                            _native_config(native_types, non_str_keys, omit_microseconds, utc_z),
+                            check_circular, binary)
 
 
 def _options(skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators,
              default, sort_keys, quote_keys, quote_style, trailing_commas,
              allow_duplicate_keys, max_depth, max_size, max_int_digits,
-             native_types=False, omit_microseconds=False, utc_z=False):
-    if default is not None and (not callable(default) or inspect.iscoroutinefunction(default)
-                               or inspect.iscoroutinefunction(getattr(default, '__call__', None))):
-        raise TypeError('default must be a synchronous callable or None')
+             native_types=False, omit_microseconds=False, utc_z=False, non_str_keys=False):
+    _validate_default(default)
     if (skipkeys is False and ensure_ascii is True and check_circular is True
             and allow_nan is True and indent is None and separators is None
             and sort_keys is False and quote_keys is True and type(quote_style) is str
             and quote_style == 'double' and trailing_commas is False and allow_duplicate_keys is True
             and type(max_depth) is int and max_depth == 512 and max_size is None
             and max_int_digits is None and native_types is False and omit_microseconds is False
-            and utc_z is False):
+            and utc_z is False and non_str_keys is False):
         return None, (', ', ': '), 'double', 512, None, None
-    for name, flag in (('native_types', native_types), ('omit_microseconds', omit_microseconds),
+    for name, flag in (('non_str_keys', non_str_keys), ('native_types', native_types), ('omit_microseconds', omit_microseconds),
                        ('utc_z', utc_z), ('skipkeys', skipkeys), ('ensure_ascii', ensure_ascii),
                        ('check_circular', check_circular), ('allow_nan', allow_nan),
                        ('sort_keys', sort_keys), ('quote_keys', quote_keys),
@@ -89,14 +211,14 @@ def _snapshot(obj, *, _sync=False, skipkeys=False, ensure_ascii=True, check_circ
           sort_keys=False, quote_keys=True, quote_style='double',
           trailing_commas=False, allow_duplicate_keys=True,
           max_depth=512, max_size=None, max_int_digits=None,
-          native_types=False, omit_microseconds=False, utc_z=False, _binary=False):
+          native_types=False, omit_microseconds=False, utc_z=False, non_str_keys=False, _binary=False):
     """Yield cooperative snapshot steps. Sync callers can render directly."""
     try:
         indent, separators, quote_style, max_depth, max_size, max_int_digits = _options(
             skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators,
             default, sort_keys, quote_keys, quote_style, trailing_commas,
             allow_duplicate_keys, max_depth, max_size, max_int_digits,
-            native_types, omit_microseconds, utc_z)
+            native_types, omit_microseconds, utc_z, non_str_keys)
 
         render = (ensure_ascii, quote_keys, quote_style == 'single', trailing_commas,
                   indent, *separators, min(max_size, sys.maxsize) if max_size is not None
@@ -125,43 +247,13 @@ def _snapshot(obj, *, _sync=False, skipkeys=False, ensure_ascii=True, check_circ
             reserve(1)  # root value
 
         def number(value):
-            if isinstance(value, int):
-                value = int.__int__(value)
-                magnitude = abs(value)
-                interpreter = sys.get_int_max_str_digits()
-                # Only the stricter cap can fail first; ties retain the project
-                # cap. Avoid allocating/sorting a list for every integer. Read
-                # the interpreter cap per value: a callback can change it.
-                if max_int_digits is not None and (not interpreter or max_int_digits <= interpreter):
-                    cap, name = max_int_digits, 'max_int_digits'
-                else:
-                    cap, name = interpreter, 'interpreter_int_digits'
-                # Test before decimal conversion so CPython's digit-limit
-                # ValueError becomes our public limit error.
-                if cap and magnitude.bit_length() > cap and magnitude >= 10 ** cap:
-                    raise JSON5LimitError(name, cap, cap + 1)
-                return int.__repr__(value)
-            value = float.__float__(value)
-            if not math.isfinite(value):
-                if not allow_nan:
-                    raise ValueError('nonfinite floats are disabled')
-                return 'NaN' if math.isnan(value) else ('-Infinity' if value < 0 else 'Infinity')
-            return float.__repr__(value)
+            return _number(value, allow_nan, max_int_digits)
 
         def key_text(key):
-            if isinstance(key, str):
-                return str.__str__(key)
-            if key is True:
-                return 'true'
-            if key is False:
-                return 'false'
-            if key is None:
-                return 'null'
-            if isinstance(key, (int, float)):
-                return number(key)
-            if not skipkeys:
-                raise TypeError('unsupported dictionary key type')
-            return None
+            return _key_text(key, allow_nan, max_int_digits, skipkeys, non_str_keys,
+                             omit_microseconds, utc_z)
+
+        field_cache = {}
 
         def convert(kind, value):
             if kind == 'number':
@@ -169,7 +261,7 @@ def _snapshot(obj, *, _sync=False, skipkeys=False, ensure_ascii=True, check_circ
             if kind == 'key':
                 return key_text(value)
             if native_types:
-                replacement = _native_value(value, omit_microseconds, utc_z)
+                replacement = _native_value(value, omit_microseconds, utc_z, field_cache)
                 if replacement is not _UNSUPPORTED:
                     return replacement
             if default is None:
@@ -178,10 +270,10 @@ def _snapshot(obj, *, _sync=False, skipkeys=False, ensure_ascii=True, check_circ
 
         if (_sync and not skipkeys and not sort_keys
                 and allow_duplicate_keys and max_size is None and max_int_digits is None):
-            types = ((datetime, date, UUID, omit_microseconds, utc_z, '032x', timezone.utc)
-                     if native_types else None)
+            types = _native_config(native_types, non_str_keys, omit_microseconds, utc_z)
             return _core.try_encode(obj, min(max_depth, sys.maxsize), *render,
-                                    convert, types, check_circular, _binary)
+                                    _FastPolicy(default, allow_nan, non_str_keys, omit_microseconds, utc_z),
+                                    types, check_circular, _binary)
 
         # Flat nodes: (kind, text, children, keys). Keep strong ancestry references,
         # including default inputs, so id reuse cannot produce false cycle reports.
@@ -232,7 +324,7 @@ def _snapshot(obj, *, _sync=False, skipkeys=False, ensure_ascii=True, check_circ
             if isinstance(value, dict):
                 items = []
                 for key, child in dict.items(value):
-                    if isinstance(key, (str, int, float)) or key is None or not skipkeys:
+                    if isinstance(key, (str, int, float)) or key is None or (non_str_keys and type(key) in (datetime, date, UUID)) or not skipkeys:
                         if max_size is not None:
                             reserve(1 + len(separators[1]) + (len(separators[0]) if items else 0))
                         items.append((key, child))
@@ -289,7 +381,7 @@ def dumps(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
           sort_keys=False, quote_keys=True, quote_style='double',
           trailing_commas=False, allow_duplicate_keys=True,
           max_depth=512, max_size=None, max_int_digits=None,
-          native_types=False, omit_microseconds=False, utc_z=False):
+          native_types=False, omit_microseconds=False, utc_z=False, non_str_keys=False):
     """Serialize a supported Python graph to JSON5. See docs/api.md."""
     if (skipkeys is False and ensure_ascii is True and check_circular is True
             and allow_nan is True and indent is None and separators is None and default is None
@@ -297,19 +389,26 @@ def dumps(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
             and quote_style == 'double' and trailing_commas is False and allow_duplicate_keys is True
             and type(max_depth) is int and max_depth == 512 and max_size is None
             and max_int_digits is None and native_types is False and omit_microseconds is False
-            and utc_z is False):
+            and utc_z is False and non_str_keys is False):
         result = _core.try_encode(obj, 512, True, True, False, False, None,
                                   ', ', ': ', sys.maxsize, JSON5LimitError,
                                   None, None, True, False)
         if result is not None:
             return result
+    result = _configured_encode(
+        obj, False, skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators,
+        default, sort_keys, quote_keys, quote_style, trailing_commas, allow_duplicate_keys,
+        max_depth, max_size, max_int_digits, native_types, omit_microseconds, utc_z, non_str_keys)
+    if result is not None:
+        return result
     return _finish(_snapshot(
         obj, _sync=True, skipkeys=skipkeys, ensure_ascii=ensure_ascii, check_circular=check_circular,
         allow_nan=allow_nan, indent=indent, separators=separators, default=default,
         sort_keys=sort_keys, quote_keys=quote_keys, quote_style=quote_style,
         trailing_commas=trailing_commas, allow_duplicate_keys=allow_duplicate_keys,
         max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits,
-        native_types=native_types, omit_microseconds=omit_microseconds, utc_z=utc_z))
+        native_types=native_types, omit_microseconds=omit_microseconds, utc_z=utc_z,
+        non_str_keys=non_str_keys))
 
 
 def dumps_bytes(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
@@ -317,7 +416,7 @@ def dumps_bytes(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
           sort_keys=False, quote_keys=True, quote_style='double',
           trailing_commas=False, allow_duplicate_keys=True,
           max_depth=512, max_size=None, max_int_digits=None,
-          native_types=False, omit_microseconds=False, utc_z=False):
+          native_types=False, omit_microseconds=False, utc_z=False, non_str_keys=False):
     """Serialize to UTF-8 bytes with the same character limits as dumps."""
     if (skipkeys is False and ensure_ascii is True and check_circular is True
             and allow_nan is True and indent is None and separators is None and default is None
@@ -325,16 +424,23 @@ def dumps_bytes(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
             and quote_style == 'double' and trailing_commas is False and allow_duplicate_keys is True
             and type(max_depth) is int and max_depth == 512 and max_size is None
             and max_int_digits is None and native_types is False and omit_microseconds is False
-            and utc_z is False):
+            and utc_z is False and non_str_keys is False):
         result = _core.try_encode(obj, 512, True, True, False, False, None,
                                   ', ', ': ', sys.maxsize, JSON5LimitError,
                                   None, None, True, True)
         if result is not None:
             return result
+    result = _configured_encode(
+        obj, True, skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators,
+        default, sort_keys, quote_keys, quote_style, trailing_commas, allow_duplicate_keys,
+        max_depth, max_size, max_int_digits, native_types, omit_microseconds, utc_z, non_str_keys)
+    if result is not None:
+        return result
     return _finish(_snapshot(
         obj, _sync=True, _binary=True, skipkeys=skipkeys, ensure_ascii=ensure_ascii, check_circular=check_circular,
         allow_nan=allow_nan, indent=indent, separators=separators, default=default,
         sort_keys=sort_keys, quote_keys=quote_keys, quote_style=quote_style,
         trailing_commas=trailing_commas, allow_duplicate_keys=allow_duplicate_keys,
         max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits,
-        native_types=native_types, omit_microseconds=omit_microseconds, utc_z=utc_z))
+        native_types=native_types, omit_microseconds=omit_microseconds, utc_z=utc_z,
+        non_str_keys=non_str_keys))

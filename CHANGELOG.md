@@ -6,6 +6,11 @@
   is supplied, and traverse callback replacements with owned native state.
 - Add opt-in datetime/date/UUID and dataclass conversion with `native_types`,
   plus `omit_microseconds` and `utc_z` timestamp formatting.
+- Traverse normal synchronous dataclasses in the binding with per-call field
+  definitions, add opt-in datetime/date/UUID dictionary keys via `non_str_keys`,
+  and cover service-configured small calls with the native path.
+- Decode ASCII escapes in narrow storage with a safe UTF-32 retry for wider
+  escaped characters; preserve strict syntax, diagnostics and hook ordering.
 - Add `strict_json=True` across sync and async decoders for JSON-only inputs.
 - Add `dumps_bytes` for direct UTF-8 bytes output with shared formatting/limits.
 - Reduce default call overhead and accelerate unescaped ASCII string decoding.

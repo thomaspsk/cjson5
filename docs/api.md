@@ -23,7 +23,7 @@ dumps(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
       sort_keys=False, quote_keys=True, quote_style='double',
       trailing_commas=False, allow_duplicate_keys=True,
       max_depth=512, max_size=None, max_int_digits=None,
-      native_types=False, omit_microseconds=False, utc_z=False)
+      native_types=False, omit_microseconds=False, utc_z=False, non_str_keys=False)
 
 dumps_bytes(obj, *, <same encoder options>)
 
@@ -192,18 +192,31 @@ keys 1 and '1' demonstrate a possible conversion collision.
 | check_circular | True rejects active cycles with ValueError. False skips container identity checking but depth/replacement guards still reject unbounded traversal. |
 | default | None raises TypeError on unsupported values; otherwise use callback replacement. Merely supplying a hook does not select Python traversal for supported sync graphs. |
 | native_types | False preserves existing behavior. True converts exact datetime.datetime/date to ISO 8601 strings, exact uuid.UUID to lowercase hyphenated strings, and dataclass instances to field-name objects. |
-| omit_microseconds | With native_types=True, omit datetime fractional seconds without rounding. Does not alter timezone offset precision. |
-| utc_z | With native_types=True, spell a zero UTC offset as Z. Naive datetimes stay naive; nonzero offsets are preserved. |
+| non_str_keys | False retains basic key handling. True additionally converts exact datetime/date/UUID keys to strings. It does not enable conversion of those types as values. |
+| omit_microseconds | With native_types=True or non_str_keys=True, omit datetime fractional seconds without rounding. Does not alter timezone offset precision. |
+| utc_z | With native_types=True or non_str_keys=True, spell a zero UTC offset as Z. Naive datetimes stay naive; nonzero offsets are preserved. |
 
 Native conversions take precedence over `default` only when opted in. Subclasses
-of datetime/date/UUID retain callback behavior. Dataclasses use shallow field
-access (including inherited fields and slots); nested values, shared references,
-cycles and limits use the ordinary graph policy. Dataclass classes are unsupported.
-Synchronous datetime/date formatting and UUID conversion run in the binding;
-dataclass field inspection and custom tzinfo methods may execute Python code.
-Async APIs use the same policies with cooperative traversal on the loop thread.
-Basic non-string keys remain supported without an extra option; native types
-apply to values, and do not extend the supported key types.
+of datetime/date/UUID retain callback behavior. Dataclasses use field access
+(including inherited fields and slots); nested values, shared references, cycles
+and limits use the ordinary graph policy. Dataclass classes are unsupported.
+Within each call, dataclass field names and field-kind filtering are snapshotted
+on first use of each metadata mapping. That mapping is strongly owned for the
+call, and each instance's field values are read when visited. Later calls take
+fresh field definitions. This policy is shared by sync and async encoding.
+
+Normal synchronous conversion traverses datetime/date/UUID values and dataclass
+fields in the binding, without a per-record Python serialization callback or
+replacement dict. Common service formatting also avoids the Python snapshot on
+small calls. Properties, custom attribute access and tzinfo methods may execute
+Python. Async calls retain cooperative traversal on the loop thread; sorting,
+skipping and explicit limits retain the general snapshot where needed.
+
+Basic non-string keys remain supported without an extra option. `non_str_keys`
+adds only exact datetime/date/UUID keys. Formatting flags apply to those keys;
+converted collisions follow `allow_duplicate_keys`, and supported extended keys
+are retained with `skipkeys=True`. Sorting still compares retained original keys.
+Default callbacks never convert dictionary keys.
 
 Formatting restrictions intentionally prevent options from creating invalid
 JSON5. Sorting is not canonicalization. Numeric output is decimal, floats retain

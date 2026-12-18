@@ -33,6 +33,11 @@ struct ParseError : std::runtime_error {
     ParseError(const char* message, std::size_t position)
         : std::runtime_error(message), pos(position) {}
 };
+// A narrow scan can decode ASCII escapes in place. Wider escaped code points
+// request a UTF-32 retry before any Python conversion or callbacks occur.
+struct RequiresUnicode : std::invalid_argument {
+    RequiresUnicode() : std::invalid_argument("Escaped code point requires Unicode storage") {}
+};
 struct DepthError : ParseError {
     std::size_t observed;
     DepthError(std::size_t position, std::size_t depth)
@@ -71,7 +76,7 @@ template<class Char> struct CompactDocument {
     }
 };
 CompactDocument<char32_t> parse_compact(std::u32string&& source, std::size_t max_depth = 512, bool strict_json = false);
-// ASCII input without escapes never needs a wider code point during scanning.
+// ASCII source, including escapes. RequiresUnicode requests a UTF-32 retry.
 CompactDocument<char> parse_ascii(std::string&& source, std::size_t max_depth = 512, bool strict_json = false);
 struct Cancelled : std::runtime_error {
     Cancelled() : std::runtime_error("Native operation cancelled") {}

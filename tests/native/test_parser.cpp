@@ -50,7 +50,7 @@ void compare_entries(const cjson5::ParsedDocument& full,
 void attempt(const std::u32string& text, bool strict = false) {
     bool literal = false;
     const bool plain = std::all_of(text.begin(), text.end(), [](char32_t c) {
-        return c < 128 && c != U'\\';
+        return c < 128;
     });
     std::size_t error = std::u32string::npos;
     cjson5::ParsedDocument doc;
@@ -90,7 +90,10 @@ void attempt(const std::u32string& text, bool strict = false) {
         } catch (const cjson5::ParseError& e) { require(error == e.pos); }
     };
     compare([&]{ return cjson5::parse_compact(std::u32string(text), 512, strict); });
-    if (plain) compare([&]{ return cjson5::parse_ascii(std::string(text.begin(), text.end()), 512, strict); });
+    if (plain) {
+        try { compare([&]{ return cjson5::parse_ascii(std::string(text.begin(), text.end()), 512, strict); }); }
+        catch (const cjson5::RequiresUnicode&) {}  // Binding retries the already-compared UTF-32 path.
+    }
     if (strict) return;
     bool accepted = false;
     try { cjson5::validate_literal(text); accepted = true; }
@@ -146,6 +149,14 @@ int main() {
     for (const auto& invalid : {std::string("'\\u1234'"), std::string("'\xff'")}) {
         try { cjson5::parse_ascii(std::string(invalid)); require(false); }
         catch (const std::invalid_argument&) {}
+    }
+    const auto escaped_ascii = cjson5::parse_ascii(std::string("{\"\\u0061\":\"\\n\\t\\u0000\"}"), 512, true);
+    require(escaped_ascii.nodes.size() == 3);
+    require(escaped_ascii.text(escaped_ascii.nodes[2]).size == 3);
+    const std::u32string escapes = U"{\"\\u0061\": [\"\\n\\t\\u0000\", \"\\uD83D\\uDE00\"]}";
+    for (std::size_t n = 0; n <= escapes.size(); ++n) {
+        attempt(escapes.substr(0, n));
+        attempt(escapes.substr(0, n), true);
     }
     const std::u32string ascii = U"/*hi*/{a:['text',null,1.2e+3,true,{}],b:{'x':-0xFF},a:[]}";
     for (std::size_t n = 0; n <= ascii.size(); ++n) attempt(ascii.substr(0, n));
