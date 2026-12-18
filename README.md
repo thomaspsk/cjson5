@@ -56,7 +56,7 @@ To install this release during its TestPyPI rehearsal:
 python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.1
 ```
 
-The wheel targets are GIL-enabled CPython 3.11–3.14 on:
+The wheel targets are GIL-enabled CPython 3.11–3.15 on:
 
 - Linux x86-64 and arm64, glibc 2.28+.
 - macOS Intel and Apple silicon, macOS 11+.

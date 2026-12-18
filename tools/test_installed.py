@@ -22,7 +22,7 @@ def main():
         # Bootstrap checks checkout locations; release tooling checks the source
         # tree. Neither belongs in a wheel's runtime semantic suite.
         for pattern in ('test_cjson5.py', 'test_decoder.py', 'test_encoder.py',
-                        'test_streams.py', 'test_async.py'):
+                        'test_streams.py', 'test_async.py', 'test_service_options.py'):
             subprocess.run([sys.executable, '-I', '-m', 'unittest', 'discover',
                             '-s', str(tests), '-p', pattern, '-v'],
                            cwd=temporary, check=True)

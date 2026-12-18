@@ -97,12 +97,13 @@ static PyObject* job_impl(PyObject* args) {
             { Detached detached; job->source += chunk; }
         } else if (op == "parse") {
             Py_ssize_t depth;
-            if (!PyArg_ParseTuple(args, "sOn", &operation, &capsule, &depth)) return nullptr;
+            PyObject* strict = Py_False;
+            if (!PyArg_ParseTuple(args, "sOn|O!", &operation, &capsule, &depth, &PyBool_Type, &strict)) return nullptr;
             if (depth < 0) throw std::invalid_argument("Invalid depth");
             try {
                 Detached detached;
                 job->parsed = cjson5::parse(std::move(job->source),
-                                            static_cast<std::size_t>(depth), &job->cancelled);
+                                            static_cast<std::size_t>(depth), &job->cancelled, strict == Py_True);
             } catch (const cjson5::DepthError& e) {
                 return Py_BuildValue("sKKn", "depth", static_cast<unsigned long long>(e.pos),
                     static_cast<unsigned long long>(e.observed), depth);

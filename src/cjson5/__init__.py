@@ -7,7 +7,7 @@ import warnings
 
 from . import _core
 
-__all__ = ['loads', 'load', 'dumps', 'dump', 'aloads', 'aload', 'adumps', 'adump', 'JSON5DecodeError', 'JSONDecodeError',
+__all__ = ['loads', 'load', 'dumps', 'dumps_bytes', 'dump', 'aloads', 'aload', 'adumps', 'adump', 'JSON5DecodeError', 'JSONDecodeError',
            'JSON5LimitError', 'JSON5Warning']
 
 
@@ -77,7 +77,9 @@ def _call(hook, value):
 
 def _decode_options(*, object_hook=None, object_pairs_hook=None, parse_float=None,
                     parse_int=None, parse_constant=None, allow_duplicate_keys=True,
-                    max_depth=512, max_size=None, max_int_digits=None):
+                    max_depth=512, max_size=None, max_int_digits=None, strict_json=False):
+    if type(strict_json) is not bool:
+        raise TypeError('strict_json must be bool')
     if type(allow_duplicate_keys) is not bool:
         raise TypeError('allow_duplicate_keys must be bool')
     max_depth = _limit_option('max_depth', max_depth, nullable=False)
@@ -92,7 +94,7 @@ def _decode_options(*, object_hook=None, object_pairs_hook=None, parse_float=Non
     return dict(object_hook=object_hook, object_pairs_hook=object_pairs_hook,
                 parse_float=parse_float, parse_int=parse_int, parse_constant=parse_constant,
                 allow_duplicate_keys=allow_duplicate_keys, max_depth=max_depth,
-                max_size=max_size, max_int_digits=max_int_digits)
+                max_size=max_size, max_int_digits=max_int_digits, strict_json=strict_json)
 
 
 def _input_data(value, max_size, offset=0):
@@ -124,16 +126,28 @@ def _write_count(written, size):
 
 def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
           parse_int=None, parse_constant=None, allow_duplicate_keys=True,
-          max_depth=512, max_size=None, max_int_digits=None):
+          max_depth=512, max_size=None, max_int_digits=None, strict_json=False):
     """Decode one complete JSON5 document. See docs/api.md for option semantics."""
+    if (object_hook is None and object_pairs_hook is None and parse_float is None
+            and parse_int is None and parse_constant is None and allow_duplicate_keys is True
+            and type(max_depth) is int and max_depth == 512 and max_size is None
+            and max_int_digits is None and type(strict_json) is bool):
+        value = _input_data(s, None)
+        if isinstance(value, bytes):
+            encoding = json.detect_encoding(value)
+            if not (encoding == 'utf-8' and value.isascii() and b'\\' not in value):
+                value = value.decode(encoding, errors='strict')
+        # Rare constants/long integers/warnings resolve their document lazily.
+        return _core.decode(value, 512, _decode_policy(value), JSON5DecodeError,
+                            JSON5LimitError, True, strict_json)
     options = _decode_options(
         object_hook=object_hook, object_pairs_hook=object_pairs_hook, parse_float=parse_float,
         parse_int=parse_int, parse_constant=parse_constant, allow_duplicate_keys=allow_duplicate_keys,
-        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)
+        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits, strict_json=strict_json)
     return _loads(s, **options)
 
 
-def _loads(s, *, max_size, max_depth, allow_duplicate_keys, **policy_options):
+def _loads(s, *, max_size, max_depth, allow_duplicate_keys, strict_json=False, **policy_options):
     s = _input_data(s, max_size)
     # The remaining options are hooks and the explicit integer digit limit.
     direct = allow_duplicate_keys and all(value is None for value in policy_options.values())
@@ -145,7 +159,7 @@ def _loads(s, *, max_size, max_depth, allow_duplicate_keys, **policy_options):
             s = s.decode(encoding, errors='strict')
     policy = _decode_policy(s, allow_duplicate_keys=allow_duplicate_keys, **policy_options)
     return _core.decode(s, min(max_depth, sys.maxsize), policy, JSON5DecodeError,
-                        JSON5LimitError, direct)
+                        JSON5LimitError, direct, strict_json)
 
 
 class _GeneratorStop(Exception):
@@ -219,17 +233,17 @@ def _decode_policy(s, *, object_hook=None, object_pairs_hook=None, parse_float=N
 
 
 # Import after shared policies/exceptions to keep one sync conversion contract.
-from ._encoder import dumps
+from ._encoder import dumps, dumps_bytes
 
 
 def load(fp, *, object_hook=None, object_pairs_hook=None, parse_float=None,
          parse_int=None, parse_constant=None, allow_duplicate_keys=True,
-         max_depth=512, max_size=None, max_int_digits=None):
+         max_depth=512, max_size=None, max_int_digits=None, strict_json=False):
     """Read one remaining document in bounded chunks, leaving fp open."""
     options = _decode_options(
         object_hook=object_hook, object_pairs_hook=object_pairs_hook, parse_float=parse_float,
         parse_int=parse_int, parse_constant=parse_constant, allow_duplicate_keys=allow_duplicate_keys,
-        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)
+        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits, strict_json=strict_json)
     read = getattr(fp, 'read', None)
     if not callable(read):
         raise TypeError('fp must provide a callable read(size) method')
@@ -254,14 +268,16 @@ def dump(obj, fp, *, skipkeys=False, ensure_ascii=True, check_circular=True,
          allow_nan=True, indent=None, separators=None, default=None,
          sort_keys=False, quote_keys=True, quote_style='double',
          trailing_commas=False, allow_duplicate_keys=True,
-         max_depth=512, max_size=None, max_int_digits=None):
+         max_depth=512, max_size=None, max_int_digits=None,
+         native_types=False, omit_microseconds=False, utc_z=False):
     """Serialize before writing text chunks; leave fp open and unflushed."""
     text = dumps(obj, skipkeys=skipkeys, ensure_ascii=ensure_ascii,
                  check_circular=check_circular, allow_nan=allow_nan, indent=indent,
                  separators=separators, default=default, sort_keys=sort_keys,
                  quote_keys=quote_keys, quote_style=quote_style,
                  trailing_commas=trailing_commas, allow_duplicate_keys=allow_duplicate_keys,
-                 max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)
+                 max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits,
+                 native_types=native_types, omit_microseconds=omit_microseconds, utc_z=utc_z)
     write = getattr(fp, 'write', None)
     if not callable(write):
         raise TypeError('fp must provide a callable write(str) method')

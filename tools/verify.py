@@ -24,8 +24,8 @@ def run(*command, cwd=ROOT, env=None):
 
 
 def check_tools():
-    if sys.implementation.name != 'cpython' or not (3, 11) <= sys.version_info[:2] <= (3, 14):
-        raise RuntimeError('Verification requires GIL-enabled CPython 3.11–3.14')
+    if sys.implementation.name != 'cpython' or not (3, 11) <= sys.version_info[:2] <= (3, 15):
+        raise RuntimeError('Verification requires GIL-enabled CPython 3.11–3.15')
     if sys.version_info >= (3, 13) and not sys._is_gil_enabled():
         raise RuntimeError('Free-threaded CPython is not a supported verification target')
     # Read the generated pins, including platform-specific dependencies. Do not

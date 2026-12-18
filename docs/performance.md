@@ -128,7 +128,7 @@ it is a size-boundary probe, not a representative config or a worst-case proof.
 
 M4 proposes Linux arm64 separately from the existing Linux x86-64, macOS arm64
 and Windows CI jobs. The `ubuntu-24.04-arm` jobs exercise GIL-enabled CPython
-3.11–3.14, isolated sdist/wheel builds, fresh installations of both, the full
+3.11–3.15, isolated sdist/wheel builds, fresh installations of both, the full
 semantic/async suite and the independent C++14 core. The PR checks are the source
 of remote validation evidence. A configured job alone does not establish support.
 No PyPy, free-threaded, subinterpreter, abi3 or other runtime support is added.
@@ -233,3 +233,72 @@ independent core and builds/runs storage accounting; native ASan/UBSan passes
 builds, archive checks and fresh wheel/source installs pass all 66 semantic tests
 per artifact. No timing thresholds are added to ordinary tests, and no public
 signatures, defaults, conversion policies or native ownership rules change.
+
+## Service response workloads
+
+The service-facing change targets an unused `default` hook forcing Python graph
+snapshotting, per-value datetime/UUID callbacks, JSON-only request validation,
+small-call overhead, ASCII string scanning and direct bytes output. New behavior
+is opt-in through [API options](api.md): `native_types`, `omit_microseconds`,
+`utc_z`, `strict_json`, and `dumps_bytes`. Existing defaults remain compatible.
+Basic non-string dictionary keys retain their existing conversions.
+
+Reproduce the synthetic workload with:
+
+```sh
+.venv/bin/python benchmarks/service.py --output /tmp/cjson5-service.json
+```
+
+The [before report](../benchmarks/results/service-before.json) uses source commit
+`092983f76255a26ac2d3a513be0284d8558bb071` built in a separate checkout. The
+[after report](../benchmarks/results/service-after.json) uses the implementation
+in this change. Both record source and harness SHA-256 hashes. Measurements ran
+on the same macOS arm64 host with CPython 3.12.8, normal optimized extension
+builds, calibrated loops, five samples and alternating case order. Each report
+contains raw samples; table values are medians in microseconds. The synthetic
+100-entity response is 84,601 characters of compact JSON and includes date,
+datetime and UUID values. Native conversion and bytes cases assert byte-identical
+output against the same compact JSON document. Decode bytes are pre-encoded
+outside the timed region. Payload creation, imports and calibration are excluded.
+
+| Operation | Before µs | After µs |
+| --- | ---: | ---: |
+| Small encode, default options | 4.43 | 0.88 |
+| Small decode, default options | 3.32 | 1.38 |
+| Plain page encode, no hook | 256.32 | 256.97 |
+| Plain page encode, unused default hook | 1563.79 | 257.36 |
+| Page encode, default hook converts common types | 2113.76 | 649.77 |
+| Same page, native_types=True | — | 394.93 |
+| Same page, native_types=True, bytes output | — | 386.66 |
+| Page decode, str | 216.77 | 115.33 |
+| Page decode, bytes | 218.25 | 120.75 |
+| Page decode, strict_json=True | — | 112.80 |
+
+The unused-hook penalty disappears on this workload. Keeping the existing hook
+is about 3.3× faster; opting into native types is about 5.4× faster than the old
+hook path. This does not establish parity with meteorjson. The real hs-utils
+application, aiohttp routing, client load, throughput and p99 latency were not
+rerun here. The separate runs can include host noise and are not HTTP service
+capacity measurements. Peak and retained memory were not measured in this run.
+
+Converted graphs with sorting, key skipping, duplicate rejection or explicit
+size/digit limits still use the shared Python snapshot where needed. Async calls
+retain cooperative traversal and do not use the synchronous callback traversal.
+Dataclasses use shallow Python field inspection; custom tzinfo methods and user
+default callbacks can still execute Python. The decoder string optimization
+primarily benefits ASCII documents without backslashes; it does not establish a
+speedup for every Unicode/escaped-input profile.
+
+For a service integration, configure syntax separately from response formatting:
+
+```python
+request_value = cjson5.loads(body, strict_json=True)
+response_body = cjson5.dumps_bytes(
+    response_value, native_types=True, omit_microseconds=True, utc_z=True,
+    ensure_ascii=False, separators=(',', ':'), allow_nan=False,
+)
+```
+
+Select timestamp options to match the application's wire contract. With native
+conversion disabled, the existing `default` callback remains the customization
+point. With it enabled, native conversions take precedence for those values.

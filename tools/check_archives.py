@@ -13,7 +13,7 @@ def main(directory):
     with tarfile.open(sources[0]) as archive:
         names = {name.split('/', 1)[1] for name in archive.getnames() if '/' in name}
     for path in ('LICENSE', 'README.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md',
-                 'pyproject.toml', 'setup.py', 'docs/api.md', 'docs/releasing.md',
+                 'pyproject.toml', '.python-version', 'setup.py', 'docs/api.md', 'docs/releasing.md',
                  'docs/development.md', 'docs/history.md', 'docs/performance.md', 'docs/UNICODE-LICENSE.txt',
                  'benchmarks/suite.py', 'benchmarks/storage.cpp', 'benchmarks/asyncio_phases.py',
                  'benchmarks/__init__.py', 'benchmarks/libraries.py', 'docs/benchmarking.md',

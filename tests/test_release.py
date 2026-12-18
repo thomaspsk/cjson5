@@ -56,7 +56,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_complete_matrix_and_hashes(self):
         hashes = release.validate_artifacts(self.dist, VERSION)
-        self.assertEqual(21, len(hashes))
+        self.assertEqual(26, len(hashes))
         self.assertTrue(all(len(digest) == 64 for digest in hashes.values()))
 
     def test_incomplete_matrix_and_extra_files_rejected(self):
@@ -68,6 +68,15 @@ class ReleaseTests(unittest.TestCase):
         self.wheel.unlink()
         with self.assertRaisesRegex(ValueError, 'Incomplete wheel matrix'):
             release.validate_artifacts(self.dist, VERSION)
+
+    def test_python315_required_on_every_platform(self):
+        for platform in PLATFORMS:
+            with self.subTest(platform=platform):
+                wheel = self.dist / f'cjson5-{VERSION}-cp315-cp315-{platform}.whl'
+                wheel.unlink()
+                with self.assertRaisesRegex(ValueError, 'Incomplete wheel matrix.*cp315'):
+                    release.validate_artifacts(self.dist, VERSION)
+                write_wheel(wheel)
 
     def test_archive_paths_types_and_collisions(self):
         for name in ('unexpected.pth', 'cjson5/../other', 'cjson5/a\\b', 'cjson5/AUX:stream',
@@ -111,7 +120,8 @@ class ReleaseTests(unittest.TestCase):
             release.validate_artifacts(self.dist, VERSION)
 
     def test_unsupported_runtimes_and_platforms_rejected(self):
-        for tags in ('cp314t-cp314t-win_amd64', 'pp311-pypy311-win_amd64',
+        for tags in ('cp314t-cp314t-win_amd64', 'cp315t-cp315t-win_amd64',
+                     'cp316-cp316-win_amd64', 'pp311-pypy311-win_amd64',
                      'cp312-abi3-win_amd64', 'cp312-cp312-linux_x86_64',
                      'cp312-cp312-musllinux_1_2_x86_64', 'cp312-cp312-win32'):
             with self.subTest(tags=tags), self.assertRaises(ValueError):
@@ -137,7 +147,7 @@ class ReleaseTests(unittest.TestCase):
                 release.wheel_target(f'cjson5-{VERSION}-cp312-cp312-{tags}.whl', VERSION)
         original = self.dist / f'cjson5-{VERSION}-cp312-cp312-manylinux_2_28_x86_64.whl'
         original.rename(self.dist / f'cjson5-{VERSION}-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl')
-        self.assertEqual(21, len(release.validate_artifacts(self.dist, VERSION)))
+        self.assertEqual(26, len(release.validate_artifacts(self.dist, VERSION)))
 
     def test_build_identity_and_event(self):
         run = {'conclusion': 'success', 'path': '.github/workflows/wheels.yml',

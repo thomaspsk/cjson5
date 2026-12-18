@@ -80,6 +80,7 @@ including CRLF as a unit. See [ES5 §§7.6 and 7.8.4](https://262.ecma-internati
 | DEC-08 | Accept str, bytes and bytearray. Decode binary input as UTF-8/16/32 with BOM/detection rules documented in the API. Reject malformed byte sequences. Never treat embedded NUL as end-of-input. | M1 |
 | DEC-09 | Combine adjacent escaped high/low surrogate pairs into one Python character. Preserve isolated escaped surrogates as Python code points; output must escape them. Do not normalize Unicode strings or keys. | M1 |
 | DEC-10 | Accept raw U+2028/U+2029; emit one `JSON5Warning` per document containing either in a string, with the first occurrence's location. Always escape them when encoding. | M1/M2 |
+| DEC-12 | Opt-in strict_json=True validates JSON syntax before hooks, sharing conversion/limit policies across sync and async; default remains JSON5. | M4 |
 | DEC-11 | `load` reads one remaining document from the current stream position, returns the decoded value and leaves the caller's stream open. It is not a record-framing API. | M2 |
 
 DEC-03 is a strict JSON5 policy: no undocumented permissive mode. Literal control
@@ -99,10 +100,12 @@ the explicitly permitted raw Unicode separators are handled by DEC-10.
 | ENC-06 | Preserve finite float round trips and negative zero. Emit NaN/Infinity/-Infinity when permitted; allow_nan=False raises ValueError. Never emit Python repr syntax for data. | M2 |
 | ENC-07 | Detect cycles by active ancestry, permitting repeated acyclic references. Guard depth even when check_circular=False. Unsupported values or unsafe recursion must never crash the interpreter. | M2 |
 | ENC-08 | Escape required characters, all isolated surrogates, and U+2028/U+2029. Unquoted keys require the same identifier rules as the decoder. | M2 |
+| ENC-10 | Opt-in native_types handles datetime/date/UUID and dataclass values; omit_microseconds and utc_z control timestamp spelling without changing defaults. | M4 |
+| ENC-11 | dumps_bytes returns UTF-8 bytes with the same formatting and character-based limits as dumps. | M4 |
 | ENC-09 | No stdout/stderr output or implicit file flush/close. Stream and callback errors propagate. A failed dump may leave partial output; atomic file replacement is outside this API. | M2 |
 
 With default formatting and `allow_nan=False`, successful output SHOULD also be
-strict JSON. A separate strict-JSON parser mode is deferred. JSON5's added syntax
+strict JSON. The opt-in strict_json parser mode enforces JSON syntax. JSON5's added syntax
 does not imply serializers must choose it by default. A serializer must not emit
 comments unless a future API explicitly defines how comments are supplied.
 
@@ -137,7 +140,7 @@ for why worker placement alone is insufficient.
 | SAFE-02 | Support max_depth=512, max_size=None and max_int_digits=None on decode/encode. Units and failure boundaries are specified in the API. Always prevent native stack exhaustion. | M1/M2 |
 | SAFE-03 | Respect active CPython decimal integer conversion limits by default; apply an explicit project digit cap to hexadecimal as well when requested. Never change interpreter-global limits. | M1/M2 |
 | SAFE-04 | Expected parser work is linear in input plus conversion costs; avoid repeated whole-input scans/copies. Explicitly measure memory amplification. No unsubstantiated speed or memory claims. | M1 onward |
-| DIST-01 | Initial target: GIL-enabled CPython 3.11–3.14 on Linux, macOS and Windows, using C++14. No promise of abi3, PyPy, free-threaded or subinterpreter support before validation. | M2 |
+| DIST-01 | Target: GIL-enabled CPython 3.11–3.15 on Linux, macOS and Windows, using C++14. No promise of abi3, PyPy, free-threaded or subinterpreter support before validation. | M2 |
 | DIST-02 | Add pyproject.toml with isolated builds; produce installable wheels and sdist. Include license, source, documentation, typing declarations and py.typed when a package facade exists. No runtime dependencies beyond stdlib. | M2 |
 | DIST-03 | Choose one authoritative extension build configuration. Optional CMake native tests must compile without Python headers. Do not require CMake for ordinary pip installation unless the build decision is changed explicitly. | M0/M2 |
 | QA-01 | Release gates include positive/negative syntax, API parity, hooks, limits, Unicode, round trips, fuzzing/sanitizers, packaging and (for M3) async tests. Track each requirement to coverage. | M1 onward |
@@ -149,7 +152,7 @@ policies require an explicit compatibility decision and corresponding tests/docs
 
 | Area | Current decision | Deferred scope or maintenance |
 | --- | --- | --- |
-| Python floor | Metadata requires 3.11; CI exercises GIL-enabled CPython 3.11–3.14. | Additional runtimes require validation before support claims. |
+| Python floor | Metadata requires 3.11; CI is configured for GIL-enabled CPython 3.11–3.15. | Additional runtimes require validation before support claims. |
 | Output style | JSON-compatible defaults with opt-in JSON5 formatting. | A change to defaults is an API decision. |
 | Compatibility | Function-level familiarity, with documented deviations. | cls/JSONEncoder/JSONDecoder, raw_decode and iterencode. |
 | Async scope | asyncio with cooperative conversion and cancellable native workers. | Trio/AnyIO, true streaming and process executors. |

@@ -106,7 +106,7 @@ async def _text(job, index, key, budget):
 async def _decode(s, options):
     budget, job = _Budget(), _core.job('new')
     s = await _source(s, options['max_size'], job, budget)
-    error = await _worker(job, 'parse', min(options['max_depth'], sys.maxsize))
+    error = await _worker(job, 'parse', min(options['max_depth'], sys.maxsize), options['strict_json'])
     if error is not None:
         if error[0] == 'syntax':
             raise JSON5DecodeError(error[2], s, error[1])
@@ -119,7 +119,7 @@ async def _materialize(s, options, job, budget):
     if separator >= 0:
         warnings.warn(JSON5Warning(s, separator), stacklevel=4)
     policy = _decode_policy(s, **{k: v for k, v in options.items()
-                                 if k not in ('max_size', 'max_depth')})
+                                 if k not in ('max_size', 'max_depth', 'strict_json')})
     # Use dense stack indices so a container can consume its children in
     # source order, with a cancellation point for each removal.
     values = {}
@@ -156,12 +156,12 @@ async def _materialize(s, options, job, budget):
 
 async def aloads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
                  parse_int=None, parse_constant=None, allow_duplicate_keys=True,
-                 max_depth=512, max_size=None, max_int_digits=None):
+                 max_depth=512, max_size=None, max_int_digits=None, strict_json=False):
     """Decode with cancellable native parsing and cooperative loop-thread hooks."""
     options = _decode_options(
         object_hook=object_hook, object_pairs_hook=object_pairs_hook, parse_float=parse_float,
         parse_int=parse_int, parse_constant=parse_constant, allow_duplicate_keys=allow_duplicate_keys,
-        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)
+        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits, strict_json=strict_json)
     await asyncio.sleep(0)
     return await _decode(s, options)
 
@@ -212,13 +212,15 @@ async def adumps(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
                  allow_nan=True, indent=None, separators=None, default=None,
                  sort_keys=False, quote_keys=True, quote_style='double',
                  trailing_commas=False, allow_duplicate_keys=True,
-                 max_depth=512, max_size=None, max_int_digits=None):
+                 max_depth=512, max_size=None, max_int_digits=None,
+         native_types=False, omit_microseconds=False, utc_z=False):
     """Snapshot cooperatively on the loop thread, then render in a native worker."""
     options = dict(skipkeys=skipkeys, ensure_ascii=ensure_ascii, check_circular=check_circular,
                    allow_nan=allow_nan, indent=indent, separators=separators, default=default,
                    sort_keys=sort_keys, quote_keys=quote_keys, quote_style=quote_style,
                    trailing_commas=trailing_commas, allow_duplicate_keys=allow_duplicate_keys,
-                   max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)
+                   max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits,
+                   native_types=native_types, omit_microseconds=omit_microseconds, utc_z=utc_z)
     await asyncio.sleep(0)
     return await _adumps(obj, options)
 
@@ -232,12 +234,12 @@ def _method(fp, name):
 
 async def aload(fp, *, object_hook=None, object_pairs_hook=None, parse_float=None,
                 parse_int=None, parse_constant=None, allow_duplicate_keys=True,
-                max_depth=512, max_size=None, max_int_digits=None):
+                max_depth=512, max_size=None, max_int_digits=None, strict_json=False):
     """Buffer an explicitly asynchronous reader without taking stream ownership."""
     options = _decode_options(
         object_hook=object_hook, object_pairs_hook=object_pairs_hook, parse_float=parse_float,
         parse_int=parse_int, parse_constant=parse_constant, allow_duplicate_keys=allow_duplicate_keys,
-        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)
+        max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits, strict_json=strict_json)
     read = _method(fp, 'read')
     budget = _Budget()
     parts, kind, size = [], None, 0
@@ -262,13 +264,15 @@ async def adump(obj, fp, *, skipkeys=False, ensure_ascii=True, check_circular=Tr
                 allow_nan=True, indent=None, separators=None, default=None,
                 sort_keys=False, quote_keys=True, quote_style='double',
                 trailing_commas=False, allow_duplicate_keys=True,
-                max_depth=512, max_size=None, max_int_digits=None):
+                max_depth=512, max_size=None, max_int_digits=None,
+         native_types=False, omit_microseconds=False, utc_z=False):
     """Serialize before sequential, backpressured writes to an async text writer."""
     options = dict(skipkeys=skipkeys, ensure_ascii=ensure_ascii, check_circular=check_circular,
                    allow_nan=allow_nan, indent=indent, separators=separators, default=default,
                    sort_keys=sort_keys, quote_keys=quote_keys, quote_style=quote_style,
                    trailing_commas=trailing_commas, allow_duplicate_keys=allow_duplicate_keys,
-                   max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits)
+                   max_depth=max_depth, max_size=max_size, max_int_digits=max_int_digits,
+                   native_types=native_types, omit_microseconds=omit_microseconds, utc_z=utc_z)
     _options(**options)
     write = _method(fp, 'write')
     drain = _method(fp, 'drain') if hasattr(fp, 'drain') else None

@@ -1,6 +1,11 @@
 # Local and CI verification
 
-Use GIL-enabled CPython 3.11–3.14, a C++14 compiler, CMake 3.22+ and Git. Windows
+Local development uses GIL-enabled CPython 3.15.3, pinned in
+[.python-version](../.python-version). The checker and CI target CPython
+3.11–3.15. Local verification on 3.15 does not establish support on other hosts;
+the expanded remote matrix and portable-wheel builds require their own results.
+
+Use a C++14 compiler, CMake 3.22+ and Git. Windows
 needs the MSVC C++ build tools; macOS needs Xcode command-line tools; Linux needs
 C++/Python development headers. The lock pins Python development dependencies,
 not the host compiler/SDK; this is not a byte-for-byte reproducible build claim.
@@ -10,10 +15,18 @@ not the host compiler/SDK; this is not a byte-for-byte reproducible build claim.
 From the repository root:
 
 ```sh
+pyenv install --skip-existing
 python3 -m venv .venv
 .venv/bin/python -m pip install --require-hashes -r requirements/dev.txt
 .venv/bin/python tools/verify.py
 ```
+
+The pyenv command installs the pinned interpreter using current python-build
+definitions. The project pin selects it in this checkout without changing the
+global Python version. With another Python manager, install CPython 3.15.3 and
+use that interpreter to create `.venv`. Recreate an existing virtual environment
+when changing Python versions; keep the old environment until the new one passes
+verification.
 
 On Windows replace `.venv/bin/python` with `.venv\Scripts\python.exe` and use
 `python` to create the environment. `uv` is optional; pip is sufficient to run
@@ -54,7 +67,7 @@ to `main`, weekly checks and manual runs. It calls reusable workflows for:
 - [Repository maintenance](../.github/workflows/maintenance.yml): Markdown links
   and workflow validation.
 - [Distribution builds](../.github/workflows/distributions.yml): the source
-  archive, all 20 portable wheels and complete artifact/manifest validation.
+  archive, all 25 portable wheels and complete artifact/manifest validation.
 
 ### Change selection
 

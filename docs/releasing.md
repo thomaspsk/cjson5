@@ -25,7 +25,7 @@ it when bugs or missing platform evidence warrant it. A calendar date alone does
 not establish readiness. Additional runtimes, true streaming, a CLI, class-based
 stdlib compatibility and musl wheels remain separate follow-up designs.
 
-## Initial distribution matrix
+## Distribution matrix
 
 | Platform | Architecture | Wheel baseline |
 | --- | --- | --- |
@@ -35,13 +35,17 @@ stdlib compatibility and musl wheels remain separate follow-up designs.
 | macOS | Intel / x86-64 | macOS 11+ |
 | Windows | x64 / AMD64 | win_amd64 |
 
-Each target builds GIL-enabled CPython 3.11, 3.12, 3.13 and 3.14: **20 wheels plus
+Each target builds GIL-enabled CPython 3.11, 3.12, 3.13, 3.14 and 3.15: **25 wheels plus
 one sdist**. cibuildwheel repairs Linux wheel dependencies/tags and runs all
 semantic/async modules against each installed wheel. Native and binding sanitizer
 checks and the existing source-install matrix also gate non-PR release builds.
 CI exercises the matrix for each candidate. Each candidate requires its own tagged build and index installation checks.
 Historical index evidence does not establish availability for a new version. The sdist requires a C++14 compiler and Python development
 headers.
+
+Python 3.15 is a new target for the next build. Its cross-platform verification,
+portable wheels and index installation evidence remain pending; historical
+release records below cover their original 3.11–3.14 matrix.
 
 The [M4 CI run](https://github.com/thomaspsk/cjson5/actions/runs/49432041822)
 passed the existing Python 3.11–3.14 Linux x86-64/arm64, macOS arm64 and Windows
@@ -152,7 +156,7 @@ Unicode License v3 data; both original license notices remain included.
    sdist. A manual run on the same commit is also supported. Creating a tag does not upload to either package index.
 5. Record the successful run ID, commit, matrix results and downloadable
    `release-distributions` artifact. It contains `dist/` and `manifest.json`.
-   The manifest records the version, full commit and SHA-256 of all 21 files.
+   The manifest records the version, full commit and SHA-256 of all 26 files.
    Metadata, typing, native extension and both license notices are checked.
 
 The build uses [cibuildwheel](https://cibuildwheel.pypa.io/en/stable/ci-services/)

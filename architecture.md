@@ -55,6 +55,12 @@ A 64-slot cache per call reuses short keys and,
 on the ASCII path, short string values. It compares all characters before
 reusing a Python string. A collision replaces just one slot.
 
+The shared native parser carries a per-call strict_json flag through compact,
+general and async paths. It restricts scanner productions without rewriting input
+or delegating to a second parser. The one-byte scanner finds string closing quotes
+with memchr and checks raw control characters in a vectorizable pass, retaining
+explicit lengths and source positions.
+
 For binary input the facade checks the encoding first. If UTF-8 bytes contain
 only ASCII and no backslashes, default synchronous decoding can pass immutable
 bytes directly to the binding. Mutable buffers are still copied first. The
@@ -117,10 +123,20 @@ Other finite magnitudes use CPython's spelling for that value. The compact
 snapshot can mix numeric and text tokens. The general snapshot, including
 float keys and the async encoder, keeps Python's numeric policy.
 
-Sorting, duplicate rejection, a default callback, max_size or max_int_digits
-select the general snapshot from the start. A cycle, depth violation, large
-integer, nonfinite float, subclass or unsupported value discards the attempted
-copy and restarts with the general policy, including its original error order.
+Sorting, duplicate rejection, max_size or max_int_digits select the general
+snapshot from the start. A default callback no longer disables compact storage.
+After a callback-free attempt, unsupported synchronous graphs use an owned native
+task stack when sorting, skipping and explicit limits do not require the general
+policy. Each container is shallow-copied and all pending values have strong
+references before any callback can run. Converted keys are checked before child
+callbacks. Default replacements stay in the same traversal, with active-ancestor,
+depth and replacement-chain checks; traversal never restarts after a callback.
+Opt-in exact datetime/date formatting reads CPython fields in the binding and
+calls custom tzinfo methods with the GIL held. UUID integers use hexadecimal
+formatting in the binding; dataclass field inspection uses the shared Python
+conversion policy. Datetime C API layout validation uses a per-call capsule
+pointer, without initializing process-global binding state. A cycle, depth violation, large integer, nonfinite float, subclass or unsupported
+value discards the initial callback-free copy and selects the conversion policy.
 Allocation and Python API errors propagate immediately. A late fallback can
 therefore cost an extra traversal of the supported prefix.
 
@@ -150,8 +166,8 @@ from the number of entries and the lengths of the text buffers. It reserves
 at most 8 MiB up front. The buffer can grow as needed, subject to the usual
 character limit.
 
-Synchronous rendering normally uses UTF-8 and converts it to a Python string
-with strict UTF-8 decoding. With ASCII escaping disabled, the renderer uses
+Synchronous rendering normally uses UTF-8. The binding decodes it strictly to
+produce a Python str, or returns bytes directly for dumps_bytes. With ASCII escaping disabled, the renderer uses
 UTF-32 for a non-ASCII field of at least 65,536 characters. The built-in path
 also uses UTF-32 when fields stored by Python as four-byte characters reach
 that length in total. This avoids converting large Unicode inputs twice.

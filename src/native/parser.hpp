@@ -70,9 +70,9 @@ template<class Char> struct CompactDocument {
         return text({source.data(), source.size()}, node);
     }
 };
-CompactDocument<char32_t> parse_compact(std::u32string&& source, std::size_t max_depth = 512);
+CompactDocument<char32_t> parse_compact(std::u32string&& source, std::size_t max_depth = 512, bool strict_json = false);
 // ASCII input without escapes never needs a wider code point during scanning.
-CompactDocument<char> parse_ascii(std::string&& source, std::size_t max_depth = 512);
+CompactDocument<char> parse_ascii(std::string&& source, std::size_t max_depth = 512, bool strict_json = false);
 struct Cancelled : std::runtime_error {
     Cancelled() : std::runtime_error("Native operation cancelled") {}
 };
@@ -81,9 +81,9 @@ inline void check_cancel(const std::atomic<bool>* cancel) {
 }
 // Owned flat storage and explicit stacks avoid native recursion, even at high caps.
 ParsedDocument parse(std::u32string&& source, std::size_t max_depth = 512,
-                     const std::atomic<bool>* cancel = nullptr);
+                     const std::atomic<bool>* cancel = nullptr, bool strict_json = false);
 ParsedDocument parse(const std::u32string& source, std::size_t max_depth = 512,
-                     const std::atomic<bool>* cancel = nullptr);
+                     const std::atomic<bool>* cancel = nullptr, bool strict_json = false);
 // Validate one complete non-string scalar using the parser's scanner. Borrows
 // immutable text for this call and does not allocate a document or copy tokens.
 void validate_literal(const std::u32string& source, const std::atomic<bool>* cancel = nullptr);
