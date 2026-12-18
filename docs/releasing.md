@@ -244,7 +244,7 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 | Item | Observed result |
 | --- | --- |
 | Acceptance and scope | First public stable 0.1 release requested by the maintainer. Correct README repository URLs and release preflight; library sources, API, defaults, dependencies and target matrix remain unchanged from rc5. |
-| Source and review | Preparation branch `codex/release-0.1.1`; PR/current-head CI and local review pending. The maintainer authorized using local review when GitHub Codex review is quota-blocked for this release work. |
+| Source and review | Preparation branch `codex/release-0.1.1-preparation`; PR/current-head CI and local review pending. The maintainer authorized using local review when GitHub Codex review is quota-blocked for this release work. |
 | Benchmarks and local validation | Fresh 0.1.1 benchmarks, shared verifier, final package metadata and rendered links pending. |
 | Tag, build and publication | New immutable `v0.1.1`, complete release build, TestPyPI rehearsal and exact-artifact PyPI promotion pending. 0.1.0 remains TestPyPI-only history. |
 
