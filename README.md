@@ -32,13 +32,11 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-This README describes the upcoming stable release **0.1.2**. Its tagged build,
-package-index rehearsal and publication are pending. The latest published stable
-release is [0.1.1](https://pypi.org/project/cjson5/0.1.1/). See the
+This README describes stable version **0.1.2**. See the
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
-for actual artifact hashes and verification results.
+for publication status, artifact hashes and verification results.
 
-After publication, install the exact release with:
+Install the exact release with:
 
 ```sh
 python -m pip install cjson5==0.1.2
