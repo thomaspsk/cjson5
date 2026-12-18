@@ -30,11 +30,51 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(set(ci.GROUPS), ci.select_groups([
             '.github/workflows/verification.yml', '.github/workflows/distributions.yml']))
 
+    def test_benchmark_reports_and_documentation_only_need_maintenance(self):
+        paths = ['README.md', 'docs/benchmarking.md', 'docs/performance.md',
+                 'benchmarks/results/published-rc3-2026-12-18.json',
+                 'benchmarks/results/published-rc4-2026-12-18.json',
+                 'benchmarks/results/published-rc3-2026-12-18-singletons.json',
+                 'benchmarks/results/published-rc4-2026-12-18-singletons.json',
+                 'benchmarks/results/nested/storage.jsonl',
+                 'benchmarks/results/nested/summary.csv',
+                 'benchmarks/results/nested/profile.txt',
+                 'benchmarks/results/nested/README.md']
+        self.assertEqual(set(), ci.select_groups(paths))
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertEqual(set(), ci.select_groups([path]))
+
+    def test_all_benchmark_files_only_need_maintenance(self):
+        for path in ('benchmarks/libraries.py', 'benchmarks/storage.cpp',
+                     'benchmarks/results/baseline/harness.py',
+                     'benchmarks/results/probe.cpp', 'benchmarks/results/report.json.py',
+                     'benchmarks/results/new-format', 'benchmarks/fixture.json',
+                     'requirements/benchmarks.txt', 'tests/test_benchmarks.py'):
+            with self.subTest(path=path):
+                self.assertEqual(set(), ci.select_groups([path]))
+
+    def test_documentation_assets_and_selector_checks_only_need_maintenance(self):
+        self.assertEqual(set(), ci.select_groups([
+            'docs/figure.svg', 'docs/example.json5', 'docs/notes.txt',
+            '.agents/skills/example/template.json', 'tools/ci.py', 'tests/test_ci.py']))
+        self.assertEqual({'distributions'}, ci.select_groups(['docs/UNICODE-LICENSE.txt']))
+
+    def test_benchmark_changes_do_not_hide_build_changes(self):
+        reports = ['README.md', 'benchmarks/results/run.json']
+        for path in ('src/native/parser.cpp', 'pyproject.toml', 'tests/test_decoder.py',
+                     'tools/verify.py', 'requirements/dev.txt', 'new-build-config'):
+            with self.subTest(path=path):
+                self.assertEqual(set(ci.GROUPS), ci.select_groups([*reports, path]))
+        self.assertEqual({'verification'}, ci.select_groups([
+            *reports, '.github/workflows/verification.yml']))
+        self.assertEqual({'distributions'}, ci.select_groups([
+            *reports, '.github/workflows/distributions.yml']))
+
     def test_build_inputs_unknown_paths_and_empty_diff_run_everything(self):
         for path in ('src/native/parser.cpp', 'src/cjson5/__init__.py', 'tests/test_async.py',
                      'requirements/dev.txt', 'requirements/build.txt', 'pyproject.toml',
                      'setup.py', 'MANIFEST.in', 'CMakeLists.txt', 'LICENSE',
-                     'docs/UNICODE-LICENSE.txt', 'tools/ci.py', 'tests/test_ci.py',
                      'src/cjson5/packaged.md', 'new-build-config', 'README.md\nsetup.py'):
             with self.subTest(path=path):
                 self.assertEqual(set(ci.GROUPS), ci.select_groups(['README.md', path]))
@@ -109,6 +149,26 @@ class ChangeRangeTests(unittest.TestCase):
         paths = ci.changed_paths('push', self.push(head), cwd=self.root)
         self.assertEqual({'src/native.cpp', 'example.md'}, set(paths))
         self.assertEqual(set(ci.GROUPS), ci.select_groups(paths))
+
+    def test_report_addition_and_deletion_only_need_maintenance(self):
+        self.write('benchmarks/results/run.json', '{}\n')
+        head = self.commit()
+        self.assertEqual(set(), ci.plan('push', self.push(head), cwd=self.root)[0])
+        self.base = head
+        self.git('rm', 'benchmarks/results/run.json')
+        head = self.commit()
+        self.assertEqual(set(), ci.plan('push', self.push(head), cwd=self.root)[0])
+
+    def test_report_renames_to_or_from_library_code_run_builds(self):
+        self.write('benchmarks/results/run.json', '{}\n')
+        self.base = self.commit()
+        self.git('mv', 'benchmarks/results/run.json', 'src/harness.py')
+        head = self.commit()
+        self.assertEqual(set(ci.GROUPS), ci.plan('push', self.push(head), cwd=self.root)[0])
+        self.base = head
+        self.git('mv', 'src/harness.py', 'benchmarks/results/run.json')
+        head = self.commit()
+        self.assertEqual(set(ci.GROUPS), ci.plan('push', self.push(head), cwd=self.root)[0])
 
     @unittest.skipIf(sys.platform == 'win32', 'Windows filenames cannot contain newlines')
     def test_filenames_are_nul_delimited(self):

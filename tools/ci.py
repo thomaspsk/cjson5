@@ -19,6 +19,11 @@ WORKFLOWS = {
     '.github/workflows/maintenance.yml': set(),
     '.github/workflows/publish.yml': set(),
 }
+MAINTENANCE_FILES = {
+    '.github/CODEOWNERS', '.github/dependabot.yml',
+    'tools/ci.py', 'tests/test_ci.py',
+    'requirements/benchmarks.txt', 'tests/test_benchmarks.py',
+}
 
 
 def select_groups(paths):
@@ -28,15 +33,22 @@ def select_groups(paths):
     for path in paths:
         if path in WORKFLOWS:
             groups.update(WORKFLOWS[path])
-        elif (PurePosixPath(path).suffix == '.md' and
-              ('/' not in path or path.startswith(('docs/', '.agents/', '.github/')))):
+        elif path == 'docs/UNICODE-LICENSE.txt':
+            # This is wheel license metadata, not ordinary documentation.
+            groups.add('distributions')
+        elif path.startswith(('benchmarks/', 'docs/', '.agents/')):
+            # These files do not compile into the library or wheels. Release
+            # builds still validate the complete source archive and benchmarks.
             continue
-        elif path in {'.github/CODEOWNERS', '.github/dependabot.yml'} or path.startswith(
+        elif (PurePosixPath(path).suffix == '.md' and
+              ('/' not in path or path.startswith('.github/'))):
+            continue
+        elif path in MAINTENANCE_FILES or path.startswith(
                 '.github/ISSUE_TEMPLATE/'):
             continue
         else:
-            # Includes CI orchestration, its own selector/tests, packaging,
-            # licenses and new files whose impact has not been classified.
+            # Includes build orchestration, library tests, packaging, licenses
+            # and new files whose impact has not been classified.
             return set(GROUPS)
     return groups
 

@@ -4,10 +4,10 @@ M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
 build, not a speed guarantee. The public API and default limits remain unchanged.
 
 For a quick comparison across eight libraries, see the
-[README](../README.md#speed-and-memory). The [latest results](benchmarking.md#memory-kept-by-the-result)
-separate peak memory during the call from the size of the Python objects
-you keep afterward. If you use the PyPI packages, see the
-[published rc2 and rc3 comparison](benchmarking.md#published-rc2-versus-rc3).
+[README](../README.md#speed-and-memory). The [published rc3 and rc4 results](benchmarking.md#published-rc3-versus-rc4)
+measure speed, peak memory during the call and the size of the Python objects
+you keep afterward. The [published rc2 and rc3 comparison](benchmarking.md#published-rc2-versus-rc3)
+remains available for the earlier release.
 
 The [benchmark guide](benchmarking.md) includes tested versions, earlier
 experiments and instructions for repeating a comparison. The cjson5-only

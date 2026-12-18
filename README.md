@@ -146,30 +146,31 @@ and [stream contract](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md#
 
 ## Speed and memory
 
-The development build below became rc4. These measurements were taken before
-its release and retain their original package and build identifiers.
+For 10,000 nested records as UTF-8 JSON, published rc4 took **35% less time
+to decode** and **75% less time to encode** than rc3. Peak memory
+fell **25% when decoding** and **33% when encoding**. The decoded objects
+occupy **36% less space**.
 
-We read and wrote 10,000 nested records as compact UTF-8 JSON. Compared
-with Python’s `json`, the development build of cjson5 took 15% less time
-to decode and about half the time to encode. Decoding peaked about 4.5 MiB
-higher, but the Python objects you keep took up about half a MiB less space.
+The same run compared all eight libraries. Each encode produces compact
+UTF-8 bytes, including conversion for libraries that return text.
 
 | Library | Decode | Decode peak | Decoded size | Encode | Encode peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| orjson | 6.26 ms | 49.0 MiB | 7.39 MiB | 1.35 ms | 38.1 MiB |
-| msgspec | 6.58 ms | 45.1 MiB | 7.55 MiB | 1.70 ms | 38.8 MiB |
-| MeteorJSON | 6.67 ms | 48.5 MiB | 7.39 MiB | 2.08 ms | 38.7 MiB |
-| ujson | 9.06 ms | 47.9 MiB | 11.08 MiB | 6.35 ms | 38.9 MiB |
-| **cjson5 (development)** | **10.93 ms** | **50.2 MiB** | **7.03 MiB** | **5.60 ms** | **45.7 MiB** |
-| python-rapidjson | 12.26 ms | 47.2 MiB | 7.55 MiB | 5.85 ms | 39.0 MiB |
-| Python’s `json` | 12.85 ms | 45.6 MiB | 7.55 MiB | 11.04 ms | 39.0 MiB |
-| pyjson5 | 13.38 ms | 48.4 MiB | 11.08 MiB | 11.49 ms | 37.8 MiB |
-| cjson5 (PyPI rc3) | 16.39 ms | 66.6 MiB | 10.92 MiB | 23.17 ms | 67.1 MiB |
+| orjson | 6.18 ms | 48.7 MiB | 7.39 MiB | 1.35 ms | 38.1 MiB |
+| msgspec | 6.71 ms | 44.8 MiB | 7.55 MiB | 1.69 ms | 38.5 MiB |
+| MeteorJSON | 6.73 ms | 48.9 MiB | 7.39 MiB | 2.07 ms | 38.0 MiB |
+| ujson | 9.09 ms | 48.2 MiB | 11.08 MiB | 6.38 ms | 39.2 MiB |
+| **cjson5 (PyPI rc4)** | **10.77 ms** | **49.6 MiB** | **7.03 MiB** | **5.66 ms** | **45.0 MiB** |
+| python-rapidjson | 12.21 ms | 46.9 MiB | 7.55 MiB | 5.90 ms | 39.1 MiB |
+| Python’s `json` | 12.77 ms | 45.5 MiB | 7.55 MiB | 10.89 ms | 39.2 MiB |
+| pyjson5 | 13.83 ms | 48.3 MiB | 11.08 MiB | 11.37 ms | 38.1 MiB |
+| cjson5 (PyPI rc3) | 16.47 ms | 66.5 MiB | 10.92 MiB | 23.02 ms | 67.1 MiB |
 
 **Peak** includes the whole Python process. **Decoded size** estimates the
-space used by the returned objects, counting shared strings once. The
-numbers are medians on an Apple M1 Max with Python 3.12. The development
-changes are unreleased. [See the benchmarks and tested versions.](docs/benchmarking.md#memory-kept-by-the-result)
+space used by the returned objects, counting shared strings once. Both
+cjson5 packages are published PyPI wheels. Numbers are medians on an Apple
+M1 Max with Python 3.12. Some tiny byte-input cases were slightly slower
+in rc4. [See all workloads, tested versions and measurement limits.](docs/benchmarking.md#published-rc3-versus-rc4)
 
 ## Contributing and development
 

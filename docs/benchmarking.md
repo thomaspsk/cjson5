@@ -1,9 +1,9 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-The [latest measurements](#memory-kept-by-the-result) show how much memory
-the decoded data keeps after the call. If you installed cjson5 from PyPI, see
-the [published rc2 and rc3 results](#published-rc2-versus-rc3).
+The [published rc3 and rc4 comparison](#published-rc3-versus-rc4) measures
+speed, peak process memory and the size of the returned objects. Earlier
+[published rc2 and rc3 results](#published-rc2-versus-rc3) remain available.
 
 You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
@@ -75,7 +75,7 @@ interpreter. Download each wheel once, install that file and keep pip’s
 installation report. Start with empty download directories.
 
 ```sh
-for rc in rc2 rc3; do
+for rc in rc3 rc4; do
   envdir="/tmp/cjson5-$rc"
   .venv/bin/python -m venv "$envdir"
   "$envdir/bin/python" -m pip download --index-url https://pypi.org/simple \
@@ -201,6 +201,7 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-18 | Decoder speed and memory | 3.12.8 | Published rc3, local builds and all seven references | [Results and reports](#decoder-speed-and-memory) |
 | 2026-12-18 | Decoder memory use | 3.12.8 | Local builds and all seven references | [Results and reports](#decoder-memory-use) |
 | 2026-12-18 | Retained result size | 3.12.8 | Published rc3, local builds and all seven references | [Results and reports](#memory-kept-by-the-result) |
+| 2026-12-18 | Published 0.1.0rc3 and 0.1.0rc4 wheels | 3.12.8 | All seven pinned references | [Published-wheel comparison](#published-rc3-versus-rc4), including retained size and one-element lists |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links
@@ -490,6 +491,148 @@ RSS includes the interpreter, reference graph and input as well as library
 allocations. The two releases include their respective published build settings,
 so this comparison measures the packages users install.
 
+
+## Published rc3 versus rc4
+
+rc4 makes the largest gains on encoding numbers, small arrays and records.
+For 10,000 records as UTF-8 bytes, decoding time fell **35%** and encoding
+time fell **75%** compared with rc3. Decoding used **25% less peak process
+memory** and returned **36% smaller Python objects**. Encoding used **33%
+less peak memory**, with the same output bytes.
+
+These measurements use the actual PyPI wheels, downloaded and installed in
+separate fresh environments on December 18, 2026 UTC. Both ran on the same
+Apple M1 Max with 64 GiB RAM, macOS 27.2.1 arm64 and CPython 3.12.8.
+The [rc3 report](../benchmarks/results/published-rc3-2026-12-18.json) and
+[rc4 report](../benchmarks/results/published-rc4-2026-12-18.json) retain all
+368 rows per version, including the seven reference libraries.
+
+### Decoding
+
+Both packages received the same UTF-8 bytes with default options. Speedup
+is rc3 time divided by rc4 time. Peak memory includes the Python process,
+input, reference data, temporary storage and result. Retained size counts
+the distinct Python objects reachable from the result.
+
+| Workload | Time rc3 / rc4, ms | Speedup | Peak rc3 / rc4, MiB | Retained rc3 / rc4, MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Tiny config | 0.0043 / 0.0045 | 0.96× | 31.1 / 31.6 | 0.0005 / 0.0005 |
+| 100,000 integers | 8.57 / 4.43 | 1.94× | 52.7 / 41.1 | 3.43 / 3.43 |
+| 100,000 floats | 10.65 / 5.75 | 1.85× | 53.5 / 41.0 | 3.05 / 3.05 |
+| 100,000 small arrays | 26.86 / 18.94 | 1.42× | 104.7 / 64.8 | 11.06 / 11.06 |
+| 100,000 object members | 21.19 / 16.23 | 1.31× | 79.4 / 65.5 | 11.00 / 11.00 |
+| 100,000 Unicode strings | 11.00 / 9.65 | 1.14× | 84.3 / 75.8 | 11.02 / 11.02 |
+| 10,000 nested records | 16.47 / 10.77 | 1.53× | 66.5 / 49.6 | 10.92 / 7.03 |
+| One long string | 3.61 / 3.60 | 1.00× | 54.5 / 54.3 | 3.43 / 3.43 |
+| Depth 100 | 0.0096 / 0.0097 | 0.99× | 31.5 / 31.3 | 0.0061 / 0.0061 |
+| JSON5 config | 0.0044 / 0.0046 | 0.97× | 31.5 / 31.4 | 0.0005 / 0.0005 |
+| 10,000 JSON5 records | 20.07 / 12.34 | 1.63× | 66.8 / 49.9 | 10.92 / 7.03 |
+
+Text input showed similar improvements for large inputs. Records went from
+16.33 to 10.79 ms and from 65.7 to 50.2 MiB peak memory. The decoded records
+use 7.03 MiB in either input mode, down from 10.92 MiB in rc3. Repeated
+short names and values can share strings within a call.
+
+The one-element-list check also passed. For 100,000 `[0]` lists, both wheels
+return 6.87 MiB of objects, with no spare list capacity introduced by rc4.
+Byte-input time fell from 16.33 to 10.86 ms and peak memory from 69.3 to
+52.3 MiB. Separate [rc3](../benchmarks/results/published-rc3-2026-12-18-singletons.json)
+and [rc4](../benchmarks/results/published-rc4-2026-12-18-singletons.json)
+reports include both text and bytes input.
+
+### Encoding
+
+These rows produce compact UTF-8 bytes. The benchmark includes UTF-8
+conversion for libraries that return text.
+
+| Workload | Time rc3 / rc4, ms | Speedup | Peak rc3 / rc4, MiB | Retained rc3 / rc4, MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Tiny config | 0.0052 / 0.0045 | 1.16× | 31.3 / 31.3 | 0.0001 / 0.0001 |
+| 100,000 integers | 20.46 / 2.60 | 7.88× | 51.7 / 37.5 | 0.56 / 0.56 |
+| 100,000 floats | 35.93 / 2.64 | 13.61× | 58.5 / 39.0 | 0.82 / 0.82 |
+| 100,000 small arrays | 44.81 / 8.91 | 5.03× | 113.7 / 54.6 | 1.71 / 1.71 |
+| 100,000 object members | 30.95 / 5.43 | 5.70× | 82.3 / 54.3 | 1.60 / 1.60 |
+| 100,000 Unicode strings | 15.36 / 9.01 | 1.71× | 82.5 / 68.4 | 1.90 / 1.90 |
+| 10,000 nested records | 23.02 / 5.66 | 4.07× | 67.1 / 45.0 | 1.21 / 1.21 |
+| One long string | 8.07 / 6.13 | 1.32× | 60.7 / 52.7 | 1.62 / 1.62 |
+| Depth 100 | 0.0156 / 0.0112 | 1.39× | 31.1 / 31.2 | 0.0002 / 0.0002 |
+
+The float array contains exact multiples of 0.125. Its 13.61× encoding
+speedup reflects values supported by the new native conversion path.
+Floats that require the formatting fallback can behave differently.
+Default and compact-text modes are retained in the reports. For example,
+record encoding fell from 22.45 to 6.29 ms with default formatting and from
+22.98 to 5.61 ms for compact text. Encoded sizes and spellings matched rc3
+in every row, so retained output sizes stayed the same.
+
+### Small changes and limits
+
+rc4 had a lower median in 46 of the 49 cjson5 rows. Three byte-input rows
+were slower. Tiny JSON went from about 4.3 to 4.5 microseconds (+3.7%),
+tiny JSON5 from 4.4 to 4.6 microseconds (+3.0%) and depth 100 from 9.6 to
+9.7 microseconds (+1.1%). The tiny JSON sample ranges were separate in
+this run. The JSON5 and deep ranges overlapped. Long-string decoding
+changed by less than 0.4%, also with overlapping ranges.
+
+Retained size never grew in any cjson5 row. Process peaks near the roughly
+31 MiB interpreter baseline varied slightly in both directions. A lower
+retained size does not predict how much RSS the allocator returns to the OS.
+
+The reference libraries' geometric mean latency changes ranged from −0.3%
+to +0.2%. This provides a check on host drift, with no statistical confidence
+interval implied. Runs were sequential. These observations cover synchronous
+calls with default policies on one Python version and host. They do not
+measure async throughput, custom hooks, concurrent calls, cold imports,
+invalid-input handling or other platforms. Each wheel includes its release's
+published compiler settings, so the comparison measures what users install.
+
+### Versions, package identity and verification
+
+The seven references were unchanged in both environments. They were
+Python's `json` 3.12.8, MeteorJSON 3.13.0, orjson 3.13.0, ujson 6.1.0,
+python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. The
+[README comparison](../README.md#speed-and-memory) uses this rc4 run for
+every reference and the paired rc3 run for its baseline row.
+
+| Package | Wheel | SHA-256 |
+| --- | --- | --- |
+| 0.1.0rc3 | `cjson5-0.1.0rc3-cp312-cp312-macosx_11_0_arm64.whl` | `0a3a3e0758cffd166309d3e9ee2059d614fbb4154727d4a110fc049214c2898a` |
+| 0.1.0rc4 | `cjson5-0.1.0rc4-cp312-cp312-macosx_11_0_arm64.whl` | `5b78deb0da9b5304657c1776b5fc692954ceb43bf4ef801994baa692855a12ae` |
+
+The runner verified each wheel against pip's installation report and the
+imported Python modules and native extension. Every cjson5 subprocess
+matched the parent's package hashes. The benchmark checkout was clean at
+`e11e38664967b5efb11900380496f8f44c43969c`; that commit identifies the runner,
+while the wheel hashes identify the measured packages. Host compiler metadata
+does not describe how the downloaded wheels were compiled.
+
+Before timing, both wheels passed their own tagged release's installed
+semantic and async tests, 75 tests for rc3 and 87 for rc4. All benchmark
+capability probes matched. The strict comparison accepted the host, reference
+versions and sampling settings without a context override. Source hashes,
+return types, encoded hashes and sizes matched across every corresponding row.
+The archived copies remove local paths and other identifying metadata while
+preserving all measurements, package hashes and artifact identities.
+
+### Repeat the comparison
+
+Use the [installed-wheel procedure](#compare-a-candidate) with `rc3 rc4`.
+Keep the default count 100,000, five timing rounds, 50 ms target batches and
+three fresh-process memory probes. Each full run took about 7½ minutes.
+Stop competing workloads and run the packages sequentially. Retain the
+original reports outside the checkout before sanitizing copies for sharing.
+Compare the saved results with the same current runner.
+
+```sh
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/published-rc3-2026-12-18.json benchmarks/results/published-rc4-2026-12-18.json
+```
+
+To repeat the separate list check in each installed environment, select
+`--libraries cjson5 --case singletons --operation loads_str --operation loads_bytes`
+with the same count and sampling settings. Pass that environment's
+`--installed-package`, `--installation-report` and `--wheel` arguments as in
+the full run. The original corpus and protocol remain at version 1, and
+retained size uses version 1.
 
 ## Encoder improvements after rc3
 
