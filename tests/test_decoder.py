@@ -18,6 +18,56 @@ import cjson5
 
 
 class DecoderTests(unittest.TestCase):
+    def test_compact_arrays_keep_only_their_required_slots(self):
+        # Compare against exact-length lists on this interpreter, without
+        # assuming a particular pointer width or CPython list header size.
+        lengths = (0, 1, 2, 3, 4, 5, 8, 9, 16, 17, 1000)
+        expected = [list(range(n)) for n in lengths]
+        text = json.dumps(expected)
+        for source in (text, text.encode(), '/*π*/' + text):
+            decoded = cjson5.loads(source)
+            self.assertEqual(decoded, expected)
+            for items in [decoded, *decoded]:
+                self.assertEqual(sys.getsizeof(items), sys.getsizeof([None] * len(items)))
+
+    def test_compact_number_boundaries_and_fallback(self):
+        rng = random.Random(20261218)
+        decimals = ['.0', '-.0', '+0.', '-0.000', '999999999999999.',
+                    '.000000000000001', '1234567890123456.', '1.e-320', '1e400']
+        for _ in range(500):
+            digits = str(rng.randrange(10**14, 10**15))
+            point = rng.randrange(16)
+            decimals.append(rng.choice(['+', '-', '']) + digits[:point] + '.' + digits[point:])
+        integers = ['9' * n for n in (17, 18, 19, 64, 65)]
+        integers += ['-' + token for token in integers] + ['-0XFF', '+0x123', '0']
+        text = '[' + ','.join(decimals + integers) + ']'
+        for prefix in ('', '/*π*/', r'/*\*/'):
+            values = cjson5.loads((prefix + text).encode())
+            self.assertEqual([float(x).hex() for x in decimals],
+                             [x.hex() for x in values[:len(decimals)]])
+            self.assertEqual([int(x, 0) for x in integers], values[len(decimals):])
+            self.assertTrue(all(type(x) is int for x in values[len(decimals):]))
+
+    def test_compact_key_collisions_nested_containers_and_cleanup(self):
+        # Same length and first/last characters deliberately share a cache slot.
+        row = "{abc:[1,{},[]],axc:{abc:true},abc:null,'':0,'a\0b':1}"
+        for variant in (row, row.replace('abc:null', r'\u0061bc:null'),
+                        row.replace('axc', 'aπc')):
+            text = '[' + ','.join([variant] * 300) + ']'
+            expected = cjson5.loads(text, object_hook=lambda obj: obj)
+            result = cjson5.loads(text.encode())
+            self.assertEqual(expected, result)
+            self.assertEqual(list(expected[0]), list(result[0]))
+            self.assertIsNot(result[0], result[1])
+        for invalid in ('{abc:[1,{}],axc:}', "{'π': [1, 2, 3}"):
+            with self.assertRaises(cjson5.JSON5DecodeError) as direct:
+                cjson5.loads(invalid)
+            with self.assertRaises(cjson5.JSON5DecodeError) as general:
+                cjson5.loads(invalid, object_hook=self.fail)
+            self.assertEqual(general.exception.pos, direct.exception.pos)
+            self.assertEqual(general.exception.msg, direct.exception.msg)
+        self.assertEqual({'abc': []}, cjson5.loads('{abc:[]}'))
+
     def test_syn_01_02_dec_01_mixed_values(self):
         self.assertEqual(
             {'a': [True, False, None, 'text', 1, .5, {}, []]},
@@ -143,6 +193,42 @@ class DecoderTests(unittest.TestCase):
         self.assertEqual('a\0b', cjson5.loads(b'"a\0b"'))
         with self.assertRaises(cjson5.JSON5DecodeError):
             cjson5.loads(b'[]\0garbage')
+
+    def test_dec_08_plain_bytes_and_repeated_strings(self):
+        # Keys and values with the same length and end characters share a slot.
+        values = ['abc', 'axc', 'a\0c', 'abc', '', 'x' * 64, 'y' * 65]
+        row = "{abc:['" + "','".join(values) + "'],axc:'abc',flag:true}"
+        text = '[' + ','.join([row] * 200) + ']'
+        expected = [{'abc': values, 'axc': 'abc', 'flag': True}] * 200
+        for source in (text, text.encode(), bytearray(text, 'ascii')):
+            result = cjson5.loads(source)
+            self.assertEqual(expected, result)
+            result[0]['abc'].clear()
+            self.assertEqual(values, result[1]['abc'])
+        # BOM-less UTF-16/32 can consist entirely of bytes below 128.
+        for encoding in ('utf-16-le', 'utf-16-be', 'utf-32-le', 'utf-32-be'):
+            self.assertEqual(['abc'], cjson5.loads("['abc']".encode(encoding)))
+        self.assertEqual(['π', 'abc'], cjson5.loads(br"['\u03c0','abc']"))
+
+    def test_err_01_plain_byte_diagnostics_match_text(self):
+        cases = [("// comment\r\n{abc: [1, }", {}, cjson5.JSON5DecodeError),
+                 ("[true,\n[false]]", {'max_depth': 1}, cjson5.JSON5LimitError)]
+        cap = sys.get_int_max_str_digits()
+        if cap:
+            cases.append(("[{k:'abc'},\n-" + '9' * (cap + 1) + ']', {}, cjson5.JSON5LimitError))
+        for text, options, error_type in cases:
+            with self.assertRaises(error_type) as reference:
+                cjson5.loads(text, **options)
+            data = bytearray(text, 'ascii')
+            for source in (bytes(data), data):
+                with self.assertRaises(error_type) as caught:
+                    cjson5.loads(source, **options)
+                self.assertIs(type(caught.exception.doc), str)
+                self.assertEqual(vars(reference.exception), vars(caught.exception))
+                self.assertEqual(str(reference.exception), str(caught.exception))
+            data.clear()
+            self.assertEqual(text, caught.exception.doc)
+        self.assertEqual([False], cjson5.loads(b'[false]'))
 
     def test_dec_04_duplicate_policy_and_positions(self):
         text = '{a:1,b:2,"\\u0061":3}'

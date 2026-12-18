@@ -18,6 +18,65 @@ from cjson5 import _core
 
 
 class EncoderTests(unittest.TestCase):
+    def test_compact_storage_boundaries_and_mixed_fields(self):
+        values = [-2**63, 2**63 - 1, 8388607.125, -8388608.5, -0.0, 1e200]
+        for sign in (-1, 1):
+            values.extend(sign * (2**23 + delta) for delta in (-1, 0, 1))
+        row = {'a' * 32: values, 'b' * 33: 'c' * 32, 'π': 'a\0b', 'd': '😀' * 256}
+        for count in (255, 256):
+            graph = [row] * count
+            for options in ({}, {'ensure_ascii': False, 'quote_keys': False,
+                                 'quote_style': 'single', 'trailing_commas': True}):
+                with self.subTest(count=count, options=options):
+                    expected = cjson5.dumps(graph, default=self.fail, **options)
+                    self.assertEqual(expected, cjson5.dumps(graph, **options))
+
+    def test_builtin_ascii_and_integer_boundaries(self):
+        values = [0, -2**63, 2**63 - 1]
+        for power in range(19):
+            for delta in (-1, 0, 1):
+                n = 10**power + delta
+                values.extend((n, -n))
+        fields = ['a' * n + suffix for n in (0, 30, 31, 32, 33)
+                  for suffix in ('', '"', "'", '\\', '\0', '\x1f', '\x7f', '\x80', '😀')]
+        graph = [values, {key: key for key in fields}]
+        for options in ({}, {'ensure_ascii': False, 'quote_style': 'single'},
+                        {'quote_keys': False, 'separators': (',\t ', ':\n ')}):
+            with self.subTest(options=options):
+                expected = cjson5.dumps(graph, default=self.fail, **options)
+                self.assertEqual(expected, cjson5.dumps(graph, **options))
+
+    def test_builtin_deep_shared_children_and_cycles(self):
+        nodes = [[] for _ in range(40)]
+        for parent, child in zip(nodes, nodes[1:]):
+            parent.append(child)
+        shared = [1, 2]
+        nodes[-1].extend([shared, shared])
+        for ancestor in (0, 15, 16, 17, 39):
+            with self.subTest(ancestor=ancestor):
+                nodes[-1].append(nodes[ancestor])
+                with self.assertRaisesRegex(ValueError, 'Circular'):
+                    cjson5.dumps(nodes[0])
+                nodes[-1].pop()
+                direct = _core.try_encode(nodes[0], 512, True, True, False, False, None,
+                                          ', ', ': ', sys.maxsize, cjson5.JSON5LimitError)
+                self.assertEqual(json.dumps(nodes[0]), direct)
+
+    def test_builtin_boundary_validates_separators_and_output_cap(self):
+        graph = {'x': ['😀', -2**63, True]}
+
+        def render(cap, item=',', key=':'):
+            return _core.try_encode(graph, 512, False, True, False, False, None,
+                                    item, key, cap, cjson5.JSON5LimitError)
+
+        expected = json.dumps(graph, ensure_ascii=False, separators=(',', ':'))
+        self.assertEqual(expected, render(len(expected)))
+        with self.assertRaises(cjson5.JSON5LimitError):
+            render(len(expected) - 1)
+        for item, key in (('', ':'), (',x', ':'), (',', ''), (',', ':\0')):
+            with self.subTest(item=item, key=key), self.assertRaises(ValueError):
+                render(sys.maxsize, item, key)
+
     def test_builtin_graph_matches_cooperative_snapshot(self):
         # Exercise vector growth, shared siblings, sparse dict iteration, tuple
         # children and numeric boundaries. Supplying default forces the general
@@ -134,6 +193,30 @@ class EncoderTests(unittest.TestCase):
         with self.assertRaises(TypeError): cjson5.dumps({1: 2, 'x': 3}, sort_keys=True)
         self.assertEqual('{"2": 1, "10": 2}', cjson5.dumps({10: 2, 2: 1}, sort_keys=True))
         self.assertEqual('{"a": 2, "b": 1}', cjson5.dumps({'b': 1, 'a': 2}, sort_keys=True))
+
+    def test_builtin_float_spellings_match_python_across_binary_exponents(self):
+        rng = random.Random(20261218)
+        # Both edges of the fixed-decimal range, adjacent values at powers
+        # of two, and random mantissas throughout the supported range.
+        for exponent in range(-9, 55):
+            power = math.ldexp(1.0, exponent)
+            values = [math.nextafter(power, 0.0), power, math.nextafter(power, math.inf)]
+            values.extend(math.ldexp(1 + rng.random(), exponent) for _ in range(64))
+            values += [-x for x in values]
+            with self.subTest(exponent=exponent):
+                expected = '[' + ', '.join(map(repr, values)) + ']'
+                self.assertEqual(expected, cjson5.dumps(values, allow_nan=False))
+
+    def test_builtin_float_rounding_and_text_fallback(self):
+        # Includes two halfway cases rounding in opposite directions, a
+        # 19-place decimal, and text tokens interleaved with numeric tokens.
+        values = [-0.0, 0.0, 'before', 0.1, 1e-5, 2**49 + .25, 2**49 + .75,
+                  -0.0039062500000000035, 1e16, 5e-324, 3.0, sys.float_info.max, 'after']
+        for graph in (values, {'π' * 65536: values}):
+            expected = json.dumps(graph, ensure_ascii=False)
+            self.assertEqual(expected, cjson5.dumps(graph, ensure_ascii=False))
+            self.assertEqual(expected, cjson5.dumps(graph, ensure_ascii=False, default=self.fail))
+            self.assertEqual(expected, asyncio.run(cjson5.adumps(graph, ensure_ascii=False)))
 
     def test_floats_nonfinite_keys_and_finite_roundtrips(self):
         rng = random.Random(20261214)

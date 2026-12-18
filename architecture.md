@@ -29,28 +29,50 @@ during development so imports cannot silently bypass the facade.
 The facade should own keyword validation, stream orchestration and asyncio.
 The core must still validate internal invariants at its boundary.
 
-The decoder moves its private UTF-32 buffer into the parsed document. Numeric
+The decoder moves its private input buffer into the parsed document. Numeric
 tokens and unescaped strings refer to ranges in that buffer. The scanner decodes
 escapes in place within each token, keeping its write cursor behind unread input.
 Offsets stay valid across document moves. The Python source remains unchanged
-for diagnostics. The native buffer lives through conversion, including comments
-and whitespace that no longer need scanning.
+for diagnostics. When the scanner decodes escapes, the native buffer stays
+alive through conversion.
 
 The parser uses an explicit stack with a configurable depth ceiling (512 by
-default). It appends each scalar when read and each container when closed.
-Each node carries its source position, text length or child count, and optional
-key position and length. This postorder layout lets both converters replace
-the last N completed values with their parent in source order. The synchronous
-converter owns references with RAII. Native parsing releases the GIL through
-an exception-safe thread-state guard. Synchronous input copying and Python
-materialization retain the GIL. Synchronous hooks execute on the calling thread.
+default). Native parsing releases the GIL through an exception-safe thread-state
+guard. Synchronous input copying and Python conversion retain the GIL. The
+binding owns references with RAII and runs hooks on the calling thread.
 
-With duplicates allowed, no hooks and no explicit
-integer digit limit, it inserts members directly into Python dictionaries in
-source order. It also uses CPython conversions for floats and integer tokens
-up to 64 characters, safely below the interpreter's minimum digit limit. The
-Python policy handles longer integers, nonfinite literals and warnings. Custom
-policies and cooperative async conversion retain the general conversion path.
+Default synchronous decoding uses compact storage when duplicates are allowed,
+there are no hooks or explicit integer digit limit, and the input has fewer
+than 2²⁹ characters. ASCII input without backslashes uses one byte per character.
+Other input uses UTF-32. The parser records containers before their children,
+fills in each child count at close and stores keys immediately before values.
+The binding attaches completed values to their parents in order. Only open
+containers stay on the stack. Each Python list gets exactly the number of
+slots the parser counted. The binding initializes them with `None` before
+converting children, so reentrant Python code cannot see uninitialized slots.
+Each completed child replaces its placeholder in source order.
+A 64-slot cache per call reuses short keys and,
+on the ASCII path, short string values. It compares all characters before
+reusing a Python string. A collision replaces just one slot.
+
+For binary input the facade checks the encoding first. If UTF-8 bytes contain
+only ASCII and no backslashes, default synchronous decoding can pass immutable
+bytes directly to the binding. Mutable buffers are still copied first. The
+compact parser scans its own copy with the GIL released. Once the GIL is
+restored, the binding frees that copy and reads the original bytes or ASCII
+text while constructing Python values. The call arguments keep the input alive.
+Syntax, depth and integer limit errors still carry decoded text.
+
+Larger inputs, custom policies and async decoding use the general UTF-32
+representation. Each value carries its key range, if any. Containers follow
+their children, so the converter replaces the last N values with their parent.
+
+Without custom policies the binding reads decimal integers up to 18 digits
+directly. For plain decimals with at most 15 digits, it can divide two exact
+binary64 operands once under round-to-nearest. Other floats and integer tokens
+up to 64 characters use CPython conversion. The Python policy handles longer
+integers, nonfinite literals and warnings. Numeric hooks receive the original
+token spelling.
 
 The facade owns public exception/warning types, byte decoding, option validation,
 numeric policies and object hooks. The private binding receives the policy and
@@ -67,10 +89,33 @@ Python's identifier normalization or Other_ID_Start/Other_ID_Continue additions.
 
 For synchronous encoding the binding first tries to copy exact built-in dicts
 with exact str keys, lists, tuples, strings, signed 64-bit integers, finite
-floats, booleans and None directly into the native arena. It uses CPython's
-numeric representations and an explicit traversal stack. The call arguments
+floats, booleans and None into a flat sequence in output order. Each token
+holds its kind and one value, such as a container's child count or a string's
+length. The encoder packs a tag and a signed 24-bit value into each entry.
+The lowest 24-bit value marks the next full-width value in a separate array.
+This preserves large integers, decimal coefficients, counts and lengths.
+Keys immediately precede their values. ASCII keys and strings up to 32
+characters share a byte buffer. Other strings and fallback float spellings
+share a UTF-32 buffer. All buffers belong to the call. Signed integers
+stay numeric until rendering, which converts their unsigned magnitudes to
+decimal, including the minimum signed value. The call arguments
 keep the input alive while the binding holds the GIL. The traversal uses no
-user callbacks. Only active ancestors count as cycles.
+user callbacks. Only active ancestors count as cycles. It checks the first
+16 levels on the traversal stack and indexes deeper ancestors in a hash set.
+
+For exact built-in floats the compact snapshot stores a numeric coefficient,
+decimal place count and sign for either zero or a binary64 magnitude in
+`[2^-8, 2^53)`. This range stays within Python's fixed notation and permits
+exact digit extraction with 64-bit integer arithmetic. The binding calls the
+native conversion during traversal. It generates digits from the exact binary
+fraction until the nearest decimal rounds back to the source, breaking ties
+to even. Powers of two have asymmetric spacing, so the converter uses their
+exact terminating expansion. The renderer writes the digits directly and
+retains a fractional part for whole floats, including `-0.0`.
+
+Other finite magnitudes use CPython's spelling for that value. The compact
+snapshot can mix numeric and text tokens. The general snapshot, including
+float keys and the async encoder, keeps Python's numeric policy.
 
 Sorting, duplicate rejection, a default callback, max_size or max_int_digits
 select the general snapshot from the start. A cycle, depth violation, large
@@ -91,11 +136,31 @@ retained child as it collects a container. It counts delimiters, separators,
 keys and scalar lengths as they become known, limiting expansion of shared
 subgraphs before native transfer. Escapes and indentation can add more.
 
-The binding copies the general snapshot into native storage. Both paths release
-the GIL only for native validation and rendering. The renderer validates the
-forward tree and uses
-an explicit stack, shared identifier tables and checked output growth, including
-indentation multiplication. Scalar lexemes are checked with the native parser.
+The binding copies the general snapshot into native storage. General nodes use
+indexed deque blocks to avoid relocating the entire arena during growth of
+expanded graphs. Both paths release the GIL only for native validation and
+rendering. The general renderer validates the forward tree. The built-in
+renderer consumes child counts and text lengths, checking bounds and requiring
+each buffer to end exactly with the root value. Both use explicit stacks,
+shared identifier tables and checked output growth, including indentation
+multiplication. Scalar text reuses the parser's scanner. The built-in path
+reuses one scratch string to validate fallback float spellings.
+For larger built-in graphs the renderer estimates an initial output capacity
+from the number of entries and the lengths of the text buffers. It reserves
+at most 8 MiB up front. The buffer can grow as needed, subject to the usual
+character limit.
+
+Synchronous rendering normally uses UTF-8 and converts it to a Python string
+with strict UTF-8 decoding. With ASCII escaping disabled, the renderer uses
+UTF-32 for a non-ASCII field of at least 65,536 characters. The built-in path
+also uses UTF-32 when fields stored by Python as four-byte characters reach
+that length in total. This avoids converting large Unicode inputs twice.
+The async worker retains UTF-32 output for its existing
+bounded character transfers. Both instantiate the same formatting logic,
+including surrogate escaping, cancellation checks and character-based size
+limits. Quoted ASCII fields up to 32 characters are checked and copied in
+one pass when no escaping is needed. Other fields use the full escape rules.
+Unescaped string runs and Unicode escapes are appended in batches.
 On the general path the Python snapshot and native arena coexist during rendering.
 Graph traversal, number conversions, copying and Python str construction retain the GIL.
 The synchronous path does not yield cooperatively. `load`/`dump` buffer complete
@@ -129,19 +194,19 @@ use that same bundle through a separate OIDC-enabled publishing job. See
 Decode pipeline:
 
 ```text
-input -> validate/snapshot -> decode bytes -> owned Unicode source
+input -> validate/snapshot -> detect encoding -> owned ASCII or UTF-32 source
       -> lexer/parser -> native arena -> Python conversion + hooks -> result
 ```
 
 Encode pipeline:
 
 ```text
-Python value -> validated options -> direct copy or general snapshot -> native arena
+Python value -> validated options -> built-in token sequence or general snapshot
              -> native renderer -> Python str -> optional stream writer
 ```
 
-The decoder and encoder use separate storage. Encoder snapshots own individual
-strings and forward child indexes. Native round-trip tests and storage accounting
+The decoder and encoder use separate storage. General encoder snapshots own
+individual strings and forward child indexes. Native round-trip tests and storage accounting
 can expand a parsed document into an encoder snapshot. Python decoding never
 needs this expansion. Preserve duplicate members until conversion policy is applied. Preserve
 original numeric spelling and source positions for hooks and errors. Do not
