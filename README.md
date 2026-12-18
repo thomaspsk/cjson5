@@ -32,16 +32,16 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-This README describes release candidate
-[`0.1.0rc5`](https://pypi.org/project/cjson5/0.1.0rc5/). Check the
+This README describes stable release
+[`0.1.0`](https://pypi.org/project/cjson5/0.1.0/). Check the
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
 for publication status, artifact hashes and results from the tagged build and
-package-index installations. Each candidate requires its own validation.
+package-index installations. Each release requires its own validation.
 
-Install the exact prerelease with:
+Install the exact release with:
 
 ```sh
-python -m pip install cjson5==0.1.0rc5
+python -m pip install cjson5==0.1.0
 ```
 
 For a source checkout, use Python 3.11+ and a C++14 compiler:
@@ -50,10 +50,10 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-To install this candidate during its TestPyPI rehearsal:
+To install this release during its TestPyPI rehearsal:
 
 ```sh
-python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.0rc5
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.0
 ```
 
 The wheel targets are GIL-enabled CPython 3.11–3.14 on:
@@ -65,7 +65,7 @@ The wheel targets are GIL-enabled CPython 3.11–3.14 on:
 CI builds and tests the full matrix for build-relevant changes; documentation
 and maintenance changes use [targeted checks](docs/verification.md#change-selection).
 Tagged release builds and package-index installation checks establish
-availability for each candidate separately.
+availability for each release separately.
 
 Source installation also requires Python development headers. PyPy,
 free-threaded builds, subinterpreters and Alpine/musl wheels are outside the
@@ -147,7 +147,7 @@ and [stream contract](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md#
 
 ## Speed and memory
 
-For 10,000 nested records as UTF-8 JSON, the current candidate,
+For 10,000 nested records as UTF-8 JSON, the previous candidate,
 **cjson5 0.1.0rc5**, was measured alongside seven other libraries. Each
 encode produces compact UTF-8 bytes, including conversion for libraries
 that return text.

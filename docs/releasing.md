@@ -2,21 +2,22 @@
 
 The implementation plan M0–M4 is complete. Release preparation adds the work
 needed to distribute cjson5 publicly; it does not expand the parser or async API.
-Candidate `0.1.0rc5` packages the updated README, current eight-library benchmark
-results and pre-release documentation process. Library code is unchanged from
-`0.1.0rc4`. Its immutable tagged build, TestPyPI rehearsal and exact-file PyPI
-promotion passed. All five target architecture index installations passed on both
-indexes. The rc5 evidence is recorded below, followed by historical candidates.
+Stable release `0.1.0` retains the library implementation, API and defaults from
+`0.1.0rc5`. The maintainer requested the first stable release after five
+candidates; no candidate bugs are currently open. Fresh stable-version benchmarks,
+local verification, the immutable tagged build, TestPyPI rehearsal and exact-file
+PyPI promotion are required. Publication and platform evidence for 0.1.0 remain
+pending below; the latest published candidate is `0.1.0rc5`.
 
 ## Rollout
 
 | Stage | Deliverable and exit criteria | Current status |
 | --- | --- | --- |
 | R0: repository readiness | User README, contribution/security guidance, changelog, authoritative metadata/version, license notices; local build and fresh wheel/source installation checks. | Complete: preparation and security-hardening PRs merged; reviewed source, package metadata and validation are recorded below. |
-| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Complete for rc5 in [build 50327915874](https://github.com/thomaspsk/cjson5/actions/runs/50327915874), attempt 2; all 28 checks passed. |
-| R2: index rehearsal | Trusted publication and binary-only index installation checks on every target architecture. | Complete for rc5 in [rehearsal 50332057936](https://github.com/thomaspsk/cjson5/actions/runs/50332057936); all 21 file hashes and five architecture installations passed. |
-| R3: public candidate | Promote exact rehearsed artifacts, verify index installs and publish prerelease notes. | Complete for rc5 in [promotion 50332710351](https://github.com/thomaspsk/cjson5/actions/runs/50332710351); all five architecture installations passed and [GitHub notes](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc5) are published. |
-| R4: stable 0.1.0 | Resolve candidate bugs, review API/defaults and support evidence, rebuild under version 0.1.0, repeat the rehearsal and promote. | Pending candidate feedback. |
+| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Historical rc5 pass in [build 50327915874](https://github.com/thomaspsk/cjson5/actions/runs/50327915874), attempt 2; all 28 checks passed. |
+| R2: index rehearsal | Trusted publication and binary-only index installation checks on every target architecture. | Historical rc5 pass in [rehearsal 50332057936](https://github.com/thomaspsk/cjson5/actions/runs/50332057936); all 21 file hashes and five architecture installations passed. |
+| R3: public candidate | Promote exact rehearsed artifacts, verify index installs and publish prerelease notes. | Historical rc5 pass in [promotion 50332710351](https://github.com/thomaspsk/cjson5/actions/runs/50332710351); all five architecture installations passed and [GitHub notes](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc5) are published. |
+| R4: stable 0.1.0 | Resolve candidate bugs, review API/defaults and support evidence, rebuild under version 0.1.0, repeat the rehearsal and promote. | In preparation at the maintainer’s request; stable build and publication pending. |
 
 Use roughly one to two weeks of candidate feedback as a starting point, extending
 it when bugs or missing platform evidence warrant it. A calendar date alone does
@@ -92,7 +93,7 @@ release distributions**:
    Rebuild and verify that branch, run the measured suite with pinned references,
    retain reviewed reports and the measured commit/build identity, and update
    the README, benchmark guide and performance overview in the same release PR.
-   Label the current measurements with the upcoming version (rc5 for this PR),
+   Label the current measurements with the upcoming version (0.1.0 for this release),
    with only that candidate and the reference libraries in the README table;
    keep older RC comparisons in the benchmark guide/history. Do not wait until after merge
    or publication to pull the candidate from PyPI. Rerun if library code, build
@@ -125,19 +126,19 @@ The SPDX expression describes the existing CC0 project dedication and bundled
 Unicode License v3 data; both original license notices remain included.
 
 1. Complete the [documentation preflight](#documentation-preflight) for
-   `0.1.0rc5`, then merge its preparation PR and any candidate fixes into `main`.
+   `0.1.0`, then merge its preparation PR and any candidate fixes into `main`.
    Published files cannot be replaced; later candidates must use a new version.
 2. Follow [verification setup](verification.md#setup), then retain the checked
    artifacts in a new or empty output directory:
 
    ```sh
-   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.0rc5
+   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.0
    ```
 
 3. Review the green aggregate **CI** check, including its distribution builds.
    PR artifacts are previews and cannot be published. Build failures must be resolved rather
    than silently removing a platform or Python version from the advertised matrix.
-4. Create the new immutable tag `v0.1.0rc5` on the reviewed main commit and push
+4. Create the new immutable tag `v0.1.0` on the reviewed main commit and push
    it. The tag, build-run head and artifact manifest must all identify that same
    commit. Do not move or reuse `v0.1.0rc1`; its current provenance mismatch is
    recorded below. Pushing the new tag starts
@@ -208,10 +209,10 @@ trusted publisher was missing; the maintainer configured it before retrying.
 Do not dispatch another upload of that published version.
 
 After the five production index-install jobs pass, publish GitHub release notes
-from the changelog, marking the candidate as a prerelease. Record actual support
+from the changelog, marking `0.1.0` as a stable release (candidates are prereleases). Record actual support
 and publication evidence in this runbook and update the changelog status. Confirm
-the PyPI description matches the README approved before the build. Announce the
-candidate and ask for installation, compatibility and API feedback before `0.1.0`.
+the PyPI description matches the README approved before the build. For stable `0.1.0`, publish final release notes and record the completed gates.
+For later candidates, request installation, compatibility and API feedback.
 
 For `0.1.0`, change `project.version`, update the changelog/README, tag a new
 reviewed commit and repeat this process. A final release has new metadata and
@@ -233,6 +234,19 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 [SECURITY.md](../SECURITY.md) and [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Release evidence
+
+### Stable release — 0.1.0 (pending)
+
+| Item | Observed result |
+| --- | --- |
+| Acceptance and scope | The maintainer requested preparation and publication of stable 0.1.0. Public signatures, defaults, library sources, runtime dependencies and target matrix remain unchanged from rc5; metadata now declares Production/Stable. No open issues were returned by the repository check. |
+| Source and review | Preparation branch `codex/release-0.1.0`; PR, current-head CI and review pending. |
+| Pre-release benchmarks | Fresh stable-version development build and full eight-library suite pending. Historical reports retain their original versions and identities. |
+| Local verification | Shared verifier, final metadata/README inspection and link checks pending. |
+| Immutable tag and build | `v0.1.0`, full tagged CI and release-distributions manifest pending. |
+| TestPyPI | Publication, exact file/hash validation, rendered description review and five architecture installations pending. |
+| PyPI and GitHub | Exact-artifact promotion, five production index installations and stable GitHub notes pending. |
+
 
 Published rc5 evidence was checked on 2026-12-18 UTC. Prior candidate evidence
 retains its original inspection dates.
