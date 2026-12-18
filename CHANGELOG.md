@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1 — stable release preparation
+## 0.1.1 — PyPI stable release
 
 First public stable release in the 0.1 series, retaining rc5's library
 implementation, API, defaults, runtime dependencies and wheel matrix.
@@ -13,9 +13,12 @@ implementation, API, defaults, runtime dependencies and wheel matrix.
   link check cannot detect package-index relative-link failures.
 - Retain fresh 0.1.1 development benchmarks before merging and rebuilding.
 
-The tagged build, TestPyPI rehearsal, production promotion and index checks
-remain pending. The unpromoted 0.1.0 rehearsal is preserved without replacing
-its tag or files. See [release evidence](docs/releasing.md#release-evidence).
+The full tagged build, TestPyPI rehearsal, exact-artifact PyPI promotion and all
+five architecture installation suites passed on both indexes. The same 20 wheels
+and source archive are published on [PyPI](https://pypi.org/project/cjson5/0.1.1/),
+with [stable GitHub notes](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.1).
+The unpromoted 0.1.0 rehearsal remains immutable TestPyPI-only history.
+See [release evidence](docs/releasing.md#release-evidence).
 
 ## 0.1.0 — TestPyPI rehearsal, not promoted
 
