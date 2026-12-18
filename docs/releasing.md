@@ -251,7 +251,7 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 | Source and review | `codex/prepare-0.1.2`, targeting current main. Branch scope and local self-review are recorded in [local validation](validation-0.1.2.md). |
 | Benchmarks | Existing CPython 3.12 service before/after reports remain historical; fresh 0.1.2 measurements and build identity are recorded in the [benchmark guide](benchmarking.md). |
 | Local verification | Current commands, host, results and limits are recorded in [local validation](validation-0.1.2.md). |
-| Tagged build and publication | `v0.1.2`, complete 25-wheel matrix plus sdist, TestPyPI rehearsal and exact-artifact PyPI promotion pending. Opening the draft PR does not authorize publication. |
+| Tagged build and publication | `v0.1.2`, complete 25-wheel matrix plus sdist, TestPyPI rehearsal and exact-artifact PyPI promotion pending. The maintainer has authorized merging and releasing 0.1.2; review, CI, tagged-build and index gates still apply. |
 
 ### Published stable release — 0.1.1
 

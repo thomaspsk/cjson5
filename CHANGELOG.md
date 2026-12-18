@@ -9,11 +9,14 @@
 - Traverse normal synchronous dataclasses in the binding with per-call field
   definitions, add opt-in datetime/date/UUID dictionary keys via `non_str_keys`,
   and cover service-configured small calls with the native path.
-- Decode ASCII escapes in narrow storage with a safe UTF-32 retry for wider
-  escaped characters; preserve strict syntax, diagnostics and hook ordering.
+- Use Latin-1/BMP/four-byte compact decoding with wider native retries from
+  unchanged input; preserve strict syntax, diagnostics and hook ordering.
+- Accelerate unescaped wide strings and repeated Unicode values, and select
+  JSON5/strict-JSON grammar modes once per parse.
 - Add `strict_json=True` across sync and async decoders for JSON-only inputs.
 - Add `dumps_bytes` for direct UTF-8 bytes output with shared formatting/limits.
-- Reduce default call overhead and accelerate unescaped ASCII string decoding.
+- Reduce default call overhead with native vectorcall entries, lazy decode
+  policies and bounded tiny-work GIL retention; retain larger native GIL release.
 - Add GIL-enabled CPython 3.15 to metadata, verification and the portable-wheel
   matrix; pin local development to Python 3.15.3. Cross-platform 3.15 results
   remain pending.
