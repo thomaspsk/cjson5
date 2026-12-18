@@ -5,7 +5,7 @@ build, not a speed guarantee. The public API and default limits remain unchanged
 
 For a quick comparison across eight libraries, see the
 [README](../README.md#speed-and-memory). The
-[stable 0.1.0 results](benchmarking.md#stable-010-development-build) measure the
+[stable 0.1.1 results](benchmarking.md#stable-011-development-build) measure the
 development branch before release: speed, peak memory during the call and the
 size of the Python objects you keep afterward. Follow the
 [pre-release benchmark procedure](benchmarking.md#benchmark-the-upcoming-release)

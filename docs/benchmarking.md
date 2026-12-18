@@ -1,7 +1,7 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-The [stable 0.1.0 measurements](#stable-010-development-build) measure the
+The [stable 0.1.1 measurements](#stable-011-development-build) measure the
 development branch before release, including speed, peak process memory and the
 size of returned objects. Historical
 [published rc3 and rc4](#published-rc3-versus-rc4) and
@@ -237,6 +237,7 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-18 | Decoder memory use | 3.12.8 | Local builds and all seven references | [Results and reports](#decoder-memory-use) |
 | 2026-12-18 | Retained result size | 3.12.8 | Published rc3, local builds and all seven references | [Results and reports](#memory-kept-by-the-result) |
 | 2026-12-18 | Published 0.1.0rc3 and 0.1.0rc4 wheels | 3.12.8 | All seven pinned references | [Published-wheel comparison](#published-rc3-versus-rc4), including retained size and one-element lists |
+| 2026-12-18 | Stable 0.1.1, isolated preparation at `bfde40f` | 3.12.8 | All seven pinned references | [Pre-release results and report](#stable-011-development-build) |
 | 2026-12-18 | Stable 0.1.0, rebuilt preparation branch at `9c6c588` | 3.12.8 | All seven pinned references | [Pre-release results and report](#stable-010-development-build) |
 | 2026-12-18 | Upcoming 0.1.0rc5, rebuilt candidate branch at `e21735f` | 3.12.8 | All seven pinned references | [Pre-release results and report](#upcoming-rc5-development-build) |
 
@@ -528,6 +529,77 @@ RSS includes the interpreter, reference graph and input as well as library
 allocations. The two releases include their respective published build settings,
 so this comparison measures the packages users install.
 
+
+## Stable 0.1.1 development build
+
+These measurements use the rebuilt `0.1.1` checkout on
+`codex/release-0.1.1-preparation`, before merge, tagging or publication. The clean
+measured source commit is `bfde40f9b7458734fadbd3210f7eeddaf310d6a1`. A separate worktree and
+virtual environment exclude concurrent uncommitted work in the primary checkout.
+Later preparation commits change only documentation and retained reports;
+library sources and build inputs are unchanged.
+
+The [stable development report](../benchmarks/results/development-0.1.1-2026-12-18.json)
+retains all 368 rows across eight libraries, five fresh-process timing samples
+and three independent memory probes per row. The README uses this run for all
+eight libraries. The unpromoted 0.1.0 preparation report and older RC reports
+remain separately labelled below.
+
+### Decoder results
+
+UTF-8 bytes, default decoder options.
+
+| Workload | 0.1.1, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.0045 | 31.0 | 0.0005 |
+| 100,000 integers | 4.38 | 41.2 | 3.4333 |
+| 100,000 floats | 5.56 | 40.9 | 3.0518 |
+| 100,000 small arrays | 18.75 | 66.2 | 11.0627 |
+| 100,000 object members | 16.11 | 65.2 | 10.9994 |
+| 100,000 Unicode strings | 9.42 | 75.9 | 11.0203 |
+| 10,000 nested records | 10.91 | 50.0 | 7.0341 |
+| One long string | 3.66 | 54.6 | 3.4335 |
+| Depth 100 | 0.0098 | 31.6 | 0.0061 |
+| JSON5 config | 0.0045 | 31.4 | 0.0005 |
+| 10,000 JSON5 records | 12.14 | 50.0 | 7.0341 |
+
+### Encoder results
+
+Compact UTF-8 bytes, including text-to-UTF-8 conversion.
+
+| Workload | 0.1.1, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.0045 | 31.6 | 0.0001 |
+| 100,000 integers | 2.58 | 37.8 | 0.5616 |
+| 100,000 floats | 2.62 | 39.2 | 0.8176 |
+| 100,000 small arrays | 9.02 | 52.8 | 1.7061 |
+| 100,000 object members | 5.54 | 54.8 | 1.6001 |
+| 100,000 Unicode strings | 8.45 | 69.9 | 1.8968 |
+| 10,000 nested records | 5.60 | 45.0 | 1.2078 |
+| One long string | 6.14 | 52.5 | 1.6213 |
+| Depth 100 | 0.0121 | 31.1 | 0.0002 |
+
+### Build and measurement details
+
+The host is an Apple M1 Max with 64 GiB RAM, macOS 27.2.1 arm64 and
+GIL-enabled CPython 3.12.8. The harness captured CPU and RAM metadata directly.
+References are stdlib json 3.12.8, MeteorJSON 3.13.0, orjson 3.13.0, ujson 6.1.0,
+python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. The default suite uses
+count 100,000, five timing samples, 50 ms target batches and three memory probes.
+Records contain 10,000 nested records. Timing runs sequentially without overlap
+with this release's builds, tests or profiling; other desktop activity is not
+controlled. A process check found no other local benchmark/build tasks at start.
+
+The report identifies the local checkout and records package/native/harness hashes
+and the forced native build log digest. Each cjson5 child verifies package hashes.
+The shared verifier passed in the isolated worktree before measurement. These are
+observations from one development host, not measurements of published wheels or
+new platform evidence. Portable compilers and flags can differ. Peak memory
+includes the whole process; retained size estimates distinct result objects.
+Async calls, custom hooks and concurrency are outside this suite. Raw logs remain
+outside the repository; the committed copy removes paths and build-log contents
+while retaining original digests. Follow the [release benchmark procedure](#benchmark-the-upcoming-release)
+for later releases; do not relabel historical reports.
 
 ## Stable 0.1.0 development build
 
