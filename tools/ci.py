@@ -34,6 +34,11 @@ def select_groups(paths):
         elif path in {'.github/CODEOWNERS', '.github/dependabot.yml'} or path.startswith(
                 '.github/ISSUE_TEMPLATE/'):
             continue
+        elif (path.startswith('benchmarks/results/') and
+              PurePosixPath(path).suffix in {'.json', '.jsonl', '.csv', '.txt', '.md'}):
+            # Recorded measurements do not change the library or runner. Keep
+            # executable archives (such as the frozen harness.py) on full CI.
+            continue
         else:
             # Includes CI orchestration, its own selector/tests, packaging,
             # licenses and new files whose impact has not been classified.

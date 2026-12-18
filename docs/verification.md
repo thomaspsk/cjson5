@@ -69,6 +69,7 @@ the full suite.
 | Change | Checks selected (in addition to maintenance) |
 | --- | --- |
 | Root Markdown, Markdown under `docs/`, `.agents/` or `.github/`, issue templates, CODEOWNERS or Dependabot configuration | None |
+| Recorded `.json`, `.jsonl`, `.csv`, `.txt` or `.md` files under `benchmarks/results/` | None |
 | `maintenance.yml` or `publish.yml` | None; publishing remains a separate manual operation. |
 | `verification.yml` | Library verification and sanitizers |
 | `distributions.yml` or `wheels.yml` | Source and portable-wheel builds, including manifest validation |
@@ -79,8 +80,11 @@ Mixed changes take the union of their selected checks. Maintenance always checks
 Markdown links, actionlint and the selector/required-check regression tests.
 Changes to build/test workflows exercise their affected jobs even when the
 library source is unchanged. This policy skips rebuilding preview artifacts for
-docs-only changes even though documentation is included in the sdist; release
-builds always create and validate fresh artifacts from the release commit.
+documentation and recorded-result changes even though those files are included
+in the sdist; release builds always create and validate fresh artifacts from
+the release commit. Benchmark runners and executable archives, including
+`benchmarks/results/**/harness.py`, still select both build groups. Changes to
+the selector or its tests also run both groups to validate the routing change.
 
 External fork runs require maintainer approval under the
 [CI trust policy](workflow.md#ci-trust-and-resource-policy), including for returning
