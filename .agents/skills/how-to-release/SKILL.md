@@ -10,6 +10,14 @@ for versioning, environments, artifact identity, index publication and recovery.
 Do not duplicate its commands with a second publishing path. Read
 [verification](../../../docs/verification.md) for current local setup/checks.
 
+Before tagging or building, update the README, changelog and current release docs
+to match `project.version`, including the build/tag name, RC designation and all
+PyPI/TestPyPI install examples. Preserve historical versioned evidence and mark
+new validation/publication results pending. Check that the built sdist/wheel
+metadata contains the approved README before uploading; edits on main after a
+build do not update PyPI. Follow the runbook's
+[documentation preflight](../../../docs/releasing.md#documentation-preflight).
+
 For preparation, verify metadata/changelog/docs, run local checks, inspect the
 actual portable-wheel CI and record the source commit, version, successful build
 run and manifest. Report missing account/environment access explicitly. This is

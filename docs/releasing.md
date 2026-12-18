@@ -2,20 +2,21 @@
 
 The implementation plan M0–M4 is complete. Release preparation adds the work
 needed to distribute cjson5 publicly; it does not expand the parser or async API.
-Candidate `0.1.0rc4` contains the merged encoder, decoder and benchmark work
-from [PR #33](https://github.com/thomaspsk/cjson5/pull/33). Its immutable tagged
-build, TestPyPI rehearsal and exact-file PyPI promotion passed. All five target
-architecture index installs passed on both indexes. The rc4 evidence is recorded
-below, followed by the historical candidate records.
+Candidate `0.1.0rc5` is in preparation to publish the README and documentation
+updates merged after the rc4 build. Library code is unchanged from `0.1.0rc4`.
+The rc5 tagged build, TestPyPI rehearsal and exact-file PyPI promotion are pending.
+The latest published candidate is `0.1.0rc4`; its successful build and all five
+target architecture index installs on both indexes are recorded below as
+version-specific evidence.
 
 ## Rollout
 
 | Stage | Deliverable and exit criteria | Current status |
 | --- | --- | --- |
 | R0: repository readiness | User README, contribution/security guidance, changelog, authoritative metadata/version, license notices; local build and fresh wheel/source installation checks. | Complete: preparation and security-hardening PRs merged; reviewed source, package metadata and validation are recorded below. |
-| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Complete for rc4 in [build 50244825020](https://github.com/thomaspsk/cjson5/actions/runs/50244825020), with all 28 checks passing. |
-| R2: index rehearsal | Trusted publication and binary-only index installation checks on every target architecture. | Complete for rc4 in [rehearsal 50246566650](https://github.com/thomaspsk/cjson5/actions/runs/50246566650), with identical hashes for all 21 files. |
-| R3: public candidate | Promote exact rehearsed artifacts, verify index installs and publish prerelease notes. | Complete for rc4 in [promotion 50246950684](https://github.com/thomaspsk/cjson5/actions/runs/50246950684). All five installation checks passed and [GitHub notes](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc4) are published. |
+| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Pending rc5 tagged build. Published rc4 evidence is retained below. |
+| R2: index rehearsal | Trusted publication and binary-only index installation checks on every target architecture. | Pending rc5 artifacts and TestPyPI rehearsal. |
+| R3: public candidate | Promote exact rehearsed artifacts, verify index installs and publish prerelease notes. | Pending rc5 rehearsal and PyPI promotion. |
 | R4: stable 0.1.0 | Resolve candidate bugs, review API/defaults and support evidence, rebuild under version 0.1.0, repeat the rehearsal and promote. | Pending candidate feedback. |
 
 Use roughly one to two weeks of candidate feedback as a starting point, extending
@@ -73,6 +74,36 @@ and [PyPA publishing workflow guide](https://packaging.python.org/en/latest/guid
 The workflows use short-lived OIDC credentials and default publish attestations;
 there are no PyPI API-token secrets to store in this repository.
 
+## Documentation preflight
+
+Complete this check in the release preparation PR **before tagging or building**:
+
+1. Choose a new version in `project.version` in `pyproject.toml`. Match its full
+   spelling, including any `rcN` suffix, in the README's release status,
+   PyPI link, PyPI and TestPyPI install commands, changelog entry and current
+   release instructions. The tag/build name must be `v<project.version>`.
+2. Review current release references with
+   `rg -n '0[.]1[.]0|rc[0-9]+|v[0-9]+' README.md CHANGELOG.md docs/releasing.md pyproject.toml`.
+   Check other changed docs for active install/version examples. Preserve older
+   changelog entries, release evidence and benchmark build identifiers as history;
+   do not relabel old measurements or passing runs as results for the new version.
+3. Describe the candidate being built without claiming unperformed checks or
+   uploads. Mark its evidence pending, identify the latest published candidate
+   separately, and link the README to the live release evidence for status.
+4. After local verification, inspect the retained sdist's `README.md` and
+   `PKG-INFO`, and the wheel's `*.dist-info/METADATA`. Confirm their description
+   matches the approved README and that version/install examples identify the
+   candidate. Run strict `twine check` and the Markdown link/consistency checks.
+   Review the TestPyPI-rendered description before production promotion.
+
+PyPI reads the README from uploaded distribution metadata, not from GitHub main.
+Merging README edits or creating a GitHub release does not refresh that metadata.
+Do not defer version or installation-example edits until after publication: they
+must be in the reviewed commit used to build the distributions. After publication,
+record actual run IDs, artifact hashes and installation results in the live
+evidence and changelog. A further README correction on PyPI needs a new version
+and build; never move a release tag or replace published files.
+
 ## Prepare the candidate
 
 `project.version` in [pyproject.toml](../pyproject.toml) is authoritative.
@@ -81,21 +112,20 @@ release tools read the version without importing cjson5 during a build.
 The SPDX expression describes the existing CC0 project dedication and bundled
 Unicode License v3 data; both original license notices remain included.
 
-1. Merge the `0.1.0rc4` preparation PR and any candidate fixes into `main`.
-   Review [CHANGELOG.md](../CHANGELOG.md), the README release status and this
-   runbook's evidence. Published files cannot be replaced; later candidates
-   must use a new version.
+1. Complete the [documentation preflight](#documentation-preflight) for
+   `0.1.0rc5`, then merge its preparation PR and any candidate fixes into `main`.
+   Published files cannot be replaced; later candidates must use a new version.
 2. Follow [verification setup](verification.md#setup), then retain the checked
    artifacts in a new or empty output directory:
 
    ```sh
-   python tools/verify.py --output-dir /tmp/cjson5-0.1.0rc4
+   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.0rc5
    ```
 
 3. Review the green aggregate **CI** check, including its distribution builds.
    PR artifacts are previews and cannot be published. Build failures must be resolved rather
    than silently removing a platform or Python version from the advertised matrix.
-4. Create the new immutable tag `v0.1.0rc4` on the reviewed main commit and push
+4. Create the new immutable tag `v0.1.0rc5` on the reviewed main commit and push
    it. The tag, build-run head and artifact manifest must all identify that same
    commit. Do not move or reuse `v0.1.0rc1`; its current provenance mismatch is
    recorded below. Pushing the new tag starts
@@ -117,15 +147,15 @@ intentionally changing the distribution matrix.
 
 Run **Publish reviewed distributions** ([publish.yml](../.github/workflows/publish.yml))
 using the release tag as the selected ref. Set `index=testpypi` and
-`build_run_id` to the successful wheels run. For example, after merging the
-workflow and creating the tag, the completed `rc2` dispatch was:
+`build_run_id` to the successful wheels run. Set `BUILD_RUN_ID` to that run ID;
+the tag below is derived from the checked-out candidate's version:
 
 ```sh
-gh workflow run publish.yml --ref v0.1.0rc2 -f index=testpypi -f build_run_id=49634482291
+gh workflow run publish.yml --ref "v$(.venv/bin/python tools/check_release.py --print-version)" -f index=testpypi -f build_run_id="$BUILD_RUN_ID"
 ```
 
-That upload and all five installation checks succeeded; do not re-upload this
-version. For a new candidate, use its own successful saved build ID for production promotion.
+For production promotion, use this candidate's same successful saved build ID.
+Do not re-upload a previously published version.
 
 The workflow rejects untagged refs, tags outside main history, unsuccessful or
 PR builds, other build workflows, commit/version mismatches, missing targets,
@@ -152,23 +182,24 @@ Dispatch the same workflow on the same tag with `index=pypi` and the **same
 build run ID**. The verifier requires TestPyPI's complete file names and hashes
 to match the saved artifact before the production job can run. Review the
 TestPyPI smoke results and the production environment deployment, then approve
-publication. The exact files are promoted; nothing is rebuilt. The completed
-`rc2` production dispatch was:
+publication. The exact files are promoted; nothing is rebuilt. With the same
+`BUILD_RUN_ID` used for rehearsal, dispatch:
 
 ```sh
-gh workflow run publish.yml --ref v0.1.0rc2 -f index=pypi -f build_run_id=49634482291
+gh workflow run publish.yml --ref "v$(.venv/bin/python tools/check_release.py --print-version)" -f index=pypi -f build_run_id="$BUILD_RUN_ID"
 ```
 
-Production publication and all five index checks passed in
+As a historical example, rc2 production publication and all five index checks passed in
 [run 49689720070](https://github.com/thomaspsk/cjson5/actions/runs/49689720070),
 attempt 2. The first attempt stopped before upload because the production
 trusted publisher was missing; the maintainer configured it before retrying.
-Do not dispatch another upload of this published version.
+Do not dispatch another upload of that published version.
 
 After the five production index-install jobs pass, publish GitHub release notes
-from the changelog, marking the candidate as a prerelease. Add the final PyPI install
-command/link and actual support evidence to the README. Announce the candidate
-and ask for installation, compatibility and API feedback before `0.1.0`.
+from the changelog, marking the candidate as a prerelease. Record actual support
+and publication evidence in this runbook and update the changelog status. Confirm
+the PyPI description matches the README approved before the build. Announce the
+candidate and ask for installation, compatibility and API feedback before `0.1.0`.
 
 For `0.1.0`, change `project.version`, update the changelog/README, tag a new
 reviewed commit and repeat this process. A final release has new metadata and
@@ -191,8 +222,16 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 
 ## Release evidence
 
-Current candidate evidence checked on 2026-12-18 UTC. Prior candidate evidence
+Published rc4 evidence was checked on 2026-12-18 UTC. Prior candidate evidence
 retains its original inspection dates.
+
+### Candidate in preparation — 0.1.0rc5
+
+This candidate packages README and documentation updates since rc4, with no
+library code changes. Local preparation evidence will be recorded in the release
+PR. The reviewed main commit, immutable tag, complete tagged build, artifact
+manifest, TestPyPI rehearsal, PyPI promotion and all five index-install results
+are pending. No rc4 run or artifact is an rc5 publication input.
 
 ### Published candidate — 0.1.0rc4
 

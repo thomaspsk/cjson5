@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.0rc5 — in preparation
+
+Fifth candidate, packaging the updated README and documentation. Library code,
+public Python signatures, defaults, runtime dependencies and license terms
+are unchanged from `0.1.0rc4`.
+
+- Include the README's JSON5 configuration guidance and published rc3/rc4
+  benchmark comparison added after the rc4 build.
+- Align PyPI and TestPyPI installation examples with `0.1.0rc5`.
+- Require version, RC designation, install commands and current release docs to
+  be updated and checked before tagging and building. Verify the packaged README
+  before upload; record publication results separately afterward.
+
+Tagged build, TestPyPI rehearsal and PyPI promotion are pending. See
+[release evidence](docs/releasing.md#release-evidence); earlier candidates' results
+do not establish rc5 availability.
+
 ## 0.1.0rc4 — PyPI prerelease
 
 Fourth candidate, reducing encoder and decoder latency and memory use.

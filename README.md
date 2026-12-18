@@ -32,15 +32,16 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-Candidate [`0.1.0rc4`](https://pypi.org/project/cjson5/0.1.0rc4/) is available
-on PyPI with all 20 wheels and the source archive. The tagged build and binary
-index installations passed on all five target architectures. See the
-[release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence).
+This README describes release candidate
+[`0.1.0rc5`](https://pypi.org/project/cjson5/0.1.0rc5/). Check the
+[release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
+for publication status, artifact hashes and results from the tagged build and
+package-index installations. Each candidate requires its own validation.
 
 Install the exact prerelease with:
 
 ```sh
-python -m pip install cjson5==0.1.0rc4
+python -m pip install cjson5==0.1.0rc5
 ```
 
 For a source checkout, use Python 3.11+ and a C++14 compiler:
@@ -49,10 +50,10 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-The same reviewed files remain available on TestPyPI for rehearsal:
+To install this candidate during its TestPyPI rehearsal:
 
 ```sh
-python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.0rc3
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.0rc5
 ```
 
 The wheel targets are GIL-enabled CPython 3.11–3.14 on:
