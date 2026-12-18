@@ -1,7 +1,7 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-The [upcoming rc5 measurements](#upcoming-rc5-development-build) measure the
+The [stable 0.1.0 measurements](#stable-010-development-build) measure the
 development branch before release, including speed, peak process memory and the
 size of returned objects. Historical
 [published rc3 and rc4](#published-rc3-versus-rc4) and
@@ -73,8 +73,8 @@ required. Smoke results validate the tool, not development speed.
 ## Benchmark the upcoming release
 
 Run release benchmarks on the development/release-preparation branch, with
-`project.version` already set to the upcoming version. For this candidate that
-is `0.1.0rc5`. Do this before merging the preparation PR or tagging the release;
+`project.version` already set to the upcoming version. For this release that
+is `0.1.0`. Do this before merging the preparation PR or tagging the release;
 the updated README and benchmark docs must be included in the built package.
 
 After installing the pinned [reference libraries](../requirements/benchmarks.txt)
@@ -237,6 +237,7 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-18 | Decoder memory use | 3.12.8 | Local builds and all seven references | [Results and reports](#decoder-memory-use) |
 | 2026-12-18 | Retained result size | 3.12.8 | Published rc3, local builds and all seven references | [Results and reports](#memory-kept-by-the-result) |
 | 2026-12-18 | Published 0.1.0rc3 and 0.1.0rc4 wheels | 3.12.8 | All seven pinned references | [Published-wheel comparison](#published-rc3-versus-rc4), including retained size and one-element lists |
+| 2026-12-18 | Stable 0.1.0, rebuilt preparation branch at `9c6c588` | 3.12.8 | All seven pinned references | [Pre-release results and report](#stable-010-development-build) |
 | 2026-12-18 | Upcoming 0.1.0rc5, rebuilt candidate branch at `e21735f` | 3.12.8 | All seven pinned references | [Pre-release results and report](#upcoming-rc5-development-build) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
@@ -528,9 +529,77 @@ allocations. The two releases include their respective published build settings,
 so this comparison measures the packages users install.
 
 
+## Stable 0.1.0 development build
+
+These measurements run the rebuilt `0.1.0` checkout on `codex/release-0.1.0`,
+before merge, tagging or publication. The measured source commit is
+`9c6c58893e9dbcab24f65de4d677cc027105f8f4`. Later preparation commits change
+only documentation and retained reports; library and build inputs are unchanged.
+
+The [stable development report](../benchmarks/results/development-0.1.0-2026-12-18.json)
+retains all 368 rows across eight libraries, five fresh-process timing samples
+and three independent memory probes per row. The README uses this run for all
+eight libraries. Earlier RC measurements remain separately labelled below.
+
+### Decoder results
+
+UTF-8 bytes, default decoder options.
+
+| Workload | 0.1.0, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.0045 | 31.2 | 0.0005 |
+| 100,000 integers | 4.39 | 41.2 | 3.4333 |
+| 100,000 floats | 5.57 | 40.9 | 3.0518 |
+| 100,000 small arrays | 18.85 | 65.6 | 11.0627 |
+| 100,000 object members | 16.34 | 65.2 | 10.9994 |
+| 100,000 Unicode strings | 9.51 | 76.4 | 11.0203 |
+| 10,000 nested records | 10.94 | 50.3 | 7.0341 |
+| One long string | 3.59 | 54.5 | 3.4335 |
+| Depth 100 | 0.0097 | 31.1 | 0.0061 |
+| JSON5 config | 0.0045 | 31.5 | 0.0005 |
+| 10,000 JSON5 records | 12.16 | 49.7 | 7.0341 |
+
+### Encoder results
+
+Compact UTF-8 bytes, including text-to-UTF-8 conversion.
+
+| Workload | 0.1.0, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.0046 | 31.3 | 0.0001 |
+| 100,000 integers | 2.56 | 37.8 | 0.5616 |
+| 100,000 floats | 2.62 | 39.4 | 0.8176 |
+| 100,000 small arrays | 8.93 | 54.2 | 1.7061 |
+| 100,000 object members | 5.44 | 54.3 | 1.6001 |
+| 100,000 Unicode strings | 8.46 | 67.9 | 1.8968 |
+| 10,000 nested records | 5.60 | 46.1 | 1.2078 |
+| One long string | 6.08 | 52.8 | 1.6213 |
+| Depth 100 | 0.0120 | 31.4 | 0.0002 |
+
+### Build and measurement details
+
+The host is an Apple M1 Max with 64 GiB RAM, macOS 27.2.1 arm64 and
+GIL-enabled CPython 3.12.8. CPU/RAM detection was blocked in the benchmark
+sandbox; those raw fields remain null, and a separate host `sysctl` check
+confirmed the CPU and RAM above. References are stdlib json 3.12.8,
+MeteorJSON 3.13.0, orjson 3.13.0, ujson 6.1.0, python-rapidjson 1.26,
+msgspec 0.23.0 and pyjson5 2.0.1. The default suite uses count 100,000,
+five timing samples, 50 ms target batches and three memory probes. Records
+contain 10,000 nested records. No builds, tests or profiling overlap timing.
+
+The report identifies a local checkout and records package/native/harness hashes
+and the forced native build log digest. Each cjson5 child verifies package hashes.
+The shared verifier passed before measurement. These are observations from one
+development host, not measurements of published wheels or new platform evidence.
+Portable wheel compilers and flags can differ. Peak memory includes the whole
+process; retained size estimates distinct result objects. Async calls, custom
+hooks and concurrency are outside this suite. Raw logs remain outside the
+repository; the committed copy removes paths and build-log contents, retaining
+original digests. Follow the [release benchmark procedure](#benchmark-the-upcoming-release)
+for later releases; do not relabel historical reports.
+
 ## Upcoming rc5 development build
 
-The current release candidate is `0.1.0rc5`. These measurements run the rebuilt
+The fifth release candidate was `0.1.0rc5`. These measurements ran the rebuilt
 development checkout on `codex/prepare-rc5-readme-release`, before merge or PyPI
 publication. The measured source commit is
 `e21735fbe56865f73804f39839a9cec24f55e80f`. Later documentation commits retain
@@ -538,9 +607,8 @@ that identity; library sources and the benchmark harness are unchanged.
 
 The [rc5 development report](../benchmarks/results/development-rc5-2026-12-18.json)
 retains all 368 rows across eight libraries, including each timing, peak memory
-and retained-size sample. The README's current table uses this report for all
-eight libraries, with only the current RC and the reference libraries in that
-table. Historical published-wheel comparisons remain in the sections
+and retained-size sample. The rc5 README used this report for all eight libraries; the current README
+uses the separately retained stable 0.1.0 report. Historical published-wheel comparisons remain in the sections
 below; they are not relabelled as rc5 results.
 
 ### Decoder results

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cjson5"
-version = "0.1.0rc5"
+version = "0.1.0"
 description = "JSON5 reading and writing for Python, backed by a C++14 core"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -13,7 +13,7 @@ license = "CC0-1.0 AND Unicode-3.0"
 license-files = ["LICENSE", "docs/UNICODE-LICENSE.txt"]
 keywords = ["json5", "json", "configuration", "asyncio"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",

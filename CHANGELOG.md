@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.0 — stable release preparation
+
+First stable release, retaining the public API, defaults and library implementation
+validated in `0.1.0rc5`. No runtime dependencies or additional platform claims.
+
+- JSON5 1.0 decoding with Unicode keys, hooks, duplicate-key policies,
+  character-based diagnostics and configurable resource limits.
+- Encoding with JSON-compatible defaults, opt-in JSON5 formatting and
+  synchronous stream APIs that preserve caller ownership.
+- Explicit asyncio APIs with cooperative conversion, cancellable native workers,
+  callback context preservation and stream backpressure.
+- Type declarations and a Python-independent C++14 core; GIL-enabled CPython
+  3.11–3.14 wheels target Linux glibc 2.28+ x86-64/arm64, macOS 11+ Intel/Apple
+  silicon and Windows x64.
+- Fresh pre-release benchmarks and stable-version documentation packaged with
+  the release. Existing buffering, callback and runtime limits remain documented.
+
+The `v0.1.0` tagged build, TestPyPI rehearsal, exact-artifact PyPI promotion and
+index installation checks are pending. See [release evidence](docs/releasing.md#release-evidence).
+
 ## 0.1.0rc5 — PyPI prerelease
 
 Fifth candidate, packaging the updated README and documentation. Library code,
