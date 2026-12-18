@@ -25,6 +25,18 @@ class UnicodeCallTests(unittest.TestCase):
         self.assertEqual(cjson5.loads('{π:1, café:2, \\u540d字:3, 𐐀:4}'),
                          {'π': 1, 'café': 2, '名字': 3, '𐐀': 4})
 
+    def test_mixed_width_retries_and_value_cache_collisions(self):
+        values = ['prefix' * 100, '測試', 'π😀', r'literal \uD83D', '\ud800']
+        values += ['unique-測試-' + str(i) for i in range(200)]
+        values += ['repeated-π😀'] * 200
+        for items in (values, list(reversed(values))):
+            for ascii in (False, True):
+                text = json.dumps(items, ensure_ascii=ascii)
+                self.assertEqual(cjson5.loads(text), json.loads(text))
+        # A representation hint inside an escaped literal cannot change grammar.
+        text = json.dumps([r'\uD83D', '測試', 'π😀'])
+        self.assertEqual(cjson5.loads(text), json.loads(text))
+
     def test_character_positions_match_general_decoder(self):
         for prefix in ('café', '測試', 'π😀', '\ud800'):
             for tail in ('"\\π"', '"\\u12π4"', 'NaN', '[1,]', '"bad\nline"', '/*'):

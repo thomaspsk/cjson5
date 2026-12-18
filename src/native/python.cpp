@@ -80,7 +80,7 @@ Owned number(cjson5::Kind kind, cjson5::BasicTextView<Char> view, DecodePolicy& 
             // CPython's minimum decimal conversion limit.
             long long value = 0;
             for (auto i = start; i < view.size; ++i)
-                value = value * 10 + (view.data[i] - U'0');
+                value = value * 10 + (static_cast<char32_t>(view.data[i]) - U'0');
             return Owned(PyLong_FromLongLong(negative ? -value : value));
         }
 #if FLT_EVAL_METHOD == 0 && defined(FE_TONEAREST)
@@ -96,7 +96,7 @@ Owned number(cjson5::Kind kind, cjson5::BasicTextView<Char> view, DecodePolicy& 
                 const auto c = view.data[i];
                 if (c == U'.') { point = true; continue; }
                 if (c == U'e' || c == U'E') break;
-                value = value * 10 + (c - U'0');
+                value = value * 10 + (static_cast<char32_t>(c) - U'0');
                 if (point) divisor *= 10;
             }
             if (i == view.size && point && std::fegetround() == FE_TONEAREST) {
@@ -123,23 +123,34 @@ public:
     Owned make(cjson5::BasicTextView<Char> text) {
         return unicode(text);
     }
-    Owned get(cjson5::BasicTextView<Char> text, bool admit = true) {
+    std::size_t probes = 0, hits = 0;
+    Owned get(cjson5::BasicTextView<Char> text) {
+        if (!text.size || text.size > 64) return make(text);
+        const auto index = (text.size * 17 + static_cast<std::uint32_t>(text.data[0]) * 3 +
+                            static_cast<std::uint32_t>(text.data[text.size - 1])) % 64;
+        auto& slot = slots[index];
+        if (slot.value && slot.text.size == text.size &&
+            std::equal(text.data, text.data + text.size, slot.text.data))
+            return Owned(Py_NewRef(slot.value.get()));
+        slot.text = text;
+        slot.value = make(text);
+        return Owned(Py_XNewRef(slot.value.get()));
+    }
+    Owned repeated(cjson5::BasicTextView<Char> text) {
+        ++probes;
         if (!text.size || text.size > 64) return make(text);
         const auto index = (text.size * 17 + static_cast<std::uint32_t>(text.data[0]) * 3 +
                             static_cast<std::uint32_t>(text.data[text.size - 1])) % 64;
         auto& slot = slots[index];
         if (slot.text.size == text.size && slot.text.data &&
             std::equal(text.data, text.data + text.size, slot.text.data)) {
+            ++hits;
             if (!slot.value) slot.value = make(text);
             return Owned(Py_XNewRef(slot.value.get()));
         }
         slot.text = text;
         slot.value.reset();
-        // Unique values avoid a second owned reference; repeated values are
-        // admitted on their second occurrence. Keys use a separate cache.
-        if (!admit) return make(text);
-        slot.value = make(text);
-        return Owned(Py_XNewRef(slot.value.get()));
+        return make(text);
     }
 };
 
@@ -184,8 +195,13 @@ PyObject* convert_compact(const cjson5::CompactDocument<Char>& doc, DecodePolicy
             result.reset(PyBool_FromLong(entry.size == 4));
         } else if (kind == Kind::string) {
             const auto span = doc.text(input, entry);
-            result = !unicode_values ? strings.get(span) :
-                values ? values->get(span, false) : strings.make(span);
+            if (!unicode_values) result = strings.get(span);
+            else if (values) {
+                result = values->repeated(span);
+                // Reuse must justify the cache: unique-value workloads stop
+                // probing after a bounded warmup, while keys keep their cache.
+                if (values->probes == 64 && values->hits < 8) values.reset();
+            } else result = strings.make(span);
         } else result = number(kind, doc.text(input, entry), policy, entry.pos, true);
         if (!result) return nullptr;
         // Attach each completed value immediately. Only unfinished ancestors
@@ -318,6 +334,7 @@ PyObject* decode_impl(PyObject* input, Py_ssize_t depth, PyObject* policy_arg,
         auto length = binary ? PyBytes_GET_SIZE(source_input) : PyUnicode_GET_LENGTH(source_input);
         const bool compact_mode = direct && static_cast<std::size_t>(length) <=
             cjson5::CompactDocument<char>::max_length;
+        bool skip_bmp = false;
         if (compact_mode && (binary || PyUnicode_KIND(source_input) == PyUnicode_1BYTE_KIND)) {
             const auto* data = binary ? PyBytes_AS_STRING(source_input) :
                 reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(source_input));
@@ -335,10 +352,23 @@ PyObject* decode_impl(PyObject* input, Py_ssize_t depth, PyObject* policy_arg,
                 std::string().swap(compact.source);
                 return convert_compact(compact, policy, {data, size}, unicode_values);
             } catch (const cjson5::RequiresUnicode&) {
-                // Retry from immutable input before invoking any policy.
+                // A bounded representation hint avoids allocating a full BMP
+                // copy for common ASCII documents with early astral escapes.
+                // False positives only select wider storage; syntax is still
+                // checked by the shared parser on unchanged input.
+                const auto end = std::min<std::size_t>(size, 256);
+                for (std::size_t i = 0; i + 3 < end; ++i) {
+                    if (data[i] == '\\' && data[i + 1] == 'u' &&
+                        (data[i + 2] == 'd' || data[i + 2] == 'D') &&
+                        ((data[i + 3] >= '8' && data[i + 3] <= '9') ||
+                         data[i + 3] == 'a' || data[i + 3] == 'A' ||
+                         data[i + 3] == 'b' || data[i + 3] == 'B')) {
+                        skip_bmp = true; break;
+                    }
+                }
             }
         }
-        if (compact_mode && !binary && PyUnicode_KIND(source_input) != PyUnicode_4BYTE_KIND) {
+        if (compact_mode && !skip_bmp && !binary && PyUnicode_KIND(source_input) != PyUnicode_4BYTE_KIND) {
             std::u16string narrow;
             const auto copy = [&](const auto* data) { narrow.assign(data, data + length); };
             if (PyUnicode_KIND(source_input) == PyUnicode_1BYTE_KIND) copy(PyUnicode_1BYTE_DATA(source_input));

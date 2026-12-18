@@ -58,7 +58,10 @@ A 64-slot cache per call reuses short keys and, on the ASCII path, short string
 values. Wider documents with at least 64 entries use a separate short-value cache
 that admits values on their second occurrence, keeping unique values from
 evicting keys. Both caches compare complete decoded spans; collisions replace
-one slot and no string identity is promised across calls.
+one slot and no string identity is promised across calls. After 64 probes,
+low-reuse value workloads discard that cache. A bounded lookahead after a narrow
+retry can skip BMP allocation for early astral escapes; it chooses storage only
+and never changes grammar validation.
 
 The shared native parser carries a per-call strict_json flag through compact,
 general and async paths. It restricts scanner productions without rewriting input
