@@ -132,14 +132,9 @@ def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
             and parse_int is None and parse_constant is None and allow_duplicate_keys is True
             and type(max_depth) is int and max_depth == 512 and max_size is None
             and max_int_digits is None and type(strict_json) is bool):
-        value = _input_data(s, None)
-        if isinstance(value, bytes):
-            encoding = json.detect_encoding(value)
-            if not (encoding == 'utf-8' and value.isascii()):
-                value = value.decode(encoding, errors='strict')
-        # Rare constants/long integers/warnings resolve their document lazily.
-        return _core.decode(value, 512, _decode_policy(value), JSON5DecodeError,
-                            JSON5LimitError, True, strict_json)
+        value = s if type(s) in (str, bytes) else _input_data(s, None)
+        return _core.decode_default(value, _decode_policy, JSON5DecodeError,
+                                    JSON5LimitError, strict_json)
     options = _decode_options(
         object_hook=object_hook, object_pairs_hook=object_pairs_hook, parse_float=parse_float,
         parse_int=parse_int, parse_constant=parse_constant, allow_duplicate_keys=allow_duplicate_keys,
@@ -151,15 +146,14 @@ def _loads(s, *, max_size, max_depth, allow_duplicate_keys, strict_json=False, *
     s = _input_data(s, max_size)
     # The remaining options are hooks and the explicit integer digit limit.
     direct = allow_duplicate_keys and all(value is None for value in policy_options.values())
+    if direct:
+        return _core.decode(s, min(max_depth, sys.maxsize), _decode_policy,
+                            JSON5DecodeError, JSON5LimitError, True, strict_json, True)
     if isinstance(s, bytes):
-        encoding = json.detect_encoding(s)
-        # Plain ASCII needs no intermediate Python str. Keep byte and character
-        # positions identical and let the error paths materialize text on demand.
-        if not (direct and encoding == 'utf-8' and s.isascii()):
-            s = s.decode(encoding, errors='strict')
+        s = s.decode(json.detect_encoding(s), errors='strict')
     policy = _decode_policy(s, allow_duplicate_keys=allow_duplicate_keys, **policy_options)
     return _core.decode(s, min(max_depth, sys.maxsize), policy, JSON5DecodeError,
-                        JSON5LimitError, direct, strict_json)
+                        JSON5LimitError, False, strict_json)
 
 
 class _GeneratorStop(Exception):

@@ -37,42 +37,51 @@ for diagnostics. When the scanner decodes escapes, the native buffer stays
 alive through conversion.
 
 The parser uses an explicit stack with a configurable depth ceiling (512 by
-default). Native parsing releases the GIL through an exception-safe thread-state
-guard. Synchronous input copying and Python conversion retain the GIL. The
+default). Native parsing of more than 4,096 characters releases the GIL through
+an exception-safe thread-state guard. Bounded smaller synchronous scans retain
+it to avoid thread-state handoff overhead. Synchronous input copying and Python conversion retain the GIL. The
 binding owns references with RAII and runs hooks on the calling thread.
 
 Default synchronous decoding uses compact storage when duplicates are allowed,
 there are no hooks or explicit integer digit limit, and the input has fewer
-than 2²⁹ characters. ASCII input uses one byte per character while its decoded
-escapes remain ASCII.
-Other input uses UTF-32. The parser records containers before their children,
+than 2²⁹ characters. Latin-1 input uses one byte per character, BMP input uses two, and other input
+uses four. Escapes that exceed the selected width request a wider native-only
+retry from unchanged input, before Python conversion or callbacks. Surrogate
+pairs combine only when both halves are adjacent escaped sequences. The parser records containers before their children,
 fills in each child count at close and stores keys immediately before values.
 The binding attaches completed values to their parents in order. Only open
 containers stay on the stack. Each Python list gets exactly the number of
 slots the parser counted. The binding initializes them with `None` before
 converting children, so reentrant Python code cannot see uninitialized slots.
 Each completed child replaces its placeholder in source order.
-A 64-slot cache per call reuses short keys and,
-on the ASCII path, short string values. It compares all characters before
-reusing a Python string. A collision replaces just one slot.
+A 64-slot cache per call reuses short keys and, on the ASCII path, short string
+values. Wider documents with at least 64 entries use a separate short-value cache
+that admits values on their second occurrence, keeping unique values from
+evicting keys. Both caches compare complete decoded spans; collisions replace
+one slot and no string identity is promised across calls.
 
 The shared native parser carries a per-call strict_json flag through compact,
 general and async paths. It restricts scanner productions without rewriting input
 or delegating to a second parser. The one-byte scanner finds string closing quotes
 with memchr and checks raw control characters in a vectorizable pass, retaining
-explicit lengths and source positions.
+explicit lengths and source positions. Unescaped wide documents use vectorizable
+control-character checks; documents containing escapes keep the scalar scanner.
 
-For binary input the facade checks the encoding first. If UTF-8 bytes contain
-only ASCII, default synchronous decoding can pass immutable
-bytes directly to the binding. Mutable buffers are still copied first. The
-compact parser scans its own copy with the GIL released. Once the GIL is
-restored, unescaped documents can free the copy and read the
-original immutable input during conversion. Escaped ASCII documents retain their
-mutated native source through Python conversion. An escaped non-ASCII code point
-requests a native-only UTF-32 retry from the unchanged caller input, before any
-Python conversion or hook. This shares the grammar and source positions.
-The call arguments keep the input alive.
+For default synchronous binary input the binding detects UTF-8/16/32 using the
+same BOM and leading-NUL precedence as `json.detect_encoding`. Ordinary ASCII
+UTF-8 needs no intermediate Python string or codec lookup. Other input is decoded
+strictly by CPython before parsing, preserving UnicodeDecodeError details and
+precedence. Mutable buffers are copied by the facade first. The compact parser
+scans an owned native copy. Unescaped Latin-1 documents can free that copy and
+borrow the original immutable input during conversion; escaped documents retain
+their mutated native source. Call arguments and owned normalized text keep the
+input alive, including on failure. Source offsets remain Python character indices.
 Syntax, depth and integer limit errors still carry decoded text.
+
+The default synchronous entry points use vectorcall rather than packing/parsing
+the full option tuple. The decoder creates its Python policy only on the first
+warning, constant or long-integer event; ordinary values need no closure. Custom
+hooks retain the existing policy setup and calling-thread behavior.
 
 Larger inputs, custom policies and async decoding use the general UTF-32
 representation. Each value carries its key range, if any. Containers follow
@@ -194,6 +203,13 @@ one pass when no escaping is needed. Other fields use the full escape rules.
 Unescaped string runs and Unicode escapes are appended in batches.
 On the general path the Python snapshot and native arena coexist during rendering.
 Graph traversal, number conversions, copying and Python str construction retain the GIL.
+
+Synchronous built-in rendering also avoids a GIL handoff for bounded small work:
+at most 64 tokens and 4,096 stored text characters, without pretty printing and
+with separators of at most four characters each. Larger or general snapshot
+rendering releases the GIL as before. These thresholds are implementation details;
+synchronous calls still occupy their caller and async worker behavior is unchanged.
+
 The synchronous path does not yield cooperatively. `load`/`dump` buffer complete
 documents, then
 perform synchronous 64 Ki-unit I/O with explicit short-write retries. Setuptools
@@ -225,7 +241,7 @@ use that same bundle through a separate OIDC-enabled publishing job. See
 Decode pipeline:
 
 ```text
-input -> validate/snapshot -> detect encoding -> owned ASCII or UTF-32 source
+input -> validate/snapshot -> detect encoding -> owned Latin-1/BMP/UTF-32 source
       -> lexer/parser -> native arena -> Python conversion + hooks -> result
 ```
 
@@ -281,7 +297,7 @@ Reentrant calls from hooks get fresh state and must not corrupt the outer call.
 
 ## Sync and async execution
 
-The synchronous path completes the same pipeline inline, releasing the GIL during
+The synchronous path completes the same pipeline inline, releasing the GIL for larger
 native-only phases. Python hooks run in the calling thread. The async facade uses
 the running loop and a shared executor (initially asyncio's default executor),
 with no new event loop or executor per call.

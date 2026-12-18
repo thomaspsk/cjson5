@@ -390,9 +390,7 @@ def dumps(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
             and type(max_depth) is int and max_depth == 512 and max_size is None
             and max_int_digits is None and native_types is False and omit_microseconds is False
             and utc_z is False and non_str_keys is False):
-        result = _core.try_encode(obj, 512, True, True, False, False, None,
-                                  ', ', ': ', sys.maxsize, JSON5LimitError,
-                                  None, None, True, False)
+        result = _core.encode_default(obj, JSON5LimitError, False)
         if result is not None:
             return result
     result = _configured_encode(
@@ -425,9 +423,7 @@ def dumps_bytes(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
             and type(max_depth) is int and max_depth == 512 and max_size is None
             and max_int_digits is None and native_types is False and omit_microseconds is False
             and utc_z is False and non_str_keys is False):
-        result = _core.try_encode(obj, 512, True, True, False, False, None,
-                                  ', ', ': ', sys.maxsize, JSON5LimitError,
-                                  None, None, True, True)
+        result = _core.encode_default(obj, JSON5LimitError, True)
         if result is not None:
             return result
     result = _configured_encode(

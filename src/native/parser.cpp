@@ -72,15 +72,19 @@ class Parser {
     std::size_t pos = 0;
     std::vector<Frame> stack;
 
-    char32_t peek() const { return pos < source.size() ? source[pos] : U'\0'; }
+    char32_t unit(std::size_t at) const {
+        return sizeof(typename Source::value_type) == 1 ?
+            static_cast<unsigned char>(source[at]) : static_cast<char32_t>(source[at]);
+    }
+    char32_t peek() const { return pos < source.size() ? unit(pos) : U'\0'; }
     bool take(char32_t c) {
-        if (pos < source.size() && static_cast<char32_t>(source[pos]) == c) { ++pos; return true; }
+        if (pos < source.size() && unit(pos) == c) { ++pos; return true; }
         return false;
     }
     void trivia() {
         while (pos < source.size()) {
             poll();
-            const char32_t c = source[pos];
+            const char32_t c = unit(pos);
             if (c == U' ' || c == U'\t' || c == U'\r' || c == U'\n' ||
                 (!strict && ((c >= U'\t' && c <= U'\r') || (c >= 128 && whitespace(c))))) ++pos;
             else if (!strict && c == U'/' && source.size() - pos >= 2) {
@@ -135,11 +139,37 @@ class Parser {
                 return length;
             }
         }
+        if (sizeof(typename Source::value_type) > 1 && !source_escapes) {
+            const auto begin = source.begin() + pos;
+            const auto end = std::find(begin, source.end(), quote);
+            {
+                unsigned flags = 0;
+                for (auto it = begin; it != end; ++it) {
+                    const auto c = static_cast<char32_t>(*it);
+                    flags |= (strict ? c < 0x20 : c == U'\r' || c == U'\n') |
+                        ((!strict && (c == 0x2028 || c == 0x2029)) ? 2u : 0u);
+                }
+                if (flags) {
+                    for (auto it = begin; it != end; ++it) {
+                        const auto c = static_cast<char32_t>(*it);
+                        const auto at = static_cast<std::size_t>(it - source.begin());
+                        if (strict ? c < 0x20 : c == U'\r' || c == U'\n')
+                            throw ParseError("Unescaped control character", at);
+                        if (!strict && (c == 0x2028 || c == 0x2029) && doc.raw_separator == std::u32string::npos)
+                            doc.raw_separator = at;
+                    }
+                }
+                pos = static_cast<std::size_t>(end - source.begin());
+                if (end == source.end()) throw ParseError("Unterminated string", pos);
+                ++pos;
+                return static_cast<std::size_t>(end - begin);
+            }
+        }
         auto write = start;
         while (pos < source.size()) {
             poll();
             const auto at = pos;
-            char32_t c = source[pos++];
+            char32_t c = unit(pos++);
             if (c == quote) return write - start;
             if (c == U'\r' || c == U'\n') throw ParseError("Unescaped line break", at);
             if (strict && c < 0x20) throw ParseError("Unescaped control character", at);
@@ -153,7 +183,7 @@ class Parser {
                 continue;
             }
             if (pos == source.size()) throw ParseError("Incomplete escape", pos);
-            c = source[pos++];
+            c = unit(pos++);
             if (line_end(c) && !strict) {
                 if (c == U'\r') take(U'\n');
                 continue;
@@ -194,7 +224,8 @@ class Parser {
                 default:
                     if (digit(c)) throw ParseError("Invalid decimal escape", pos - 1);
             }
-            if (sizeof(typename Source::value_type) == 1 && c >= 128) throw RequiresUnicode();
+            if ((sizeof(typename Source::value_type) == 1 && c > 0xff) ||
+                (sizeof(typename Source::value_type) == 2 && c > 0xffff)) throw RequiresUnicode();
             doc.source[write++] = static_cast<typename Source::value_type>(c);
         }
         throw ParseError("Unterminated string", pos);
@@ -207,7 +238,7 @@ class Parser {
         while (pos < source.size()) {
             poll();
             const auto at = pos;
-            char32_t c = source[pos];
+            char32_t c = unit(pos);
             if (c == U'\\') {
                 ++pos;
                 if (!take(U'u')) throw ParseError("Expected identifier Unicode escape", pos);
@@ -218,7 +249,8 @@ class Parser {
                 if (!key_character(c, write == start)) break;
                 ++pos;
             }
-            if (sizeof(typename Source::value_type) == 1 && c >= 128) throw RequiresUnicode();
+            if ((sizeof(typename Source::value_type) == 1 && c > 0xff) ||
+                (sizeof(typename Source::value_type) == 2 && c > 0xffff)) throw RequiresUnicode();
             if (write != at || static_cast<char32_t>(source[at]) != c)
                 doc.source[write] = static_cast<typename Source::value_type>(c);
             ++write;
@@ -384,11 +416,24 @@ CompactDocument<char> parse_ascii(std::string&& source, std::size_t max_depth, b
     if (flags & 0x80) throw std::invalid_argument("Expected ASCII");
     return Parser<CompactDocument<char>>(std::move(source), max_depth, nullptr, strict_json, (flags & 1) != 0).run();
 }
+CompactDocument<char> parse_latin1(std::string&& source, std::size_t max_depth, bool strict_json) {
+    if (source.size() > CompactDocument<char>::max_length)
+        throw std::length_error("Input too long for compact representation");
+    const bool escaped = source.find('\\') != std::string::npos;
+    return Parser<CompactDocument<char>>(std::move(source), max_depth, nullptr, strict_json, escaped).run();
+}
+CompactDocument<char16_t> parse_bmp(std::u16string&& source, std::size_t max_depth, bool strict_json) {
+    if (source.size() > CompactDocument<char16_t>::max_length)
+        throw std::length_error("Input too long for compact representation");
+    const bool escaped = source.find(u'\\') != std::u16string::npos;
+    return Parser<CompactDocument<char16_t>>(std::move(source), max_depth, nullptr, strict_json, escaped).run();
+}
 CompactDocument<char32_t> parse_compact(std::u32string&& source, std::size_t max_depth, bool strict_json) {
     // All offsets, token lengths and child counts are bounded by source length.
     if (source.size() > CompactDocument<char32_t>::max_length)
         throw std::length_error("Input too long for compact representation");
-    return Parser<CompactDocument<char32_t>>(std::move(source), max_depth, nullptr, strict_json).run();
+    const bool escaped = source.find(U'\\') != std::u32string::npos;
+    return Parser<CompactDocument<char32_t>>(std::move(source), max_depth, nullptr, strict_json, escaped).run();
 }
 TextView ParsedDocument::text(const ParsedNode& node) const {
     if (node.container() || node.pos >= source.size())

@@ -21,25 +21,52 @@ namespace {
 struct Decref { void operator()(PyObject* value) const { Py_XDECREF(value); } };
 using Owned = std::unique_ptr<PyObject, Decref>;
 struct Detached {
-    PyThreadState* state = PyEval_SaveThread();
-    ~Detached() { PyEval_RestoreThread(state); }
+    PyThreadState* state;
+    explicit Detached(bool release = true) : state(release ? PyEval_SaveThread() : nullptr) {}
+    ~Detached() { if (state) PyEval_RestoreThread(state); }
 };
 Owned unicode(cjson5::TextView text) {
     return Owned(PyUnicode_FromKindAndData(
         PyUnicode_4BYTE_KIND, text.data, static_cast<Py_ssize_t>(text.size)));
 }
+Owned unicode(cjson5::BasicTextView<char16_t> text) {
+    return Owned(PyUnicode_FromKindAndData(
+        PyUnicode_2BYTE_KIND, text.data, static_cast<Py_ssize_t>(text.size)));
+}
 Owned unicode(cjson5::BasicTextView<char> text) {
     return Owned(PyUnicode_FromKindAndData(
         PyUnicode_1BYTE_KIND, text.data, static_cast<Py_ssize_t>(text.size)));
 }
-Owned callback(PyObject* policy, const char* kind, PyObject* payload, std::size_t pos) {
-    return Owned(PyObject_CallFunction(policy, "sOn", kind, payload,
+struct DecodePolicy {
+    PyObject* supplied;
+    PyObject* input;
+    bool lazy;
+    Owned resolved;
+    DecodePolicy(PyObject* callback, PyObject* source, bool factory)
+        : supplied(callback), input(source), lazy(factory) {}
+    PyObject* get() {
+        if (!lazy) return supplied;
+        if (!resolved) {
+            resolved.reset(PyObject_CallOneArg(supplied, input));
+            if (!resolved) return nullptr;
+            if (!PyCallable_Check(resolved.get())) {
+                PyErr_SetString(PyExc_TypeError, "Decode policy factory must return a callable");
+                return nullptr;
+            }
+        }
+        return resolved.get();
+    }
+};
+Owned callback(DecodePolicy& policy, const char* kind, PyObject* payload, std::size_t pos) {
+    auto* callable = policy.get();
+    if (!callable) return nullptr;
+    return Owned(PyObject_CallFunction(callable, "sOn", kind, payload,
                                       static_cast<Py_ssize_t>(pos)));
 }
 // Only called for complete, validated numeric tokens. Keep spellings for
 // hooks, large integers, exponents and any unusual floating environment.
 template<class Char>
-Owned number(cjson5::Kind kind, cjson5::BasicTextView<Char> view, PyObject* policy,
+Owned number(cjson5::Kind kind, cjson5::BasicTextView<Char> view, DecodePolicy& policy,
              std::size_t pos, bool direct) {
     using cjson5::Kind;
     if (direct && view.size && view.size <= 19 &&
@@ -88,35 +115,45 @@ Owned number(cjson5::Kind kind, cjson5::BasicTextView<Char> view, PyObject* poli
         kind == Kind::floating ? "float" : "constant", text.get(), pos);
 }
 
-// One per-call cache keeps repeated field names and short ASCII values.
-// A collision only replaces a slot. Compare the actual decoded code points.
 template<class Char>
 class StringCache {
     struct Slot { cjson5::BasicTextView<Char> text{}; Owned value; };
     Slot slots[64];
 public:
-    Owned get(cjson5::BasicTextView<Char> text) {
-        if (!text.size || text.size > 64) return unicode(text);
-        const auto index = (text.size * 17 + text.data[0] * 3 + text.data[text.size - 1]) % 64;
+    Owned make(cjson5::BasicTextView<Char> text) {
+        return unicode(text);
+    }
+    Owned get(cjson5::BasicTextView<Char> text, bool admit = true) {
+        if (!text.size || text.size > 64) return make(text);
+        const auto index = (text.size * 17 + static_cast<std::uint32_t>(text.data[0]) * 3 +
+                            static_cast<std::uint32_t>(text.data[text.size - 1])) % 64;
         auto& slot = slots[index];
-        if (slot.value && slot.text.size == text.size &&
-            std::equal(text.data, text.data + text.size, slot.text.data))
-            return Owned(Py_NewRef(slot.value.get()));
+        if (slot.text.size == text.size && slot.text.data &&
+            std::equal(text.data, text.data + text.size, slot.text.data)) {
+            if (!slot.value) slot.value = make(text);
+            return Owned(Py_XNewRef(slot.value.get()));
+        }
         slot.text = text;
-        slot.value = unicode(text);
+        slot.value.reset();
+        // Unique values avoid a second owned reference; repeated values are
+        // admitted on their second occurrence. Keys use a separate cache.
+        if (!admit) return make(text);
+        slot.value = make(text);
         return Owned(Py_XNewRef(slot.value.get()));
     }
 };
 
 template<class Char>
-PyObject* convert_compact(const cjson5::CompactDocument<Char>& doc, PyObject* policy,
-                          cjson5::BasicTextView<Char> input) {
+PyObject* convert_compact(const cjson5::CompactDocument<Char>& doc, DecodePolicy& policy,
+                          cjson5::BasicTextView<Char> input, bool unicode_values = sizeof(Char) > 1) {
     using cjson5::Kind;
     if (doc.raw_separator != std::u32string::npos &&
         !callback(policy, "warning", Py_None, doc.raw_separator)) return nullptr;
     struct Frame { Owned container, key; std::size_t remaining; };
     std::vector<Frame> stack;
     StringCache<Char> strings;
+    std::unique_ptr<StringCache<Char>> values;
+    if (unicode_values && doc.nodes.size() >= 64) values.reset(new StringCache<Char>);
     Owned result;
     for (const auto& entry : doc.nodes) {
         if (result) throw std::logic_error("Extra decoded value");
@@ -147,7 +184,8 @@ PyObject* convert_compact(const cjson5::CompactDocument<Char>& doc, PyObject* po
             result.reset(PyBool_FromLong(entry.size == 4));
         } else if (kind == Kind::string) {
             const auto span = doc.text(input, entry);
-            result = sizeof(Char) == 1 ? strings.get(span) : unicode(span);
+            result = !unicode_values ? strings.get(span) :
+                values ? values->get(span, false) : strings.make(span);
         } else result = number(kind, doc.text(input, entry), policy, entry.pos, true);
         if (!result) return nullptr;
         // Attach each completed value immediately. Only unfinished ancestors
@@ -174,7 +212,7 @@ PyObject* convert_compact(const cjson5::CompactDocument<Char>& doc, PyObject* po
     return result.release();
 }
 
-PyObject* convert(const cjson5::ParsedDocument& doc, PyObject* policy, bool direct) {
+PyObject* convert(const cjson5::ParsedDocument& doc, DecodePolicy& policy, bool direct) {
     if (doc.raw_separator != std::u32string::npos) {
         auto warned = callback(policy, "warning", Py_None, doc.raw_separator);
         if (!warned) return nullptr;
@@ -225,100 +263,159 @@ PyObject* convert(const cjson5::ParsedDocument& doc, PyObject* policy, bool dire
     return values.back().object.release();
 }
 
+// Match json.detect_encoding: UTF-32 BOM before UTF-16, then UTF-8 BOM,
+// then the leading-NUL patterns. No codec lookup on ordinary ASCII UTF-8.
+Owned normalize_binary(PyObject* input) {
+    const auto* bytes = reinterpret_cast<const unsigned char*>(PyBytes_AS_STRING(input));
+    const auto size = static_cast<std::size_t>(PyBytes_GET_SIZE(input));
+    const char* encoding = nullptr;
+    if (size >= 4 && ((bytes[0] == 0 && bytes[1] == 0 && bytes[2] == 0xfe && bytes[3] == 0xff) ||
+                      (bytes[0] == 0xff && bytes[1] == 0xfe && bytes[2] == 0 && bytes[3] == 0))) encoding = "utf-32";
+    else if (size >= 2 && ((bytes[0] == 0xfe && bytes[1] == 0xff) ||
+                           (bytes[0] == 0xff && bytes[1] == 0xfe))) encoding = "utf-16";
+    else if (size >= 3 && bytes[0] == 0xef && bytes[1] == 0xbb && bytes[2] == 0xbf) encoding = "utf-8-sig";
+    else if (size >= 4) {
+        if (!bytes[0]) encoding = bytes[1] ? "utf-16-be" : "utf-32-be";
+        else if (!bytes[1]) encoding = bytes[2] || bytes[3] ? "utf-16-le" : "utf-32-le";
+    } else if (size == 2) {
+        if (!bytes[0]) encoding = "utf-16-be";
+        else if (!bytes[1]) encoding = "utf-16-le";
+    }
+    unsigned flags = 0;
+    if (!encoding) for (std::size_t i = 0; i < size; ++i) flags |= bytes[i];
+    if (!encoding && !(flags & 0x80)) return Owned(Py_NewRef(input));
+    return Owned(PyUnicode_Decode(reinterpret_cast<const char*>(bytes),
+        static_cast<Py_ssize_t>(size), encoding ? encoding : "utf-8", "strict"));
+}
+
 Owned decoded_text(PyObject* input) {
     if (PyBytes_CheckExact(input))
-        return Owned(PyUnicode_DecodeASCII(PyBytes_AS_STRING(input), PyBytes_GET_SIZE(input), nullptr));
+        return Owned(PyUnicode_DecodeUTF8(PyBytes_AS_STRING(input), PyBytes_GET_SIZE(input), "strict"));
     return Owned(Py_NewRef(input));
 }
 
 // The facade passes immutable text or plain ASCII bytes for direct decoding.
-PyObject* decode(PyObject*, PyObject* args) {
-    PyObject *input, *policy, *decode_error, *limit_error, *direct = Py_False, *strict = Py_False;
-    Py_ssize_t depth;
-    if (!PyArg_ParseTuple(args, "OnOOO|O!O!:decode", &input, &depth, &policy,
-                          &decode_error, &limit_error, &PyBool_Type, &direct, &PyBool_Type, &strict)) return nullptr;
-    const bool binary = PyBytes_CheckExact(input) && direct == Py_True;
+PyObject* decode_impl(PyObject* input, Py_ssize_t depth, PyObject* policy_arg,
+                      PyObject* decode_error, PyObject* limit_error,
+                      bool direct, bool strict, bool lazy) {
+    bool binary = PyBytes_CheckExact(input) && direct;
     if ((!binary && !PyUnicode_Check(input)) || depth < 0 ||
-        !PyCallable_Check(policy) || !PyExceptionClass_Check(decode_error) ||
+        !PyCallable_Check(policy_arg) || !PyExceptionClass_Check(decode_error) ||
         !PyExceptionClass_Check(limit_error)) {
         PyErr_SetString(PyExc_TypeError, "Invalid internal decode arguments");
         return nullptr;
     }
+    Owned normalized;
+    PyObject* source_input = input;
     try {
-        std::u32string source;
-        const auto length = binary ? PyBytes_GET_SIZE(input) : PyUnicode_GetLength(input);
-        if (length < 0) return nullptr;
-        const bool compact_mode = direct == Py_True && static_cast<std::size_t>(length) <=
-            cjson5::CompactDocument<char32_t>::max_length;
-        if (compact_mode && (binary || PyUnicode_IS_ASCII(input))) {
-            const auto* data = binary ? PyBytes_AS_STRING(input) :
-                reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(input));
+        if (binary) {
+            normalized = normalize_binary(input);
+            if (!normalized) return nullptr;
+            source_input = normalized.get();
+            binary = PyBytes_CheckExact(source_input);
+        }
+        DecodePolicy policy(policy_arg, source_input, lazy);
+        auto length = binary ? PyBytes_GET_SIZE(source_input) : PyUnicode_GET_LENGTH(source_input);
+        const bool compact_mode = direct && static_cast<std::size_t>(length) <=
+            cjson5::CompactDocument<char>::max_length;
+        if (compact_mode && (binary || PyUnicode_KIND(source_input) == PyUnicode_1BYTE_KIND)) {
+            const auto* data = binary ? PyBytes_AS_STRING(source_input) :
+                reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(source_input));
             const auto size = static_cast<std::size_t>(length);
             const bool escaped = std::memchr(data, '\\', size) != nullptr;
             try {
-                std::string bytes(data, size);
                 cjson5::CompactDocument<char> compact;
                 {
-                    Detached detached;
-                    compact = cjson5::parse_ascii(std::move(bytes), static_cast<std::size_t>(depth), strict == Py_True);
+                    std::string bytes(data, size);
+                    Detached detached(size > 4096);
+                    compact = cjson5::parse_latin1(std::move(bytes), static_cast<std::size_t>(depth), strict);
                 }
-                if (escaped)
-                    return convert_compact(compact, policy, {compact.source.data(), compact.source.size()});
-                // Unescaped documents can borrow the immutable caller input.
+                const bool unicode_values = !binary && !PyUnicode_IS_ASCII(source_input);
+                if (escaped) return convert_compact(compact, policy, {compact.source.data(), compact.source.size()}, unicode_values);
                 std::string().swap(compact.source);
-                return convert_compact(compact, policy, {data, size});
+                return convert_compact(compact, policy, {data, size}, unicode_values);
             } catch (const cjson5::RequiresUnicode&) {
-                // Native-only speculation: retry from the unchanged input.
+                // Retry from immutable input before invoking any policy.
             }
         }
-        // Widen the entire range once, before detaching from Python.
-        const auto copy = [&](const auto* data) { source.assign(data, data + length); };
-        // Oversized ASCII documents use the general parser. Validate even
-        // private binding calls before widening bytes to code points.
+        if (compact_mode && !binary && PyUnicode_KIND(source_input) != PyUnicode_4BYTE_KIND) {
+            std::u16string narrow;
+            const auto copy = [&](const auto* data) { narrow.assign(data, data + length); };
+            if (PyUnicode_KIND(source_input) == PyUnicode_1BYTE_KIND) copy(PyUnicode_1BYTE_DATA(source_input));
+            else copy(PyUnicode_2BYTE_DATA(source_input));
+            try {
+                cjson5::CompactDocument<char16_t> compact;
+                {
+                    Detached detached(static_cast<std::size_t>(length) > 4096);
+                    compact = cjson5::parse_bmp(std::move(narrow), static_cast<std::size_t>(depth), strict);
+                }
+                return convert_compact(compact, policy, {compact.source.data(), compact.source.size()});
+            } catch (const cjson5::RequiresUnicode&) {}
+        }
+        // Oversized documents and hook-driven conversion retain the general
+        // code-point representation and its character-based offsets.
         if (binary) {
-            auto text = decoded_text(input);
-            if (!text) return nullptr;
-            copy(PyUnicode_1BYTE_DATA(text.get()));
-        } else switch (PyUnicode_KIND(input)) {
-            case PyUnicode_1BYTE_KIND: copy(PyUnicode_1BYTE_DATA(input)); break;
-            case PyUnicode_2BYTE_KIND: copy(PyUnicode_2BYTE_DATA(input)); break;
-            case PyUnicode_4BYTE_KIND: copy(PyUnicode_4BYTE_DATA(input)); break;
+            normalized = decoded_text(source_input);
+            if (!normalized) return nullptr;
+            source_input = normalized.get();
+            policy.input = source_input;
+            length = PyUnicode_GET_LENGTH(source_input);
+        }
+        std::u32string source;
+        const auto copy = [&](const auto* data) { source.assign(data, data + length); };
+        switch (PyUnicode_KIND(source_input)) {
+            case PyUnicode_1BYTE_KIND: copy(PyUnicode_1BYTE_DATA(source_input)); break;
+            case PyUnicode_2BYTE_KIND: copy(PyUnicode_2BYTE_DATA(source_input)); break;
+            case PyUnicode_4BYTE_KIND: copy(PyUnicode_4BYTE_DATA(source_input)); break;
             default: throw std::logic_error("Invalid Unicode storage kind");
         }
         if (compact_mode) {
             cjson5::CompactDocument<char32_t> compact;
             {
-                Detached detached;
-                compact = cjson5::parse_compact(std::move(source), static_cast<std::size_t>(depth), strict == Py_True);
+                Detached detached(static_cast<std::size_t>(length) > 4096);
+                compact = cjson5::parse_compact(std::move(source), static_cast<std::size_t>(depth), strict);
             }
             return convert_compact(compact, policy, {compact.source.data(), compact.source.size()});
         }
         cjson5::ParsedDocument doc;
         {
-            Detached detached;
-            doc = cjson5::parse(std::move(source), static_cast<std::size_t>(depth), nullptr, strict == Py_True);
+            Detached detached(static_cast<std::size_t>(length) > 4096);
+            doc = cjson5::parse(std::move(source), static_cast<std::size_t>(depth), nullptr, strict);
         }
-        return convert(doc, policy, direct == Py_True);
+        return convert(doc, policy, direct);
     } catch (const cjson5::DepthError& error) {
-        auto text = decoded_text(input);
+        auto text = decoded_text(source_input);
         if (!text) return nullptr;
+        const auto pos = error.pos;
         Owned instance(PyObject_CallFunction(limit_error, "snnOn", "max_depth", depth,
-            static_cast<Py_ssize_t>(error.observed), text.get(), static_cast<Py_ssize_t>(error.pos)));
+            static_cast<Py_ssize_t>(error.observed), text.get(), static_cast<Py_ssize_t>(pos)));
         if (instance) PyErr_SetObject(limit_error, instance.get());
     } catch (const cjson5::ParseError& error) {
-        auto text = decoded_text(input);
+        auto text = decoded_text(source_input);
         if (!text) return nullptr;
+        const auto pos = error.pos;
         Owned instance(PyObject_CallFunction(decode_error, "sOn", error.what(), text.get(),
-                                             static_cast<Py_ssize_t>(error.pos)));
+                                             static_cast<Py_ssize_t>(pos)));
         if (instance) PyErr_SetObject(decode_error, instance.get());
-    } catch (const std::bad_alloc&) {
-        PyErr_NoMemory();
-    } catch (const std::exception& error) {
-        PyErr_SetString(PyExc_RuntimeError, error.what());
-    } catch (...) {
-        PyErr_SetString(PyExc_RuntimeError, "Unexpected native exception");
-    }
+    } catch (const std::bad_alloc&) { PyErr_NoMemory(); }
+    catch (const std::exception& error) { PyErr_SetString(PyExc_RuntimeError, error.what()); }
+    catch (...) { PyErr_SetString(PyExc_RuntimeError, "Unexpected native exception"); }
     return nullptr;
+}
+PyObject* decode(PyObject*, PyObject* args) {
+    PyObject *input, *policy, *decode_error, *limit_error, *direct = Py_False, *strict = Py_False, *lazy = Py_False;
+    Py_ssize_t depth;
+    if (!PyArg_ParseTuple(args, "OnOOO|O!O!O!:decode", &input, &depth, &policy,
+                          &decode_error, &limit_error, &PyBool_Type, &direct, &PyBool_Type, &strict, &PyBool_Type, &lazy)) return nullptr;
+    return decode_impl(input, depth, policy, decode_error, limit_error,
+                       direct == Py_True, strict == Py_True, lazy == Py_True);
+}
+PyObject* decode_default(PyObject*, PyObject* const* args, Py_ssize_t count) {
+    if (count != 5 || !PyBool_Check(args[4])) {
+        PyErr_SetString(PyExc_TypeError, "decode_default takes input, policy factory, exceptions and strict flag");
+        return nullptr;
+    }
+    return decode_impl(args[0], 512, args[1], args[2], args[3], true, args[4] == Py_True, true);
 }
 // Copy every Python payload before detaching. No borrowed graph reaches render.
 bool append_unicode(PyObject* value, std::u32string& out, bool* large_unicode = nullptr) {
@@ -816,10 +913,10 @@ PyObject* encode_impl(PyObject* args, bool direct) {
         std::string output;
         std::u32string wide_output;
         // Avoid a UTF-8 round trip for large unescaped Unicode fields.
-        bool wide = false;
+        bool wide = false, small_builtin = false;
         auto render = [&](const auto& doc) {
             wide = binary != Py_True && !opts.ensure_ascii && large_unicode;
-            Detached detached;
+            Detached detached(!small_builtin);
             if (wide) wide_output = cjson5::render(doc, opts);
             else output = cjson5::render_utf8(doc, opts);
         };
@@ -832,6 +929,9 @@ PyObject* encode_impl(PyObject* args, bool direct) {
                 if (PyErr_Occurred()) return nullptr;
                 Py_RETURN_NONE;
             }
+            small_builtin = doc.tokens.size() <= 64 && doc.text.size() <= 4096 &&
+                doc.ascii.size() <= 4096 - doc.text.size() && !opts.pretty &&
+                opts.item_separator.size() <= 4 && opts.key_separator.size() <= 4;
             render(doc);
         } else {
             cjson5::Document doc;
@@ -864,7 +964,55 @@ PyObject* encode_impl(PyObject* args, bool direct) {
 PyObject* encode(PyObject*, PyObject* args) { return encode_impl(args, false); }
 PyObject* try_encode(PyObject*, PyObject* args) { return encode_impl(args, true); }
 
+// The Python facade has already checked the full default-option identities.
+// A small vectorcall entry avoids rebuilding/parsing a fifteen-item arg tuple.
+PyObject* encode_default(PyObject*, PyObject* const* args, Py_ssize_t count) {
+    if (count != 3) {
+        PyErr_SetString(PyExc_TypeError, "encode_default takes value, limit exception and bytes flag");
+        return nullptr;
+    }
+    auto* limit_error = args[1];
+    if (!PyExceptionClass_Check(limit_error) || !PyBool_Check(args[2])) {
+        PyErr_SetString(PyExc_TypeError, "Invalid internal default encode arguments");
+        return nullptr;
+    }
+    try {
+        cjson5::Builtins doc;
+        bool large_unicode = false;
+        if (!copy_builtins(args[0], 512, doc, large_unicode)) {
+            if (PyErr_Occurred()) return nullptr;
+            Py_RETURN_NONE;
+        }
+        cjson5::EncodeOptions options;
+        options.max_size = static_cast<std::size_t>(PY_SSIZE_T_MAX);
+        const bool small = doc.tokens.size() <= 64 && doc.text.size() <= 4096 &&
+                           doc.ascii.size() <= 4096 - doc.text.size();
+        std::string output;
+        {
+            Detached detached(!small);
+            output = cjson5::render_utf8(doc, options);
+        }
+        if (output.size() > static_cast<std::size_t>(PY_SSIZE_T_MAX)) throw std::bad_alloc();
+        return args[2] == Py_True ?
+            PyBytes_FromStringAndSize(output.data(), static_cast<Py_ssize_t>(output.size())) :
+            PyUnicode_DecodeUTF8(output.data(), static_cast<Py_ssize_t>(output.size()), nullptr);
+    } catch (const cjson5::OutputSizeError& error) {
+        Owned limit(PyLong_FromSize_t(error.limit));
+        Owned observed(PyLong_FromSize_t(error.limit + 1));
+        if (!limit || !observed) return nullptr;
+        Owned instance(PyObject_CallFunction(limit_error, "sOO", "max_size", limit.get(), observed.get()));
+        if (instance) PyErr_SetObject(limit_error, instance.get());
+    } catch (const std::bad_alloc&) { PyErr_NoMemory(); }
+    catch (const std::invalid_argument& error) { PyErr_SetString(PyExc_ValueError, error.what()); }
+    catch (const cjson5::ParseError& error) { PyErr_SetString(PyExc_ValueError, error.what()); }
+    catch (const std::exception& error) { PyErr_SetString(PyExc_RuntimeError, error.what()); }
+    catch (...) { PyErr_SetString(PyExc_RuntimeError, "Unexpected native exception"); }
+    return nullptr;
+}
+
 PyMethodDef methods[] = {
+    {"decode_default", _PyCFunction_CAST(decode_default), METH_FASTCALL, "Private default-option decode entry."},
+    {"encode_default", _PyCFunction_CAST(encode_default), METH_FASTCALL, "Private default-option encode entry."},
     {"try_encode", try_encode, METH_VARARGS, "Encode exact builtins, or return None for facade conversion."},
     {"job", cjson5_job, METH_VARARGS, "Private cancellable native arena operations."},
     {"decode", decode, METH_VARARGS, "Private native decode boundary."},

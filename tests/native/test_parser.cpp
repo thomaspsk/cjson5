@@ -32,7 +32,8 @@ void compare_entries(const cjson5::ParsedDocument& full,
         const auto actual = compact.text(entry);
         require(actual.size == expected.size);
         for (std::size_t i = 0; i < actual.size; ++i)
-            require(static_cast<char32_t>(actual.data[i]) == expected.data[i]);
+            require((sizeof(Char) == 1 ? static_cast<unsigned char>(actual.data[i]) :
+                    static_cast<char32_t>(actual.data[i])) == expected.data[i]);
     };
     for (const auto* node : order) {
         if (node->key.pos != std::u32string::npos) {
@@ -93,6 +94,14 @@ void attempt(const std::u32string& text, bool strict = false) {
     if (plain) {
         try { compare([&]{ return cjson5::parse_ascii(std::string(text.begin(), text.end()), 512, strict); }); }
         catch (const cjson5::RequiresUnicode&) {}  // Binding retries the already-compared UTF-32 path.
+    }
+    if (std::all_of(text.begin(), text.end(), [](char32_t c) { return c <= 0xff; })) {
+        try { compare([&]{ return cjson5::parse_latin1(std::string(text.begin(), text.end()), 512, strict); }); }
+        catch (const cjson5::RequiresUnicode&) {}
+    }
+    if (std::all_of(text.begin(), text.end(), [](char32_t c) { return c <= 0xffff; })) {
+        try { compare([&]{ return cjson5::parse_bmp(std::u16string(text.begin(), text.end()), 512, strict); }); }
+        catch (const cjson5::RequiresUnicode&) {}
     }
     if (strict) return;
     bool accepted = false;
