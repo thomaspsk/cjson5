@@ -63,8 +63,9 @@ low-reuse value workloads discard that cache. A bounded lookahead after a narrow
 retry can skip BMP allocation for early astral escapes; it chooses storage only
 and never changes grammar validation.
 
-The shared native parser carries a per-call strict_json flag through compact,
-general and async paths. It restricts scanner productions without rewriting input
+The shared native parser selects a JSON5 or strict-JSON template instance once
+per parse, across compact, general and async paths. The grammar implementation
+is shared; mode checks fold out of its inner scanner loops. It restricts scanner productions without rewriting input
 or delegating to a second parser. The one-byte scanner finds string closing quotes
 with memchr and checks raw control characters in a vectorizable pass, retaining
 explicit lengths and source positions. Unescaped wide documents use vectorizable

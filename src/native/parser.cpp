@@ -53,14 +53,14 @@ int hex(char32_t c) {
     if (c >= U'A' && c <= U'F') return static_cast<int>(c - U'A' + 10);
     return -1;
 }
-template<class Document>
+template<class Document, bool Strict = false>
 class Parser {
     Document doc;
     using Source = decltype(doc.source);
     const Source& source;
     const std::size_t max_depth;
     const std::atomic<bool>* cancel;
-    const bool strict;
+    static constexpr bool strict = Strict;
     const bool source_escapes;
     std::size_t next_check = 0;
     void poll() {
@@ -344,10 +344,10 @@ class Parser {
         stack.pop_back();
     }
 public:
-    Parser(Source&& text, std::size_t depth, const std::atomic<bool>* token, bool strict_json, bool escapes = true)
-        : source(doc.source), max_depth(depth), cancel(token), strict(strict_json), source_escapes(escapes) { doc.source = std::move(text); }
+    Parser(Source&& text, std::size_t depth, const std::atomic<bool>* token, bool /*strict_json*/, bool escapes = true)
+        : source(doc.source), max_depth(depth), cancel(token), source_escapes(escapes) { doc.source = std::move(text); }
     Parser(const Source& text, const std::atomic<bool>* token)
-        : source(text), max_depth(0), cancel(token), strict(false), source_escapes(false) {}
+        : source(text), max_depth(0), cancel(token), source_escapes(false) {}
     void literal() {
         check_cancel(cancel);
         const auto c = peek();
@@ -398,6 +398,12 @@ public:
         return std::move(doc);
     }
 };
+template<class Document>
+Document parse_owned(decltype(Document{}.source)&& source, std::size_t depth,
+                     const std::atomic<bool>* cancel, bool strict, bool escapes = true) {
+    if (strict) return Parser<Document, true>(std::move(source), depth, cancel, true, escapes).run();
+    return Parser<Document, false>(std::move(source), depth, cancel, false, escapes).run();
+}
 TextView view(const std::u32string& source, std::size_t start, std::size_t length) {
     if (start > source.size() || length > source.size() - start)
         throw std::out_of_range("Invalid parsed text span");
@@ -414,26 +420,26 @@ CompactDocument<char> parse_ascii(std::string&& source, std::size_t max_depth, b
     for (const unsigned char c : source)
         flags |= (c & 0x80) | (c == '\\');
     if (flags & 0x80) throw std::invalid_argument("Expected ASCII");
-    return Parser<CompactDocument<char>>(std::move(source), max_depth, nullptr, strict_json, (flags & 1) != 0).run();
+    return parse_owned<CompactDocument<char>>(std::move(source), max_depth, nullptr, strict_json, (flags & 1) != 0);
 }
 CompactDocument<char> parse_latin1(std::string&& source, std::size_t max_depth, bool strict_json) {
     if (source.size() > CompactDocument<char>::max_length)
         throw std::length_error("Input too long for compact representation");
     const bool escaped = source.find('\\') != std::string::npos;
-    return Parser<CompactDocument<char>>(std::move(source), max_depth, nullptr, strict_json, escaped).run();
+    return parse_owned<CompactDocument<char>>(std::move(source), max_depth, nullptr, strict_json, escaped);
 }
 CompactDocument<char16_t> parse_bmp(std::u16string&& source, std::size_t max_depth, bool strict_json) {
     if (source.size() > CompactDocument<char16_t>::max_length)
         throw std::length_error("Input too long for compact representation");
     const bool escaped = source.find(u'\\') != std::u16string::npos;
-    return Parser<CompactDocument<char16_t>>(std::move(source), max_depth, nullptr, strict_json, escaped).run();
+    return parse_owned<CompactDocument<char16_t>>(std::move(source), max_depth, nullptr, strict_json, escaped);
 }
 CompactDocument<char32_t> parse_compact(std::u32string&& source, std::size_t max_depth, bool strict_json) {
     // All offsets, token lengths and child counts are bounded by source length.
     if (source.size() > CompactDocument<char32_t>::max_length)
         throw std::length_error("Input too long for compact representation");
     const bool escaped = source.find(U'\\') != std::u32string::npos;
-    return Parser<CompactDocument<char32_t>>(std::move(source), max_depth, nullptr, strict_json, escaped).run();
+    return parse_owned<CompactDocument<char32_t>>(std::move(source), max_depth, nullptr, strict_json, escaped);
 }
 TextView ParsedDocument::text(const ParsedNode& node) const {
     if (node.container() || node.pos >= source.size())
@@ -447,7 +453,7 @@ TextView ParsedDocument::key(const ParsedNode& node) const {
 }
 ParsedDocument parse(std::u32string&& source, std::size_t max_depth,
                      const std::atomic<bool>* cancel, bool strict_json) {
-    return Parser<ParsedDocument>(std::move(source), max_depth, cancel, strict_json).run();
+    return parse_owned<ParsedDocument>(std::move(source), max_depth, cancel, strict_json);
 }
 ParsedDocument parse(const std::u32string& source, std::size_t max_depth,
                      const std::atomic<bool>* cancel, bool strict_json) {
