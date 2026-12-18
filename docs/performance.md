@@ -324,3 +324,15 @@ General UTF-8 decoding and call overhead still leave room for optimization; the
 reported gains do not establish universal parity with reference libraries.
 The original hs-utils aiohttp benchmark remains unavailable/private, so HTTP
 throughput/p99 claims remain unverified.
+
+## Unicode and synchronous call overhead
+
+The [current matched comparison](benchmarking.md#unicode-and-call-overhead-comparison)
+uses the same frozen harness/interpreter on a fresh original-PR control and the
+candidate. It reports every workload, including unique short Unicode collections
+and escaped-input limits. The implementation uses width-aware compact storage,
+vectorizable unescaped wide-string scans, bounded Unicode value-cache probing,
+lazy default decode policies and smaller native call entries. Tiny native work
+can retain the GIL within documented implementation bounds; larger/general work
+and async workers retain their existing release behavior. The HTTP harness remains
+unavailable, so these results support serialization claims only.
