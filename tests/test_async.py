@@ -45,6 +45,21 @@ class Writer:
 
 
 class AsyncTests(unittest.IsolatedAsyncioTestCase):
+    async def test_sync_utf8_render_matches_async_unicode_and_character_caps(self):
+        boundaries = ''.join(map(chr, (0, 0x7f, 0x80, 0x7ff, 0x800, 0xd7ff,
+                                       0xd800, 0xdfff, 0xe000, 0xffff, 0x10000, 0x10ffff)))
+        for copies in (3, 6000):
+            value = {boundaries: [boundaries * copies, '', True, None, -12, .125]}
+            for ascii_only in (False, True):
+                for pretty in (None, 2):
+                    options = dict(ensure_ascii=ascii_only, indent=pretty)
+                    expected = await cjson5.adumps(value, **options)
+                    actual = cjson5.dumps(value, **options)
+                    self.assertEqual(expected, actual)
+                    self.assertEqual(actual, cjson5.dumps(value, max_size=len(actual), **options))
+                    with self.assertRaises(cjson5.JSON5LimitError):
+                        cjson5.dumps(value, max_size=len(actual) - 1, **options)
+
     async def test_decoded_spans_across_transfer_boundaries(self):
         # Escapes shorten both keys and values. Keep original positions for
         # duplicate diagnostics, even after several 64 Ki transfers.

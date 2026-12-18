@@ -1,5 +1,6 @@
 """Reproducible inputs/report comparisons, without optional packages or speed gates."""
 import copy
+import csv
 import hashlib
 import importlib
 import json
@@ -7,7 +8,9 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
+import zipfile
 from unittest.mock import patch
 
 from benchmarks import libraries
@@ -123,6 +126,97 @@ class BenchmarkTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 libraries.installation_artifact(path, '0.1.0rc3')
 
+    def test_checkout_cannot_claim_a_wheel(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'run'
+            for flags in (['--installation-report', 'report.json'],
+                          ['--wheel', 'candidate.whl', '--installation-report', 'report.json'],
+                          ['--installed-package', '--installation-report', 'report.json']):
+                result = subprocess.run([sys.executable, str(ROOT / 'benchmarks/libraries.py'),
+                                         '--output', str(output), *flags], capture_output=True)
+                self.assertEqual(2, result.returncode)
+                self.assertIn(b'wheel identification requires', result.stderr)
+                self.assertFalse(output.exists())
+        bad = dict(self.baseline, package_mode='checkout', package_artifact={'filename': 'bad.whl'})
+        with self.assertRaisesRegex(ValueError, 'checkout'):
+            libraries.report_rows(bad)
+
+    def test_wheel_matches_both_report_and_loaded_modules(self):
+        with tempfile.TemporaryDirectory() as directory:
+            wheel = Path(directory) / 'cjson5-1.0-cp312-cp312-test.whl'
+            modules = {'cjson5/__init__.py': b'facade', 'cjson5/_core.so': b'native'}
+            with zipfile.ZipFile(wheel, 'w') as archive:
+                for name, data in modules.items():
+                    archive.writestr(name, data)
+            artifact = dict(filename=wheel.name, sha256=hashlib.sha256(wheel.read_bytes()).hexdigest())
+            hashes = {name: hashlib.sha256(data).hexdigest() for name, data in modules.items()}
+            libraries.verify_wheel(wheel, artifact, '1.0', hashes)
+            for bad in (dict(artifact, sha256='0' * 64), dict(artifact, filename='other.whl')):
+                with self.assertRaisesRegex(ValueError, 'installation report'):
+                    libraries.verify_wheel(wheel, bad, '1.0', hashes)
+            for name in (*modules, 'cjson5/missing.py'):
+                with self.assertRaisesRegex(ValueError, 'wheel'):
+                    libraries.verify_wheel(wheel, artifact, '1.0', {**hashes, name: '0' * 64})
+
+    def test_retained_size_counts_distinct_objects_and_shared_references(self):
+        key = 'same string'
+        child = [key, None]
+        other = child.copy()
+        result = {key: [child, child, other]}
+        expected = sum(map(sys.getsizeof, (result, key, result[key], child, other, None)))
+        self.assertEqual(expected, libraries.retained_bytes(result))
+        for output in ('π😀', b'encoded'):
+            self.assertEqual(sys.getsizeof(output), libraries.retained_bytes(output))
+        chain = None
+        for _ in range(2000):
+            chain = [chain]
+        self.assertEqual(2000 * sys.getsizeof([None]) + sys.getsizeof(None),
+                         libraries.retained_bytes(chain))
+
+    def test_result_traversal_follows_peak_capture_and_works_without_rss(self):
+        args = SimpleNamespace(library='json', case='singletons', count=3,
+                               operation='loads_bytes', measure='memory')
+        measure = libraries.retained_bytes
+        for readings in ((100, 120), (None, None)):
+            with patch.object(libraries, 'peak_rss', side_effect=readings) as rss:
+                def size(result):
+                    self.assertEqual(2, rss.call_count)
+                    return measure(result)
+                with patch.object(libraries, 'retained_bytes', side_effect=size):
+                    sample = libraries.child(args)
+            self.assertEqual(readings[1], sample['peak_rss_bytes'])
+            self.assertEqual(measure(json.loads('[[0],[0],[0]]')), sample['retained_bytes'])
+
+    def test_retained_size_summary_and_historical_comparisons(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'run'
+            cmd = [sys.executable, str(ROOT / 'benchmarks/libraries.py'), '--libraries', 'cjson5',
+                   '--case', 'singletons', '--operation', 'loads_bytes', '--count', '10',
+                   '--repeat', '1', '--memory-repeat', '1', '--target-ms', '1', '--output', str(output)]
+            subprocess.run(cmd, check=True, capture_output=True)
+            report = json.loads((output / 'results.json').read_text(encoding='utf-8'))
+            row = report['results'][0]
+            expected = sys.getsizeof([None] * 10) + 10 * sys.getsizeof([0]) + sys.getsizeof(0)
+            self.assertEqual(expected, row['median_retained_bytes'])
+            with (output / 'summary.csv').open(encoding='utf-8', newline='') as stream:
+                self.assertEqual(expected, int(next(csv.DictReader(stream))['retained_bytes']))
+            old = copy.deepcopy(report)
+            old.pop('retained_size_version')
+            old['results'][0].pop('median_retained_bytes')
+            old['results'][0]['memory_samples'][0].pop('retained_bytes')
+            comparison = libraries.compare_reports(old, report)['results'][0]
+            self.assertIsNone(comparison['before_retained_bytes'])
+            self.assertIsNone(comparison['retained_delta_bytes'])
+            self.assertEqual(expected, comparison['after_retained_bytes'])
+            larger = copy.deepcopy(report)
+            row = larger['results'][0]
+            row['median_retained_bytes'] += 100
+            with self.assertRaisesRegex(ValueError, 'retained size median'):
+                libraries.report_rows(larger)
+            row['memory_samples'][0]['retained_bytes'] += 100
+            change = libraries.compare_reports(larger, report)['results'][0]
+            self.assertEqual(-100, change['retained_delta_bytes'])
+
     def test_comparison_tracks_cjson5_versions_and_regression_direction(self):
         changed = copy.deepcopy(self.baseline)
         changed['versions']['cjson5'] = '0.2.0'
@@ -225,6 +319,8 @@ class BenchmarkTests(unittest.TestCase):
             self.assertEqual(2, len(report['results']))
             self.assertEqual(libraries.PROTOCOL_VERSION, report['protocol_version'])
             self.assertIsNone(report['results'][0]['median_peak_rss_bytes'])
+            self.assertIsNone(report['results'][0]['median_retained_bytes'])
+            self.assertEqual(libraries.package_hashes(), report['package_hashes'])
             self.assertIn('cjson5_version', (output / 'summary.csv').read_text(encoding='utf-8'))
             original = (output / 'results.json').read_bytes()
             failure = subprocess.run(cmd, cwd=directory, capture_output=True)

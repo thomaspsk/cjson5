@@ -135,11 +135,15 @@ def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
 
 def _loads(s, *, max_size, max_depth, allow_duplicate_keys, **policy_options):
     s = _input_data(s, max_size)
-    if isinstance(s, bytes):
-        s = s.decode(json.detect_encoding(s), errors='strict')
-    policy = _decode_policy(s, allow_duplicate_keys=allow_duplicate_keys, **policy_options)
     # The remaining options are hooks and the explicit integer digit limit.
     direct = allow_duplicate_keys and all(value is None for value in policy_options.values())
+    if isinstance(s, bytes):
+        encoding = json.detect_encoding(s)
+        # Plain ASCII needs no intermediate Python str. Keep byte and character
+        # positions identical and let the error paths materialize text on demand.
+        if not (direct and encoding == 'utf-8' and s.isascii() and b'\\' not in s):
+            s = s.decode(encoding, errors='strict')
+    policy = _decode_policy(s, allow_duplicate_keys=allow_duplicate_keys, **policy_options)
     return _core.decode(s, min(max_depth, sys.maxsize), policy, JSON5DecodeError,
                         JSON5LimitError, direct)
 
@@ -201,7 +205,8 @@ def _decode_policy(s, *, object_hook=None, object_pairs_hook=None, parse_float=N
                     not interpreter_cap or max_int_digits <= interpreter_cap):
                 raise JSON5LimitError('max_int_digits', max_int_digits, digits, s, pos)
             if interpreter_cap and digits > interpreter_cap:
-                raise JSON5LimitError('interpreter_int_digits', interpreter_cap, digits, s, pos)
+                doc = s.decode('ascii') if isinstance(s, bytes) else s
+                raise JSON5LimitError('interpreter_int_digits', interpreter_cap, digits, doc, pos)
             if max_int_digits is not None and digits > max_int_digits:
                 raise JSON5LimitError('max_int_digits', max_int_digits, digits, s, pos)
             return _call(parse_int, value) if parse_int is not None else int(value, base)

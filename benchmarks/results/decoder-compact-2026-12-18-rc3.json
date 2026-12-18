@@ -1,0 +1,2255 @@
+{
+  "schema": 1,
+  "corpus_version": 1,
+  "protocol_version": 1,
+  "started_utc": "2026-12-18T05:42:55.178598+00:00",
+  "python": "3.12.8 (main, Feb 21 2025, 14:40:26) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "machine": "arm64",
+  "machine_id": "m1-max-64g",
+  "cpu": null,
+  "ram_bytes": null,
+  "compiler": "Apple clang version 21.0.0 (clang-2100.5.3.3)\nTarget: arm64-apple-darwin27.2.0\nThread model: posix",
+  "build_config": {
+    "CC": "clang",
+    "CXX": "clang++",
+    "CFLAGS": "-fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall"
+  },
+  "build_environment": {
+    "CC": null,
+    "CXX": null,
+    "CFLAGS": null,
+    "CXXFLAGS": null,
+    "LDFLAGS": "sha256:935af387d41c07a6e7ce36e78f34fb30336cea843b8c4812ccf87194cff115f4"
+  },
+  "build_log": null,
+  "build_log_sha256": null,
+  "git_commit": "489b670af35b4d68a86bf0000f15041d64a9f2ed",
+  "git_status": "dirty",
+  "label": "published-rc3",
+  "versions": {
+    "cjson5": "0.1.0rc3"
+  },
+  "imports": {
+    "cjson5": "cjson5/__init__.py"
+  },
+  "package_mode": "installed",
+  "package_artifact": {
+    "filename": "cjson5-0.1.0rc3-cp312-cp312-macosx_11_0_arm64.whl",
+    "sha256": "0a3a3e0758cffd166309d3e9ee2059d614fbb4154727d4a110fc049214c2898a"
+  },
+  "cjson5_extension": "cjson5/_core.cpython-312-darwin.so",
+  "extension_sha256": "0191de39ff2e95dc93a17979e9fa72ee7bd2ef3ad4a3587d5305afecb49c8735",
+  "harness_sha256": "d4654eb5d65d029014cf52f7cb876ea1bb097d0b3e30e5da49a0ca39aebf0946",
+  "count": 100000,
+  "repeat": 5,
+  "warmup_calls": 1,
+  "memory_repeat": 3,
+  "target_ms": 50,
+  "gc_enabled": true,
+  "seed": 20261216,
+  "semantics": {
+    "cjson5": {
+      "comments": {
+        "accepted": true,
+        "value_repr": "{'x': 1}",
+        "inner_type": "int"
+      },
+      "unquoted_keys": {
+        "accepted": true,
+        "value_repr": "{'x': 1}",
+        "inner_type": "int"
+      },
+      "single_quotes": {
+        "accepted": true,
+        "value_repr": "{'x': 'value'}",
+        "inner_type": "str"
+      },
+      "trailing_comma": {
+        "accepted": true,
+        "value_repr": "{'x': 1}",
+        "inner_type": "int"
+      },
+      "hex_integer": {
+        "accepted": true,
+        "value_repr": "{'x': 255}",
+        "inner_type": "int"
+      },
+      "leading_plus": {
+        "accepted": true,
+        "value_repr": "{'x': 1}",
+        "inner_type": "int"
+      },
+      "infinity": {
+        "accepted": true,
+        "value_repr": "{'x': inf}",
+        "inner_type": "float"
+      },
+      "large_integer_2pow80_plus1": {
+        "accepted": true,
+        "value_repr": "{'x': 1208925819614629174706177}",
+        "inner_type": "int"
+      },
+      "isolated_surrogate": {
+        "accepted": true,
+        "value_repr": "{'x': '\\ud800'}",
+        "inner_type": "str"
+      },
+      "duplicate_keys": {
+        "accepted": true,
+        "value_repr": "{'x': 2}",
+        "inner_type": "int"
+      },
+      "invalid_trailing_text": {
+        "accepted": false,
+        "exception": "JSON5DecodeError"
+      },
+      "encode_large_integer": {
+        "accepted": true,
+        "value_repr": "'{\"x\": 1208925819614629174706176}'"
+      },
+      "encode_nonfinite": {
+        "accepted": true,
+        "value_repr": "'{\"x\": Infinity}'"
+      }
+    }
+  },
+  "results": [
+    {
+      "case": "tiny",
+      "operation": "loads_str",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 3.673234597156398e-06,
+          "iterations": 10550,
+          "calibration_calls": 20,
+          "batch_seconds": 0.038752625,
+          "warmup_seconds": 4.7396e-06,
+          "source_chars": 43,
+          "source_bytes": 43,
+          "source_sha256": "a69aa5be4808f525e2e8d811cae4e0b7fc80fadfa3d2f85d4465a9d4b45bfafe",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 3.6235079693645203e-06,
+          "iterations": 9662,
+          "calibration_calls": 20,
+          "batch_seconds": 0.035010334,
+          "warmup_seconds": 5.175e-06,
+          "source_chars": 43,
+          "source_bytes": 43,
+          "source_sha256": "a69aa5be4808f525e2e8d811cae4e0b7fc80fadfa3d2f85d4465a9d4b45bfafe",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 3.589222076338741e-06,
+          "iterations": 10663,
+          "calibration_calls": 20,
+          "batch_seconds": 0.038271875,
+          "warmup_seconds": 4.68955e-06,
+          "source_chars": 43,
+          "source_bytes": 43,
+          "source_sha256": "a69aa5be4808f525e2e8d811cae4e0b7fc80fadfa3d2f85d4465a9d4b45bfafe",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 3.558267457962414e-06,
+          "iterations": 10110,
+          "calibration_calls": 20,
+          "batch_seconds": 0.035974084,
+          "warmup_seconds": 4.9458e-06,
+          "source_chars": 43,
+          "source_bytes": 43,
+          "source_sha256": "a69aa5be4808f525e2e8d811cae4e0b7fc80fadfa3d2f85d4465a9d4b45bfafe",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 3.576876435321614e-06,
+          "iterations": 9841,
+          "calibration_calls": 20,
+          "batch_seconds": 0.035200041,
+          "warmup_seconds": 5.08125e-06,
+          "source_chars": 43,
+          "source_bytes": 43,
+          "source_sha256": "a69aa5be4808f525e2e8d811cae4e0b7fc80fadfa3d2f85d4465a9d4b45bfafe",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        }
+      ],
+      "median_seconds": 3.589222076338741e-06,
+      "min_seconds": 3.558267457962414e-06,
+      "max_seconds": 3.673234597156398e-06,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 32620544,
+          "peak_rss_bytes": 32620544,
+          "additional_peak_bytes": 0,
+          "source_bytes": 43
+        },
+        {
+          "baseline_peak_rss_bytes": 32161792,
+          "peak_rss_bytes": 32161792,
+          "additional_peak_bytes": 0,
+          "source_bytes": 43
+        },
+        {
+          "baseline_peak_rss_bytes": 32456704,
+          "peak_rss_bytes": 32456704,
+          "additional_peak_bytes": 0,
+          "source_bytes": 43
+        }
+      ],
+      "median_peak_rss_bytes": 32456704,
+      "median_additional_peak_bytes": 0
+    },
+    {
+      "case": "tiny",
+      "operation": "loads_bytes",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 4.359765667886551e-06,
+          "iterations": 8744,
+          "calibration_calls": 20,
+          "batch_seconds": 0.038121791,
+          "warmup_seconds": 5.71875e-06,
+          "source_chars": 43,
+          "source_bytes": 43,
+          "source_sha256": "a69aa5be4808f525e2e8d811cae4e0b7fc80fadfa3d2f85d4465a9d4b45bfafe",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 4.4220910429447855e-06,
+          "iterations": 8150,
+          "calibration_calls": 20,
+          "batch_seconds": 0.036040042,
+          "warmup_seconds": 6.1354e-06,
+          "source_chars": 43,
+          "source_bytes": 43,
+          "source_sha256": "a69aa5be4808f525e2e8d811cae4e0b7fc80fadfa3d2f85d4465a9d4b45bfafe",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 4.29236971953916e-06,
+          "iterations": 8593,
+          "calibration_calls": 20,
+          "batch_seconds": 0.036884333,
+          "warmup_seconds": 5.81875e-06,
+          "source_chars": 43,
+          "source_bytes": 43,
+          "source_sha256": "a69aa5be4808f525e2e8d811cae4e0b7fc80fadfa3d2f85d4465a9d4b45bfafe",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 4.356128223326236e-06,
+          "iterations": 8454,
+          "calibration_calls": 20,
+          "batch_seconds": 0.036826708,
+          "warmup_seconds": 5.9146e-06,
+          "source_chars": 43,
+          "source_bytes": 43,
+          "source_sha256": "a69aa5be4808f525e2e8d811cae4e0b7fc80fadfa3d2f85d4465a9d4b45bfafe",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 4.4500240683229815e-06,
+          "iterations": 9016,
+          "calibration_calls": 20,
+          "batch_seconds": 0.040121417,
+          "warmup_seconds": 5.5458500000000004e-06,
+          "source_chars": 43,
+          "source_bytes": 43,
+          "source_sha256": "a69aa5be4808f525e2e8d811cae4e0b7fc80fadfa3d2f85d4465a9d4b45bfafe",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        }
+      ],
+      "median_seconds": 4.359765667886551e-06,
+      "min_seconds": 4.29236971953916e-06,
+      "max_seconds": 4.4500240683229815e-06,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 32800768,
+          "peak_rss_bytes": 32800768,
+          "additional_peak_bytes": 0,
+          "source_bytes": 43
+        },
+        {
+          "baseline_peak_rss_bytes": 32243712,
+          "peak_rss_bytes": 32243712,
+          "additional_peak_bytes": 0,
+          "source_bytes": 43
+        },
+        {
+          "baseline_peak_rss_bytes": 32833536,
+          "peak_rss_bytes": 32833536,
+          "additional_peak_bytes": 0,
+          "source_bytes": 43
+        }
+      ],
+      "median_peak_rss_bytes": 32800768,
+      "median_additional_peak_bytes": 0
+    },
+    {
+      "case": "numbers",
+      "operation": "loads_str",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.008487805666666666,
+          "iterations": 6,
+          "calibration_calls": 0,
+          "batch_seconds": 0.050926834,
+          "warmup_seconds": 0.009467791,
+          "source_chars": 588891,
+          "source_bytes": 588891,
+          "source_sha256": "ef440f29f9463eac65fda8b2e1214628852802516a2b06ae1a1b020743b78a20",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.008489354166666666,
+          "iterations": 6,
+          "calibration_calls": 0,
+          "batch_seconds": 0.050936125,
+          "warmup_seconds": 0.009621208,
+          "source_chars": 588891,
+          "source_bytes": 588891,
+          "source_sha256": "ef440f29f9463eac65fda8b2e1214628852802516a2b06ae1a1b020743b78a20",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.008405638833333333,
+          "iterations": 6,
+          "calibration_calls": 0,
+          "batch_seconds": 0.050433833,
+          "warmup_seconds": 0.008950708,
+          "source_chars": 588891,
+          "source_bytes": 588891,
+          "source_sha256": "ef440f29f9463eac65fda8b2e1214628852802516a2b06ae1a1b020743b78a20",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.009448608399999999,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.047243042,
+          "warmup_seconds": 0.010687125,
+          "source_chars": 588891,
+          "source_bytes": 588891,
+          "source_sha256": "ef440f29f9463eac65fda8b2e1214628852802516a2b06ae1a1b020743b78a20",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.008591395833333333,
+          "iterations": 6,
+          "calibration_calls": 0,
+          "batch_seconds": 0.051548375,
+          "warmup_seconds": 0.009283708,
+          "source_chars": 588891,
+          "source_bytes": 588891,
+          "source_sha256": "ef440f29f9463eac65fda8b2e1214628852802516a2b06ae1a1b020743b78a20",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 0.008489354166666666,
+      "min_seconds": 0.008405638833333333,
+      "max_seconds": 0.009448608399999999,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 37453824,
+          "peak_rss_bytes": 54886400,
+          "additional_peak_bytes": 17432576,
+          "source_bytes": 588891
+        },
+        {
+          "baseline_peak_rss_bytes": 37437440,
+          "peak_rss_bytes": 55508992,
+          "additional_peak_bytes": 18071552,
+          "source_bytes": 588891
+        },
+        {
+          "baseline_peak_rss_bytes": 37797888,
+          "peak_rss_bytes": 56524800,
+          "additional_peak_bytes": 18726912,
+          "source_bytes": 588891
+        }
+      ],
+      "median_peak_rss_bytes": 55508992,
+      "median_additional_peak_bytes": 18071552
+    },
+    {
+      "case": "numbers",
+      "operation": "loads_bytes",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.008705986166666667,
+          "iterations": 6,
+          "calibration_calls": 0,
+          "batch_seconds": 0.052235917,
+          "warmup_seconds": 0.00914125,
+          "source_chars": 588891,
+          "source_bytes": 588891,
+          "source_sha256": "ef440f29f9463eac65fda8b2e1214628852802516a2b06ae1a1b020743b78a20",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.008510159666666666,
+          "iterations": 6,
+          "calibration_calls": 0,
+          "batch_seconds": 0.051060958,
+          "warmup_seconds": 0.009319583,
+          "source_chars": 588891,
+          "source_bytes": 588891,
+          "source_sha256": "ef440f29f9463eac65fda8b2e1214628852802516a2b06ae1a1b020743b78a20",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.008457090333333334,
+          "iterations": 6,
+          "calibration_calls": 0,
+          "batch_seconds": 0.050742542,
+          "warmup_seconds": 0.009632458,
+          "source_chars": 588891,
+          "source_bytes": 588891,
+          "source_sha256": "ef440f29f9463eac65fda8b2e1214628852802516a2b06ae1a1b020743b78a20",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.008418,
+          "iterations": 6,
+          "calibration_calls": 0,
+          "batch_seconds": 0.050508,
+          "warmup_seconds": 0.009918333,
+          "source_chars": 588891,
+          "source_bytes": 588891,
+          "source_sha256": "ef440f29f9463eac65fda8b2e1214628852802516a2b06ae1a1b020743b78a20",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.008623508200000001,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.043117541,
+          "warmup_seconds": 0.010008625,
+          "source_chars": 588891,
+          "source_bytes": 588891,
+          "source_sha256": "ef440f29f9463eac65fda8b2e1214628852802516a2b06ae1a1b020743b78a20",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 0.008510159666666666,
+      "min_seconds": 0.008418,
+      "max_seconds": 0.008705986166666667,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 37715968,
+          "peak_rss_bytes": 56164352,
+          "additional_peak_bytes": 18448384,
+          "source_bytes": 588891
+        },
+        {
+          "baseline_peak_rss_bytes": 37502976,
+          "peak_rss_bytes": 53575680,
+          "additional_peak_bytes": 16072704,
+          "source_bytes": 588891
+        },
+        {
+          "baseline_peak_rss_bytes": 37519360,
+          "peak_rss_bytes": 55640064,
+          "additional_peak_bytes": 18120704,
+          "source_bytes": 588891
+        }
+      ],
+      "median_peak_rss_bytes": 55640064,
+      "median_additional_peak_bytes": 18120704
+    },
+    {
+      "case": "floats",
+      "operation": "loads_str",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.010575049999999999,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.05287525,
+          "warmup_seconds": 0.010912666,
+          "source_chars": 857244,
+          "source_bytes": 857244,
+          "source_sha256": "8c5a9a1af9d5564e350bf67bad012acf32c300a5c9f967b5d8ac364f4988cddc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.010682633399999999,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053413167,
+          "warmup_seconds": 0.011596042,
+          "source_chars": 857244,
+          "source_bytes": 857244,
+          "source_sha256": "8c5a9a1af9d5564e350bf67bad012acf32c300a5c9f967b5d8ac364f4988cddc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0106400834,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053200417,
+          "warmup_seconds": 0.011225792,
+          "source_chars": 857244,
+          "source_bytes": 857244,
+          "source_sha256": "8c5a9a1af9d5564e350bf67bad012acf32c300a5c9f967b5d8ac364f4988cddc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.010925941599999999,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.054629708,
+          "warmup_seconds": 0.011347584,
+          "source_chars": 857244,
+          "source_bytes": 857244,
+          "source_sha256": "8c5a9a1af9d5564e350bf67bad012acf32c300a5c9f967b5d8ac364f4988cddc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0106907166,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053453583,
+          "warmup_seconds": 0.011332292,
+          "source_chars": 857244,
+          "source_bytes": 857244,
+          "source_sha256": "8c5a9a1af9d5564e350bf67bad012acf32c300a5c9f967b5d8ac364f4988cddc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 0.010682633399999999,
+      "min_seconds": 0.010575049999999999,
+      "max_seconds": 0.010925941599999999,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 37994496,
+          "peak_rss_bytes": 55017472,
+          "additional_peak_bytes": 17022976,
+          "source_bytes": 857244
+        },
+        {
+          "baseline_peak_rss_bytes": 38240256,
+          "peak_rss_bytes": 54870016,
+          "additional_peak_bytes": 16629760,
+          "source_bytes": 857244
+        },
+        {
+          "baseline_peak_rss_bytes": 38289408,
+          "peak_rss_bytes": 55967744,
+          "additional_peak_bytes": 17678336,
+          "source_bytes": 857244
+        }
+      ],
+      "median_peak_rss_bytes": 55017472,
+      "median_additional_peak_bytes": 17022976
+    },
+    {
+      "case": "floats",
+      "operation": "loads_bytes",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.010606325,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053031625,
+          "warmup_seconds": 0.011678958,
+          "source_chars": 857244,
+          "source_bytes": 857244,
+          "source_sha256": "8c5a9a1af9d5564e350bf67bad012acf32c300a5c9f967b5d8ac364f4988cddc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0106751084,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053375542,
+          "warmup_seconds": 0.011590958,
+          "source_chars": 857244,
+          "source_bytes": 857244,
+          "source_sha256": "8c5a9a1af9d5564e350bf67bad012acf32c300a5c9f967b5d8ac364f4988cddc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0107653666,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053826833,
+          "warmup_seconds": 0.011257708,
+          "source_chars": 857244,
+          "source_bytes": 857244,
+          "source_sha256": "8c5a9a1af9d5564e350bf67bad012acf32c300a5c9f967b5d8ac364f4988cddc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0110770168,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.055385084,
+          "warmup_seconds": 0.011714416,
+          "source_chars": 857244,
+          "source_bytes": 857244,
+          "source_sha256": "8c5a9a1af9d5564e350bf67bad012acf32c300a5c9f967b5d8ac364f4988cddc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.01086725,
+          "iterations": 4,
+          "calibration_calls": 0,
+          "batch_seconds": 0.043469,
+          "warmup_seconds": 0.01263675,
+          "source_chars": 857244,
+          "source_bytes": 857244,
+          "source_sha256": "8c5a9a1af9d5564e350bf67bad012acf32c300a5c9f967b5d8ac364f4988cddc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 0.0107653666,
+      "min_seconds": 0.010606325,
+      "max_seconds": 0.0110770168,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 37830656,
+          "peak_rss_bytes": 56082432,
+          "additional_peak_bytes": 18251776,
+          "source_bytes": 857244
+        },
+        {
+          "baseline_peak_rss_bytes": 38240256,
+          "peak_rss_bytes": 55590912,
+          "additional_peak_bytes": 17350656,
+          "source_bytes": 857244
+        },
+        {
+          "baseline_peak_rss_bytes": 38289408,
+          "peak_rss_bytes": 55640064,
+          "additional_peak_bytes": 17350656,
+          "source_bytes": 857244
+        }
+      ],
+      "median_peak_rss_bytes": 55640064,
+      "median_additional_peak_bytes": 17350656
+    },
+    {
+      "case": "arrays",
+      "operation": "loads_str",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.0265879375,
+          "iterations": 2,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053175875,
+          "warmup_seconds": 0.027795125,
+          "source_chars": 1788891,
+          "source_bytes": 1788891,
+          "source_sha256": "595de88d7daaec037934dfca17cfebb7b7b0464a972b1746b5ea316bb1277f71",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0266569585,
+          "iterations": 2,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053313917,
+          "warmup_seconds": 0.027741916,
+          "source_chars": 1788891,
+          "source_bytes": 1788891,
+          "source_sha256": "595de88d7daaec037934dfca17cfebb7b7b0464a972b1746b5ea316bb1277f71",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0268418125,
+          "iterations": 2,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053683625,
+          "warmup_seconds": 0.027508,
+          "source_chars": 1788891,
+          "source_bytes": 1788891,
+          "source_sha256": "595de88d7daaec037934dfca17cfebb7b7b0464a972b1746b5ea316bb1277f71",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0266623125,
+          "iterations": 2,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053324625,
+          "warmup_seconds": 0.027604416,
+          "source_chars": 1788891,
+          "source_bytes": 1788891,
+          "source_sha256": "595de88d7daaec037934dfca17cfebb7b7b0464a972b1746b5ea316bb1277f71",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0265956875,
+          "iterations": 2,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053191375,
+          "warmup_seconds": 0.027895875,
+          "source_chars": 1788891,
+          "source_bytes": 1788891,
+          "source_sha256": "595de88d7daaec037934dfca17cfebb7b7b0464a972b1746b5ea316bb1277f71",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 0.0266569585,
+      "min_seconds": 0.0265879375,
+      "max_seconds": 0.0268418125,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 49446912,
+          "peak_rss_bytes": 108216320,
+          "additional_peak_bytes": 58769408,
+          "source_bytes": 1788891
+        },
+        {
+          "baseline_peak_rss_bytes": 51347456,
+          "peak_rss_bytes": 107495424,
+          "additional_peak_bytes": 56147968,
+          "source_bytes": 1788891
+        },
+        {
+          "baseline_peak_rss_bytes": 49774592,
+          "peak_rss_bytes": 107872256,
+          "additional_peak_bytes": 58097664,
+          "source_bytes": 1788891
+        }
+      ],
+      "median_peak_rss_bytes": 107872256,
+      "median_additional_peak_bytes": 58097664
+    },
+    {
+      "case": "arrays",
+      "operation": "loads_bytes",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.0264624165,
+          "iterations": 2,
+          "calibration_calls": 0,
+          "batch_seconds": 0.052924833,
+          "warmup_seconds": 0.0277295,
+          "source_chars": 1788891,
+          "source_bytes": 1788891,
+          "source_sha256": "595de88d7daaec037934dfca17cfebb7b7b0464a972b1746b5ea316bb1277f71",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.026706542,
+          "iterations": 2,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053413084,
+          "warmup_seconds": 0.027141375,
+          "source_chars": 1788891,
+          "source_bytes": 1788891,
+          "source_sha256": "595de88d7daaec037934dfca17cfebb7b7b0464a972b1746b5ea316bb1277f71",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.026579,
+          "iterations": 2,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053158,
+          "warmup_seconds": 0.02802675,
+          "source_chars": 1788891,
+          "source_bytes": 1788891,
+          "source_sha256": "595de88d7daaec037934dfca17cfebb7b7b0464a972b1746b5ea316bb1277f71",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.026816354,
+          "iterations": 2,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053632708,
+          "warmup_seconds": 0.027551,
+          "source_chars": 1788891,
+          "source_bytes": 1788891,
+          "source_sha256": "595de88d7daaec037934dfca17cfebb7b7b0464a972b1746b5ea316bb1277f71",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0269323335,
+          "iterations": 2,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053864667,
+          "warmup_seconds": 0.028910833,
+          "source_chars": 1788891,
+          "source_bytes": 1788891,
+          "source_sha256": "595de88d7daaec037934dfca17cfebb7b7b0464a972b1746b5ea316bb1277f71",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 0.026706542,
+      "min_seconds": 0.0264624165,
+      "max_seconds": 0.0269323335,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 49430528,
+          "peak_rss_bytes": 110051328,
+          "additional_peak_bytes": 60620800,
+          "source_bytes": 1788891
+        },
+        {
+          "baseline_peak_rss_bytes": 49086464,
+          "peak_rss_bytes": 109576192,
+          "additional_peak_bytes": 60489728,
+          "source_bytes": 1788891
+        },
+        {
+          "baseline_peak_rss_bytes": 49840128,
+          "peak_rss_bytes": 109346816,
+          "additional_peak_bytes": 59506688,
+          "source_bytes": 1788891
+        }
+      ],
+      "median_peak_rss_bytes": 109576192,
+      "median_additional_peak_bytes": 60489728
+    },
+    {
+      "case": "objects",
+      "operation": "loads_str",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.020647264000000002,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.061941792,
+          "warmup_seconds": 0.021224291,
+          "source_chars": 1677781,
+          "source_bytes": 1677781,
+          "source_sha256": "d50ab6b4003addbab983bd362669635a51bcf594bf69359ac360401ba0bcb2ce",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.020707666666666666,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.062123,
+          "warmup_seconds": 0.021306375,
+          "source_chars": 1677781,
+          "source_bytes": 1677781,
+          "source_sha256": "d50ab6b4003addbab983bd362669635a51bcf594bf69359ac360401ba0bcb2ce",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.021115916666666665,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.06334775,
+          "warmup_seconds": 0.02099875,
+          "source_chars": 1677781,
+          "source_bytes": 1677781,
+          "source_sha256": "d50ab6b4003addbab983bd362669635a51bcf594bf69359ac360401ba0bcb2ce",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.02107895833333333,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.063236875,
+          "warmup_seconds": 0.021928584,
+          "source_chars": 1677781,
+          "source_bytes": 1677781,
+          "source_sha256": "d50ab6b4003addbab983bd362669635a51bcf594bf69359ac360401ba0bcb2ce",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.020431194666666666,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.061293584,
+          "warmup_seconds": 0.022845,
+          "source_chars": 1677781,
+          "source_bytes": 1677781,
+          "source_sha256": "d50ab6b4003addbab983bd362669635a51bcf594bf69359ac360401ba0bcb2ce",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        }
+      ],
+      "median_seconds": 0.020707666666666666,
+      "min_seconds": 0.020431194666666666,
+      "max_seconds": 0.021115916666666665,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 49561600,
+          "peak_rss_bytes": 83820544,
+          "additional_peak_bytes": 34258944,
+          "source_bytes": 1677781
+        },
+        {
+          "baseline_peak_rss_bytes": 49561600,
+          "peak_rss_bytes": 80986112,
+          "additional_peak_bytes": 31424512,
+          "source_bytes": 1677781
+        },
+        {
+          "baseline_peak_rss_bytes": 50757632,
+          "peak_rss_bytes": 80576512,
+          "additional_peak_bytes": 29818880,
+          "source_bytes": 1677781
+        }
+      ],
+      "median_peak_rss_bytes": 80986112,
+      "median_additional_peak_bytes": 31424512
+    },
+    {
+      "case": "objects",
+      "operation": "loads_bytes",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.021089097,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.063267291,
+          "warmup_seconds": 0.022679834,
+          "source_chars": 1677781,
+          "source_bytes": 1677781,
+          "source_sha256": "d50ab6b4003addbab983bd362669635a51bcf594bf69359ac360401ba0bcb2ce",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.020891388666666667,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.062674166,
+          "warmup_seconds": 0.0223555,
+          "source_chars": 1677781,
+          "source_bytes": 1677781,
+          "source_sha256": "d50ab6b4003addbab983bd362669635a51bcf594bf69359ac360401ba0bcb2ce",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.021011680666666668,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.063035042,
+          "warmup_seconds": 0.02232825,
+          "source_chars": 1677781,
+          "source_bytes": 1677781,
+          "source_sha256": "d50ab6b4003addbab983bd362669635a51bcf594bf69359ac360401ba0bcb2ce",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.02120188866666667,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.063605666,
+          "warmup_seconds": 0.022309459,
+          "source_chars": 1677781,
+          "source_bytes": 1677781,
+          "source_sha256": "d50ab6b4003addbab983bd362669635a51bcf594bf69359ac360401ba0bcb2ce",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.020880403000000002,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.062641209,
+          "warmup_seconds": 0.021742292,
+          "source_chars": 1677781,
+          "source_bytes": 1677781,
+          "source_sha256": "d50ab6b4003addbab983bd362669635a51bcf594bf69359ac360401ba0bcb2ce",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        }
+      ],
+      "median_seconds": 0.021011680666666668,
+      "min_seconds": 0.020880403000000002,
+      "max_seconds": 0.02120188866666667,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 49332224,
+          "peak_rss_bytes": 85557248,
+          "additional_peak_bytes": 36225024,
+          "source_bytes": 1677781
+        },
+        {
+          "baseline_peak_rss_bytes": 51019776,
+          "peak_rss_bytes": 84754432,
+          "additional_peak_bytes": 33734656,
+          "source_bytes": 1677781
+        },
+        {
+          "baseline_peak_rss_bytes": 50577408,
+          "peak_rss_bytes": 84901888,
+          "additional_peak_bytes": 34324480,
+          "source_bytes": 1677781
+        }
+      ],
+      "median_peak_rss_bytes": 84901888,
+      "median_additional_peak_bytes": 34324480
+    },
+    {
+      "case": "strings",
+      "operation": "loads_str",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.009284132,
+          "iterations": 6,
+          "calibration_calls": 0,
+          "batch_seconds": 0.055704792,
+          "warmup_seconds": 0.009621125,
+          "source_chars": 1588891,
+          "source_bytes": 1988891,
+          "source_sha256": "8f3c76a8bbc7f16ff1a4de2549c3f548fbf1cd168363ad64595f2c4f09ad569f",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.009296909666666667,
+          "iterations": 6,
+          "calibration_calls": 0,
+          "batch_seconds": 0.055781458,
+          "warmup_seconds": 0.009760833,
+          "source_chars": 1588891,
+          "source_bytes": 1988891,
+          "source_sha256": "8f3c76a8bbc7f16ff1a4de2549c3f548fbf1cd168363ad64595f2c4f09ad569f",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.00960755,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.04803775,
+          "warmup_seconds": 0.010141333,
+          "source_chars": 1588891,
+          "source_bytes": 1988891,
+          "source_sha256": "8f3c76a8bbc7f16ff1a4de2549c3f548fbf1cd168363ad64595f2c4f09ad569f",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.009470041666666667,
+          "iterations": 6,
+          "calibration_calls": 0,
+          "batch_seconds": 0.05682025,
+          "warmup_seconds": 0.009974958,
+          "source_chars": 1588891,
+          "source_bytes": 1988891,
+          "source_sha256": "8f3c76a8bbc7f16ff1a4de2549c3f548fbf1cd168363ad64595f2c4f09ad569f",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0091075555,
+          "iterations": 6,
+          "calibration_calls": 0,
+          "batch_seconds": 0.054645333,
+          "warmup_seconds": 0.009536334,
+          "source_chars": 1588891,
+          "source_bytes": 1988891,
+          "source_sha256": "8f3c76a8bbc7f16ff1a4de2549c3f548fbf1cd168363ad64595f2c4f09ad569f",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 0.009296909666666667,
+      "min_seconds": 0.0091075555,
+      "max_seconds": 0.00960755,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 56705024,
+          "peak_rss_bytes": 81477632,
+          "additional_peak_bytes": 24772608,
+          "source_bytes": 1988891
+        },
+        {
+          "baseline_peak_rss_bytes": 54755328,
+          "peak_rss_bytes": 81756160,
+          "additional_peak_bytes": 27000832,
+          "source_bytes": 1988891
+        },
+        {
+          "baseline_peak_rss_bytes": 54657024,
+          "peak_rss_bytes": 81903616,
+          "additional_peak_bytes": 27246592,
+          "source_bytes": 1988891
+        }
+      ],
+      "median_peak_rss_bytes": 81756160,
+      "median_additional_peak_bytes": 27000832
+    },
+    {
+      "case": "strings",
+      "operation": "loads_bytes",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.0109299084,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.054649542,
+          "warmup_seconds": 0.011223375,
+          "source_chars": 1588891,
+          "source_bytes": 1988891,
+          "source_sha256": "8f3c76a8bbc7f16ff1a4de2549c3f548fbf1cd168363ad64595f2c4f09ad569f",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0106625416,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.053312708,
+          "warmup_seconds": 0.011885042,
+          "source_chars": 1588891,
+          "source_bytes": 1988891,
+          "source_sha256": "8f3c76a8bbc7f16ff1a4de2549c3f548fbf1cd168363ad64595f2c4f09ad569f",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0111345166,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.055672583,
+          "warmup_seconds": 0.01101675,
+          "source_chars": 1588891,
+          "source_bytes": 1988891,
+          "source_sha256": "8f3c76a8bbc7f16ff1a4de2549c3f548fbf1cd168363ad64595f2c4f09ad569f",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.010912641800000001,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.054563209,
+          "warmup_seconds": 0.011253541,
+          "source_chars": 1588891,
+          "source_bytes": 1988891,
+          "source_sha256": "8f3c76a8bbc7f16ff1a4de2549c3f548fbf1cd168363ad64595f2c4f09ad569f",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0114214582,
+          "iterations": 5,
+          "calibration_calls": 0,
+          "batch_seconds": 0.057107291,
+          "warmup_seconds": 0.011312416,
+          "source_chars": 1588891,
+          "source_bytes": 1988891,
+          "source_sha256": "8f3c76a8bbc7f16ff1a4de2549c3f548fbf1cd168363ad64595f2c4f09ad569f",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 0.0109299084,
+      "min_seconds": 0.0106625416,
+      "max_seconds": 0.0114214582,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 55246848,
+          "peak_rss_bytes": 86933504,
+          "additional_peak_bytes": 31686656,
+          "source_bytes": 1988891
+        },
+        {
+          "baseline_peak_rss_bytes": 56639488,
+          "peak_rss_bytes": 87851008,
+          "additional_peak_bytes": 31211520,
+          "source_bytes": 1988891
+        },
+        {
+          "baseline_peak_rss_bytes": 56573952,
+          "peak_rss_bytes": 87801856,
+          "additional_peak_bytes": 31227904,
+          "source_bytes": 1988891
+        }
+      ],
+      "median_peak_rss_bytes": 87801856,
+      "median_additional_peak_bytes": 31227904
+    },
+    {
+      "case": "records",
+      "operation": "loads_str",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.0164074895,
+          "iterations": 4,
+          "calibration_calls": 0,
+          "batch_seconds": 0.065629958,
+          "warmup_seconds": 0.016541875,
+          "source_chars": 1266401,
+          "source_bytes": 1266401,
+          "source_sha256": "f1d93d30bacced12bd610ce3c05eb13ed39e5e0b0f6e0c47f2a10ccc19dd6c47",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0160211145,
+          "iterations": 4,
+          "calibration_calls": 0,
+          "batch_seconds": 0.064084458,
+          "warmup_seconds": 0.015880375,
+          "source_chars": 1266401,
+          "source_bytes": 1266401,
+          "source_sha256": "f1d93d30bacced12bd610ce3c05eb13ed39e5e0b0f6e0c47f2a10ccc19dd6c47",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.01595721875,
+          "iterations": 4,
+          "calibration_calls": 0,
+          "batch_seconds": 0.063828875,
+          "warmup_seconds": 0.016190833,
+          "source_chars": 1266401,
+          "source_bytes": 1266401,
+          "source_sha256": "f1d93d30bacced12bd610ce3c05eb13ed39e5e0b0f6e0c47f2a10ccc19dd6c47",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.01621158333333333,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.04863475,
+          "warmup_seconds": 0.016717125,
+          "source_chars": 1266401,
+          "source_bytes": 1266401,
+          "source_sha256": "f1d93d30bacced12bd610ce3c05eb13ed39e5e0b0f6e0c47f2a10ccc19dd6c47",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.01654190625,
+          "iterations": 4,
+          "calibration_calls": 0,
+          "batch_seconds": 0.066167625,
+          "warmup_seconds": 0.016198,
+          "source_chars": 1266401,
+          "source_bytes": 1266401,
+          "source_sha256": "f1d93d30bacced12bd610ce3c05eb13ed39e5e0b0f6e0c47f2a10ccc19dd6c47",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 0.01621158333333333,
+      "min_seconds": 0.01595721875,
+      "max_seconds": 0.01654190625,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 41615360,
+          "peak_rss_bytes": 67911680,
+          "additional_peak_bytes": 26296320,
+          "source_bytes": 1266401
+        },
+        {
+          "baseline_peak_rss_bytes": 41402368,
+          "peak_rss_bytes": 68288512,
+          "additional_peak_bytes": 26886144,
+          "source_bytes": 1266401
+        },
+        {
+          "baseline_peak_rss_bytes": 41926656,
+          "peak_rss_bytes": 68435968,
+          "additional_peak_bytes": 26509312,
+          "source_bytes": 1266401
+        }
+      ],
+      "median_peak_rss_bytes": 68288512,
+      "median_additional_peak_bytes": 26509312
+    },
+    {
+      "case": "records",
+      "operation": "loads_bytes",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.016456396,
+          "iterations": 4,
+          "calibration_calls": 0,
+          "batch_seconds": 0.065825584,
+          "warmup_seconds": 0.016130042,
+          "source_chars": 1266401,
+          "source_bytes": 1266401,
+          "source_sha256": "f1d93d30bacced12bd610ce3c05eb13ed39e5e0b0f6e0c47f2a10ccc19dd6c47",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.01644035425,
+          "iterations": 4,
+          "calibration_calls": 0,
+          "batch_seconds": 0.065761417,
+          "warmup_seconds": 0.01618125,
+          "source_chars": 1266401,
+          "source_bytes": 1266401,
+          "source_sha256": "f1d93d30bacced12bd610ce3c05eb13ed39e5e0b0f6e0c47f2a10ccc19dd6c47",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.016772229,
+          "iterations": 4,
+          "calibration_calls": 0,
+          "batch_seconds": 0.067088916,
+          "warmup_seconds": 0.01603025,
+          "source_chars": 1266401,
+          "source_bytes": 1266401,
+          "source_sha256": "f1d93d30bacced12bd610ce3c05eb13ed39e5e0b0f6e0c47f2a10ccc19dd6c47",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.0161160625,
+          "iterations": 4,
+          "calibration_calls": 0,
+          "batch_seconds": 0.06446425,
+          "warmup_seconds": 0.016106833,
+          "source_chars": 1266401,
+          "source_bytes": 1266401,
+          "source_sha256": "f1d93d30bacced12bd610ce3c05eb13ed39e5e0b0f6e0c47f2a10ccc19dd6c47",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.01666153125,
+          "iterations": 4,
+          "calibration_calls": 0,
+          "batch_seconds": 0.066646125,
+          "warmup_seconds": 0.015718334,
+          "source_chars": 1266401,
+          "source_bytes": 1266401,
+          "source_sha256": "f1d93d30bacced12bd610ce3c05eb13ed39e5e0b0f6e0c47f2a10ccc19dd6c47",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 0.016456396,
+      "min_seconds": 0.0161160625,
+      "max_seconds": 0.016772229,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 42106880,
+          "peak_rss_bytes": 69861376,
+          "additional_peak_bytes": 27754496,
+          "source_bytes": 1266401
+        },
+        {
+          "baseline_peak_rss_bytes": 41811968,
+          "peak_rss_bytes": 69910528,
+          "additional_peak_bytes": 28098560,
+          "source_bytes": 1266401
+        },
+        {
+          "baseline_peak_rss_bytes": 41484288,
+          "peak_rss_bytes": 69320704,
+          "additional_peak_bytes": 27836416,
+          "source_bytes": 1266401
+        }
+      ],
+      "median_peak_rss_bytes": 69861376,
+      "median_additional_peak_bytes": 27836416
+    },
+    {
+      "case": "long_string",
+      "operation": "loads_str",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.002214524157894737,
+          "iterations": 19,
+          "calibration_calls": 0,
+          "batch_seconds": 0.042075959,
+          "warmup_seconds": 0.002638208,
+          "source_chars": 1300011,
+          "source_bytes": 1700011,
+          "source_sha256": "89480a06da756a18b4c4f930fdd61190e029ac47ee643cd6e139402cfdbf24cc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.0022184792,
+          "iterations": 20,
+          "calibration_calls": 0,
+          "batch_seconds": 0.044369584,
+          "warmup_seconds": 0.002587334,
+          "source_chars": 1300011,
+          "source_bytes": 1700011,
+          "source_sha256": "89480a06da756a18b4c4f930fdd61190e029ac47ee643cd6e139402cfdbf24cc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.0022464276315789476,
+          "iterations": 19,
+          "calibration_calls": 0,
+          "batch_seconds": 0.042682125,
+          "warmup_seconds": 0.002654292,
+          "source_chars": 1300011,
+          "source_bytes": 1700011,
+          "source_sha256": "89480a06da756a18b4c4f930fdd61190e029ac47ee643cd6e139402cfdbf24cc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.00223569375,
+          "iterations": 20,
+          "calibration_calls": 0,
+          "batch_seconds": 0.044713875,
+          "warmup_seconds": 0.00253675,
+          "source_chars": 1300011,
+          "source_bytes": 1700011,
+          "source_sha256": "89480a06da756a18b4c4f930fdd61190e029ac47ee643cd6e139402cfdbf24cc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.00222795205,
+          "iterations": 20,
+          "calibration_calls": 0,
+          "batch_seconds": 0.044559041,
+          "warmup_seconds": 0.002610917,
+          "source_chars": 1300011,
+          "source_bytes": 1700011,
+          "source_sha256": "89480a06da756a18b4c4f930fdd61190e029ac47ee643cd6e139402cfdbf24cc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        }
+      ],
+      "median_seconds": 0.00222795205,
+      "min_seconds": 0.002214524157894737,
+      "max_seconds": 0.0022464276315789476,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 48185344,
+          "peak_rss_bytes": 51396608,
+          "additional_peak_bytes": 3211264,
+          "source_bytes": 1700011
+        },
+        {
+          "baseline_peak_rss_bytes": 48398336,
+          "peak_rss_bytes": 51609600,
+          "additional_peak_bytes": 3211264,
+          "source_bytes": 1700011
+        },
+        {
+          "baseline_peak_rss_bytes": 47857664,
+          "peak_rss_bytes": 51085312,
+          "additional_peak_bytes": 3227648,
+          "source_bytes": 1700011
+        }
+      ],
+      "median_peak_rss_bytes": 51396608,
+      "median_additional_peak_bytes": 3211264
+    },
+    {
+      "case": "long_string",
+      "operation": "loads_bytes",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.003551464285714286,
+          "iterations": 14,
+          "calibration_calls": 0,
+          "batch_seconds": 0.0497205,
+          "warmup_seconds": 0.003776917,
+          "source_chars": 1300011,
+          "source_bytes": 1700011,
+          "source_sha256": "89480a06da756a18b4c4f930fdd61190e029ac47ee643cd6e139402cfdbf24cc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.003618996769230769,
+          "iterations": 13,
+          "calibration_calls": 0,
+          "batch_seconds": 0.047046958,
+          "warmup_seconds": 0.003903584,
+          "source_chars": 1300011,
+          "source_bytes": 1700011,
+          "source_sha256": "89480a06da756a18b4c4f930fdd61190e029ac47ee643cd6e139402cfdbf24cc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.0035339970714285715,
+          "iterations": 14,
+          "calibration_calls": 0,
+          "batch_seconds": 0.049475959,
+          "warmup_seconds": 0.003804709,
+          "source_chars": 1300011,
+          "source_bytes": 1700011,
+          "source_sha256": "89480a06da756a18b4c4f930fdd61190e029ac47ee643cd6e139402cfdbf24cc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.0035672380714285713,
+          "iterations": 14,
+          "calibration_calls": 0,
+          "batch_seconds": 0.049941333,
+          "warmup_seconds": 0.003707666,
+          "source_chars": 1300011,
+          "source_bytes": 1700011,
+          "source_sha256": "89480a06da756a18b4c4f930fdd61190e029ac47ee643cd6e139402cfdbf24cc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.0036622465000000002,
+          "iterations": 12,
+          "calibration_calls": 0,
+          "batch_seconds": 0.043946958,
+          "warmup_seconds": 0.004236917,
+          "source_chars": 1300011,
+          "source_bytes": 1700011,
+          "source_sha256": "89480a06da756a18b4c4f930fdd61190e029ac47ee643cd6e139402cfdbf24cc",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        }
+      ],
+      "median_seconds": 0.0035672380714285713,
+      "min_seconds": 0.0035339970714285715,
+      "max_seconds": 0.0036622465000000002,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 47955968,
+          "peak_rss_bytes": 56442880,
+          "additional_peak_bytes": 8486912,
+          "source_bytes": 1700011
+        },
+        {
+          "baseline_peak_rss_bytes": 48414720,
+          "peak_rss_bytes": 56901632,
+          "additional_peak_bytes": 8486912,
+          "source_bytes": 1700011
+        },
+        {
+          "baseline_peak_rss_bytes": 47972352,
+          "peak_rss_bytes": 56459264,
+          "additional_peak_bytes": 8486912,
+          "source_bytes": 1700011
+        }
+      ],
+      "median_peak_rss_bytes": 56459264,
+      "median_additional_peak_bytes": 8486912
+    },
+    {
+      "case": "deep",
+      "operation": "loads_str",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 8.626602880252516e-06,
+          "iterations": 5069,
+          "calibration_calls": 20,
+          "batch_seconds": 0.04372825,
+          "warmup_seconds": 9.864549999999999e-06,
+          "source_chars": 201,
+          "source_bytes": 201,
+          "source_sha256": "3eea4e91319f844c11facd98dd4cc33c63720ac8ce96abe276868ba1f092589d",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 8.802707556624574e-06,
+          "iterations": 4989,
+          "calibration_calls": 20,
+          "batch_seconds": 0.043916708,
+          "warmup_seconds": 1.00229e-05,
+          "source_chars": 201,
+          "source_bytes": 201,
+          "source_sha256": "3eea4e91319f844c11facd98dd4cc33c63720ac8ce96abe276868ba1f092589d",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 8.734556686046511e-06,
+          "iterations": 4816,
+          "calibration_calls": 20,
+          "batch_seconds": 0.042065625,
+          "warmup_seconds": 1.0383350000000001e-05,
+          "source_chars": 201,
+          "source_bytes": 201,
+          "source_sha256": "3eea4e91319f844c11facd98dd4cc33c63720ac8ce96abe276868ba1f092589d",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 8.912368006807062e-06,
+          "iterations": 4701,
+          "calibration_calls": 20,
+          "batch_seconds": 0.041897042,
+          "warmup_seconds": 1.06375e-05,
+          "source_chars": 201,
+          "source_bytes": 201,
+          "source_sha256": "3eea4e91319f844c11facd98dd4cc33c63720ac8ce96abe276868ba1f092589d",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 8.783411949685534e-06,
+          "iterations": 4452,
+          "calibration_calls": 20,
+          "batch_seconds": 0.03910375,
+          "warmup_seconds": 1.123125e-05,
+          "source_chars": 201,
+          "source_bytes": 201,
+          "source_sha256": "3eea4e91319f844c11facd98dd4cc33c63720ac8ce96abe276868ba1f092589d",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 8.783411949685534e-06,
+      "min_seconds": 8.626602880252516e-06,
+      "max_seconds": 8.912368006807062e-06,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 32391168,
+          "peak_rss_bytes": 32391168,
+          "additional_peak_bytes": 0,
+          "source_bytes": 201
+        },
+        {
+          "baseline_peak_rss_bytes": 32309248,
+          "peak_rss_bytes": 32309248,
+          "additional_peak_bytes": 0,
+          "source_bytes": 201
+        },
+        {
+          "baseline_peak_rss_bytes": 32636928,
+          "peak_rss_bytes": 32636928,
+          "additional_peak_bytes": 0,
+          "source_bytes": 201
+        }
+      ],
+      "median_peak_rss_bytes": 32391168,
+      "median_additional_peak_bytes": 0
+    },
+    {
+      "case": "deep",
+      "operation": "loads_bytes",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 9.487461305361305e-06,
+          "iterations": 4290,
+          "calibration_calls": 20,
+          "batch_seconds": 0.040701209,
+          "warmup_seconds": 1.165625e-05,
+          "source_chars": 201,
+          "source_bytes": 201,
+          "source_sha256": "3eea4e91319f844c11facd98dd4cc33c63720ac8ce96abe276868ba1f092589d",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 9.441216900230078e-06,
+          "iterations": 4781,
+          "calibration_calls": 20,
+          "batch_seconds": 0.045138458,
+          "warmup_seconds": 1.045835e-05,
+          "source_chars": 201,
+          "source_bytes": 201,
+          "source_sha256": "3eea4e91319f844c11facd98dd4cc33c63720ac8ce96abe276868ba1f092589d",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 9.396256931608133e-06,
+          "iterations": 4328,
+          "calibration_calls": 20,
+          "batch_seconds": 0.040667,
+          "warmup_seconds": 1.155415e-05,
+          "source_chars": 201,
+          "source_bytes": 201,
+          "source_sha256": "3eea4e91319f844c11facd98dd4cc33c63720ac8ce96abe276868ba1f092589d",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 9.652522836814323e-06,
+          "iterations": 4357,
+          "calibration_calls": 20,
+          "batch_seconds": 0.042056042,
+          "warmup_seconds": 1.14771e-05,
+          "source_chars": 201,
+          "source_bytes": 201,
+          "source_sha256": "3eea4e91319f844c11facd98dd4cc33c63720ac8ce96abe276868ba1f092589d",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 9.480262247191011e-06,
+          "iterations": 4450,
+          "calibration_calls": 20,
+          "batch_seconds": 0.042187167,
+          "warmup_seconds": 1.12375e-05,
+          "source_chars": 201,
+          "source_bytes": 201,
+          "source_sha256": "3eea4e91319f844c11facd98dd4cc33c63720ac8ce96abe276868ba1f092589d",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 9.480262247191011e-06,
+      "min_seconds": 9.396256931608133e-06,
+      "max_seconds": 9.652522836814323e-06,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 32587776,
+          "peak_rss_bytes": 32587776,
+          "additional_peak_bytes": 0,
+          "source_bytes": 201
+        },
+        {
+          "baseline_peak_rss_bytes": 32292864,
+          "peak_rss_bytes": 32292864,
+          "additional_peak_bytes": 0,
+          "source_bytes": 201
+        },
+        {
+          "baseline_peak_rss_bytes": 32145408,
+          "peak_rss_bytes": 32145408,
+          "additional_peak_bytes": 0,
+          "source_bytes": 201
+        }
+      ],
+      "median_peak_rss_bytes": 32292864,
+      "median_additional_peak_bytes": 0
+    },
+    {
+      "case": "json5_config",
+      "operation": "loads_str",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 3.674549905243209e-06,
+          "iterations": 9498,
+          "calibration_calls": 20,
+          "batch_seconds": 0.034900875,
+          "warmup_seconds": 5.26455e-06,
+          "source_chars": 57,
+          "source_bytes": 57,
+          "source_sha256": "2030b018d4c184e8de1bc43862814c4d78c8c033c6ad6671537f023b72b2da19",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 3.7045298079823063e-06,
+          "iterations": 9947,
+          "calibration_calls": 20,
+          "batch_seconds": 0.036848958,
+          "warmup_seconds": 5.0271000000000005e-06,
+          "source_chars": 57,
+          "source_bytes": 57,
+          "source_sha256": "2030b018d4c184e8de1bc43862814c4d78c8c033c6ad6671537f023b72b2da19",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 3.7592216199939776e-06,
+          "iterations": 9963,
+          "calibration_calls": 20,
+          "batch_seconds": 0.037453125,
+          "warmup_seconds": 5.01875e-06,
+          "source_chars": 57,
+          "source_bytes": 57,
+          "source_sha256": "2030b018d4c184e8de1bc43862814c4d78c8c033c6ad6671537f023b72b2da19",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 3.6574167272727274e-06,
+          "iterations": 11000,
+          "calibration_calls": 20,
+          "batch_seconds": 0.040231584,
+          "warmup_seconds": 4.545850000000001e-06,
+          "source_chars": 57,
+          "source_bytes": 57,
+          "source_sha256": "2030b018d4c184e8de1bc43862814c4d78c8c033c6ad6671537f023b72b2da19",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 3.734285867029549e-06,
+          "iterations": 10288,
+          "calibration_calls": 20,
+          "batch_seconds": 0.038418333,
+          "warmup_seconds": 4.860399999999999e-06,
+          "source_chars": 57,
+          "source_bytes": 57,
+          "source_sha256": "2030b018d4c184e8de1bc43862814c4d78c8c033c6ad6671537f023b72b2da19",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        }
+      ],
+      "median_seconds": 3.7045298079823063e-06,
+      "min_seconds": 3.6574167272727274e-06,
+      "max_seconds": 3.7592216199939776e-06,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 32669696,
+          "peak_rss_bytes": 32669696,
+          "additional_peak_bytes": 0,
+          "source_bytes": 57
+        },
+        {
+          "baseline_peak_rss_bytes": 32260096,
+          "peak_rss_bytes": 32260096,
+          "additional_peak_bytes": 0,
+          "source_bytes": 57
+        },
+        {
+          "baseline_peak_rss_bytes": 32702464,
+          "peak_rss_bytes": 32702464,
+          "additional_peak_bytes": 0,
+          "source_bytes": 57
+        }
+      ],
+      "median_peak_rss_bytes": 32669696,
+      "median_additional_peak_bytes": 0
+    },
+    {
+      "case": "json5_config",
+      "operation": "loads_bytes",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 4.389815505031681e-06,
+          "iterations": 8049,
+          "calibration_calls": 20,
+          "batch_seconds": 0.035333625,
+          "warmup_seconds": 6.2125e-06,
+          "source_chars": 57,
+          "source_bytes": 57,
+          "source_sha256": "2030b018d4c184e8de1bc43862814c4d78c8c033c6ad6671537f023b72b2da19",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 4.417704500764693e-06,
+          "iterations": 9154,
+          "calibration_calls": 20,
+          "batch_seconds": 0.040439667,
+          "warmup_seconds": 5.4625e-06,
+          "source_chars": 57,
+          "source_bytes": 57,
+          "source_sha256": "2030b018d4c184e8de1bc43862814c4d78c8c033c6ad6671537f023b72b2da19",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 4.415110012645132e-06,
+          "iterations": 8699,
+          "calibration_calls": 20,
+          "batch_seconds": 0.038407042,
+          "warmup_seconds": 5.7479e-06,
+          "source_chars": 57,
+          "source_bytes": 57,
+          "source_sha256": "2030b018d4c184e8de1bc43862814c4d78c8c033c6ad6671537f023b72b2da19",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 4.381457407407407e-06,
+          "iterations": 8640,
+          "calibration_calls": 20,
+          "batch_seconds": 0.037855792,
+          "warmup_seconds": 5.7875e-06,
+          "source_chars": 57,
+          "source_bytes": 57,
+          "source_sha256": "2030b018d4c184e8de1bc43862814c4d78c8c033c6ad6671537f023b72b2da19",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 4.408586724565757e-06,
+          "iterations": 8060,
+          "calibration_calls": 20,
+          "batch_seconds": 0.035533209,
+          "warmup_seconds": 6.20415e-06,
+          "source_chars": 57,
+          "source_bytes": 57,
+          "source_sha256": "2030b018d4c184e8de1bc43862814c4d78c8c033c6ad6671537f023b72b2da19",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        }
+      ],
+      "median_seconds": 4.408586724565757e-06,
+      "min_seconds": 4.381457407407407e-06,
+      "max_seconds": 4.417704500764693e-06,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 32227328,
+          "peak_rss_bytes": 32227328,
+          "additional_peak_bytes": 0,
+          "source_bytes": 57
+        },
+        {
+          "baseline_peak_rss_bytes": 32260096,
+          "peak_rss_bytes": 32260096,
+          "additional_peak_bytes": 0,
+          "source_bytes": 57
+        },
+        {
+          "baseline_peak_rss_bytes": 32686080,
+          "peak_rss_bytes": 32686080,
+          "additional_peak_bytes": 0,
+          "source_bytes": 57
+        }
+      ],
+      "median_peak_rss_bytes": 32260096,
+      "median_additional_peak_bytes": 0
+    },
+    {
+      "case": "json5_records",
+      "operation": "loads_str",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.020289666666666668,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.060869,
+          "warmup_seconds": 0.019626209,
+          "source_chars": 1246422,
+          "source_bytes": 1246422,
+          "source_sha256": "9c4ae625e211671b6409d02eff3735b77a692aeb2704a9ff749cc99b8e6f9e67",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.019995375,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.059986125,
+          "warmup_seconds": 0.019730334,
+          "source_chars": 1246422,
+          "source_bytes": 1246422,
+          "source_sha256": "9c4ae625e211671b6409d02eff3735b77a692aeb2704a9ff749cc99b8e6f9e67",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.020065986,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.060197958,
+          "warmup_seconds": 0.019864792,
+          "source_chars": 1246422,
+          "source_bytes": 1246422,
+          "source_sha256": "9c4ae625e211671b6409d02eff3735b77a692aeb2704a9ff749cc99b8e6f9e67",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.020637875,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.061913625,
+          "warmup_seconds": 0.020089167,
+          "source_chars": 1246422,
+          "source_bytes": 1246422,
+          "source_sha256": "9c4ae625e211671b6409d02eff3735b77a692aeb2704a9ff749cc99b8e6f9e67",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.020745541666666666,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.062236625,
+          "warmup_seconds": 0.020740333,
+          "source_chars": 1246422,
+          "source_bytes": 1246422,
+          "source_sha256": "9c4ae625e211671b6409d02eff3735b77a692aeb2704a9ff749cc99b8e6f9e67",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 0.020289666666666668,
+      "min_seconds": 0.019995375,
+      "max_seconds": 0.020745541666666666,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 42614784,
+          "peak_rss_bytes": 68304896,
+          "additional_peak_bytes": 25690112,
+          "source_bytes": 1246422
+        },
+        {
+          "baseline_peak_rss_bytes": 42254336,
+          "peak_rss_bytes": 67960832,
+          "additional_peak_bytes": 25706496,
+          "source_bytes": 1246422
+        },
+        {
+          "baseline_peak_rss_bytes": 42139648,
+          "peak_rss_bytes": 67944448,
+          "additional_peak_bytes": 25804800,
+          "source_bytes": 1246422
+        }
+      ],
+      "median_peak_rss_bytes": 67960832,
+      "median_additional_peak_bytes": 25706496
+    },
+    {
+      "case": "json5_records",
+      "operation": "loads_bytes",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.020020277666666666,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.060060833,
+          "warmup_seconds": 0.019859958,
+          "source_chars": 1246422,
+          "source_bytes": 1246422,
+          "source_sha256": "9c4ae625e211671b6409d02eff3735b77a692aeb2704a9ff749cc99b8e6f9e67",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.019999777666666666,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.059999333,
+          "warmup_seconds": 0.019588625,
+          "source_chars": 1246422,
+          "source_bytes": 1246422,
+          "source_sha256": "9c4ae625e211671b6409d02eff3735b77a692aeb2704a9ff749cc99b8e6f9e67",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.019791847333333334,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.059375542,
+          "warmup_seconds": 0.020130709,
+          "source_chars": 1246422,
+          "source_bytes": 1246422,
+          "source_sha256": "9c4ae625e211671b6409d02eff3735b77a692aeb2704a9ff749cc99b8e6f9e67",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.020986277666666667,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.062958833,
+          "warmup_seconds": 0.019968917,
+          "source_chars": 1246422,
+          "source_bytes": 1246422,
+          "source_sha256": "9c4ae625e211671b6409d02eff3735b77a692aeb2704a9ff749cc99b8e6f9e67",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        },
+        {
+          "seconds": 0.020294971999999998,
+          "iterations": 3,
+          "calibration_calls": 0,
+          "batch_seconds": 0.060884916,
+          "warmup_seconds": 0.020308916,
+          "source_chars": 1246422,
+          "source_bytes": 1246422,
+          "source_sha256": "9c4ae625e211671b6409d02eff3735b77a692aeb2704a9ff749cc99b8e6f9e67",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "list"
+        }
+      ],
+      "median_seconds": 0.020020277666666666,
+      "min_seconds": 0.019791847333333334,
+      "max_seconds": 0.020986277666666667,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 42369024,
+          "peak_rss_bytes": 69189632,
+          "additional_peak_bytes": 26820608,
+          "source_bytes": 1246422
+        },
+        {
+          "baseline_peak_rss_bytes": 42631168,
+          "peak_rss_bytes": 69550080,
+          "additional_peak_bytes": 26918912,
+          "source_bytes": 1246422
+        },
+        {
+          "baseline_peak_rss_bytes": 42598400,
+          "peak_rss_bytes": 69632000,
+          "additional_peak_bytes": 27033600,
+          "source_bytes": 1246422
+        }
+      ],
+      "median_peak_rss_bytes": 69550080,
+      "median_additional_peak_bytes": 26918912
+    }
+  ],
+  "finished_utc": "2026-12-18T05:43:23.440521+00:00",
+  "metadata_redacted": true
+}

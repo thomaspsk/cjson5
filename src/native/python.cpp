@@ -2,7 +2,11 @@
 #include <Python.h>
 #include "parser.hpp"
 #include "encoder.hpp"
+#include <algorithm>
+#include <cfenv>
+#include <cfloat>
 #include <cmath>
+#include <cstring>
 #include <memory>
 #include <unordered_set>
 #include <new>
@@ -21,10 +25,152 @@ Owned unicode(cjson5::TextView text) {
     return Owned(PyUnicode_FromKindAndData(
         PyUnicode_4BYTE_KIND, text.data, static_cast<Py_ssize_t>(text.size)));
 }
+Owned unicode(cjson5::BasicTextView<char> text) {
+    return Owned(PyUnicode_FromKindAndData(
+        PyUnicode_1BYTE_KIND, text.data, static_cast<Py_ssize_t>(text.size)));
+}
 Owned callback(PyObject* policy, const char* kind, PyObject* payload, std::size_t pos) {
     return Owned(PyObject_CallFunction(policy, "sOn", kind, payload,
                                       static_cast<Py_ssize_t>(pos)));
 }
+// Only called for complete, validated numeric tokens. Keep spellings for
+// hooks, large integers, exponents and any unusual floating environment.
+template<class Char>
+Owned number(cjson5::Kind kind, cjson5::BasicTextView<Char> view, PyObject* policy,
+             std::size_t pos, bool direct) {
+    using cjson5::Kind;
+    if (direct && view.size && view.size <= 19 &&
+        (kind == Kind::integer || kind == Kind::floating)) {
+        const bool negative = view.data[0] == U'-';
+        const std::size_t start = negative || view.data[0] == U'+';
+        const auto count = view.size - start;
+        const bool hex = count > 1 && (view.data[start + 1] == U'x' || view.data[start + 1] == U'X');
+        if (kind == Kind::integer && count <= 18 && !hex) {
+            // Every 18-digit decimal fits signed 64 bits and stays below
+            // CPython's minimum decimal conversion limit.
+            long long value = 0;
+            for (auto i = start; i < view.size; ++i)
+                value = value * 10 + (view.data[i] - U'0');
+            return Owned(PyLong_FromLongLong(negative ? -value : value));
+        }
+#if FLT_EVAL_METHOD == 0 && defined(FE_TONEAREST)
+        if (kind == Kind::floating && count <= 16 && std::numeric_limits<double>::is_iec559 &&
+            std::numeric_limits<double>::digits == 53) {
+            // Without an exponent this is at most 15 digits plus a point.
+            // Both operands are exactly representable. A single binary64
+            // division rounds the mathematical quotient once.
+            unsigned long long value = 0, divisor = 1;
+            bool point = false;
+            auto i = start;
+            for (; i < view.size; ++i) {
+                const auto c = view.data[i];
+                if (c == U'.') { point = true; continue; }
+                if (c == U'e' || c == U'E') break;
+                value = value * 10 + (c - U'0');
+                if (point) divisor *= 10;
+            }
+            if (i == view.size && point && std::fegetround() == FE_TONEAREST) {
+                const auto result = static_cast<double>(value) / static_cast<double>(divisor);
+                return Owned(PyFloat_FromDouble(negative ? -result : result));
+            }
+        }
+#endif
+    }
+    auto text = unicode(view);
+    if (!text) return nullptr;
+    if (direct && kind == Kind::floating) return Owned(PyFloat_FromString(text.get()));
+    if (direct && kind == Kind::integer && view.size <= 64)
+        return Owned(PyLong_FromUnicodeObject(text.get(), 0));
+    return callback(policy, kind == Kind::integer ? "integer" :
+        kind == Kind::floating ? "float" : "constant", text.get(), pos);
+}
+
+// One per-call cache keeps repeated field names and short ASCII values.
+// A collision only replaces a slot. Compare the actual decoded code points.
+template<class Char>
+class StringCache {
+    struct Slot { cjson5::BasicTextView<Char> text{}; Owned value; };
+    Slot slots[64];
+public:
+    Owned get(cjson5::BasicTextView<Char> text) {
+        if (!text.size || text.size > 64) return unicode(text);
+        const auto index = (text.size * 17 + text.data[0] * 3 + text.data[text.size - 1]) % 64;
+        auto& slot = slots[index];
+        if (slot.value && slot.text.size == text.size &&
+            std::equal(text.data, text.data + text.size, slot.text.data))
+            return Owned(Py_NewRef(slot.value.get()));
+        slot.text = text;
+        slot.value = unicode(text);
+        return Owned(Py_XNewRef(slot.value.get()));
+    }
+};
+
+template<class Char>
+PyObject* convert_compact(const cjson5::CompactDocument<Char>& doc, PyObject* policy,
+                          cjson5::BasicTextView<Char> input) {
+    using cjson5::Kind;
+    if (doc.raw_separator != std::u32string::npos &&
+        !callback(policy, "warning", Py_None, doc.raw_separator)) return nullptr;
+    struct Frame { Owned container, key; std::size_t remaining; };
+    std::vector<Frame> stack;
+    StringCache<Char> strings;
+    Owned result;
+    for (const auto& entry : doc.nodes) {
+        if (result) throw std::logic_error("Extra decoded value");
+        const auto kind = entry.kind();
+        if (!stack.empty() && !stack.back().key &&
+            PyDict_CheckExact(stack.back().container.get())) {
+            if (kind != Kind::string) throw std::logic_error("Missing decoded key");
+            stack.back().key = strings.get(doc.text(input, entry));
+            if (!stack.back().key) return nullptr;
+            continue;
+        }
+        if (kind == Kind::object || kind == Kind::array) {
+            result.reset(kind == Kind::object ? PyDict_New() : PyList_New(entry.size));
+            if (!result) return nullptr;
+            // Allocate the exact child count once. Descendant conversion can
+            // re-enter Python, so never leave NULL slots visible to the GC.
+            if (kind == Kind::array) {
+                for (Py_ssize_t i = 0; i < static_cast<Py_ssize_t>(entry.size); ++i)
+                    PyList_SET_ITEM(result.get(), i, Py_NewRef(Py_None));
+            }
+            if (entry.size) {
+                stack.push_back({std::move(result), nullptr, entry.size});
+                continue;
+            }
+        } else if (kind == Kind::null) result.reset(Py_NewRef(Py_None));
+        else if (kind == Kind::boolean) {
+            // Validated tokens are either "true" or "false".
+            result.reset(PyBool_FromLong(entry.size == 4));
+        } else if (kind == Kind::string) {
+            const auto span = doc.text(input, entry);
+            result = sizeof(Char) == 1 ? strings.get(span) : unicode(span);
+        } else result = number(kind, doc.text(input, entry), policy, entry.pos, true);
+        if (!result) return nullptr;
+        // Attach each completed value immediately. Only unfinished ancestors
+        // need a stack entry, even for a very wide list or object.
+        while (!stack.empty()) {
+            auto& parent = stack.back();
+            if (parent.key) {
+                if (PyDict_SetItem(parent.container.get(), parent.key.get(), result.get()) < 0)
+                    return nullptr;
+                parent.key.reset();
+            } else {
+                auto* list = parent.container.get();
+                const auto index = PyList_GET_SIZE(list) - static_cast<Py_ssize_t>(parent.remaining);
+                // SetItem steals the new reference and releases the placeholder.
+                if (PyList_SetItem(list, index, result.release()) < 0) return nullptr;
+            }
+            result.reset();
+            if (--parent.remaining) break;
+            result = std::move(parent.container);
+            stack.pop_back();
+        }
+    }
+    if (!stack.empty() || !result) throw std::logic_error("Incomplete decoded value");
+    return result.release();
+}
+
 PyObject* convert(const cjson5::ParsedDocument& doc, PyObject* policy, bool direct) {
     if (doc.raw_separator != std::u32string::npos) {
         auto warned = callback(policy, "warning", Py_None, doc.raw_separator);
@@ -67,20 +213,8 @@ PyObject* convert(const cjson5::ParsedDocument& doc, PyObject* policy, bool dire
         } else if (node.kind == Kind::null) result.reset(Py_NewRef(Py_None));
         else if (node.kind == Kind::boolean)
             result.reset(PyBool_FromLong(doc.source.at(node.pos) == U't'));
-        else {
-            auto text = unicode(doc.text(node));
-            if (!text) return nullptr;
-            if (node.kind == Kind::string) result = std::move(text);
-            else if (direct && node.kind == Kind::floating)
-                result.reset(PyFloat_FromString(text.get()));
-            // Stay well below CPython's minimum configurable decimal cap (640).
-            // Longer tokens use the policy for positioned limit errors. After
-            // JSON5 validation, base 0 accepts exactly our decimal and hex forms.
-            else if (direct && node.kind == Kind::integer && node.size <= 64)
-                result.reset(PyLong_FromUnicodeObject(text.get(), 0));
-            else result = callback(policy, node.kind == Kind::integer ? "integer" :
-                node.kind == Kind::floating ? "float" : "constant", text.get(), node.pos);
-        }
+        else if (node.kind == Kind::string) result = unicode(doc.text(node));
+        else result = number(node.kind, doc.text(node), policy, node.pos, direct);
         if (!result) return nullptr;
         values.push_back({std::move(result), &node});
     }
@@ -88,28 +222,69 @@ PyObject* convert(const cjson5::ParsedDocument& doc, PyObject* policy, bool dire
     return values.back().object.release();
 }
 
-// Private facade boundary: owned Unicode, bounded depth and per-call policy/types.
+Owned decoded_text(PyObject* input) {
+    if (PyBytes_CheckExact(input))
+        return Owned(PyUnicode_DecodeASCII(PyBytes_AS_STRING(input), PyBytes_GET_SIZE(input), nullptr));
+    return Owned(Py_NewRef(input));
+}
+
+// The facade passes immutable text or plain ASCII bytes for direct decoding.
 PyObject* decode(PyObject*, PyObject* args) {
     PyObject *input, *policy, *decode_error, *limit_error, *direct = Py_False;
     Py_ssize_t depth;
-    if (!PyArg_ParseTuple(args, "UnOOO|O!:decode", &input, &depth, &policy,
+    if (!PyArg_ParseTuple(args, "OnOOO|O!:decode", &input, &depth, &policy,
                           &decode_error, &limit_error, &PyBool_Type, &direct)) return nullptr;
-    if (depth < 0 || !PyCallable_Check(policy) || !PyExceptionClass_Check(decode_error) ||
+    const bool binary = PyBytes_CheckExact(input) && direct == Py_True;
+    if ((!binary && !PyUnicode_Check(input)) || depth < 0 ||
+        !PyCallable_Check(policy) || !PyExceptionClass_Check(decode_error) ||
         !PyExceptionClass_Check(limit_error)) {
         PyErr_SetString(PyExc_TypeError, "Invalid internal decode arguments");
         return nullptr;
     }
     try {
         std::u32string source;
-        const auto length = PyUnicode_GetLength(input);
+        const auto length = binary ? PyBytes_GET_SIZE(input) : PyUnicode_GetLength(input);
         if (length < 0) return nullptr;
+        const bool compact_mode = direct == Py_True && static_cast<std::size_t>(length) <=
+            cjson5::CompactDocument<char32_t>::max_length;
+        if (compact_mode && (binary || PyUnicode_IS_ASCII(input))) {
+            const auto* data = binary ? PyBytes_AS_STRING(input) :
+                reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(input));
+            const auto size = static_cast<std::size_t>(length);
+            if (binary || !std::memchr(data, '\\', size)) {
+                std::string bytes(data, size);
+                cjson5::CompactDocument<char> compact;
+                {
+                    Detached detached;
+                    compact = cjson5::parse_ascii(std::move(bytes), static_cast<std::size_t>(depth));
+                }
+                // No escapes were decoded. With the GIL restored, use the
+                // immutable input kept alive by args and drop the private copy.
+                std::string().swap(compact.source);
+                return convert_compact(compact, policy, {data, size});
+            }
+        }
         // Widen the entire range once, before detaching from Python.
         const auto copy = [&](const auto* data) { source.assign(data, data + length); };
-        switch (PyUnicode_KIND(input)) {
+        // Oversized ASCII documents use the general parser. Validate even
+        // private binding calls before widening bytes to code points.
+        if (binary) {
+            auto text = decoded_text(input);
+            if (!text) return nullptr;
+            copy(PyUnicode_1BYTE_DATA(text.get()));
+        } else switch (PyUnicode_KIND(input)) {
             case PyUnicode_1BYTE_KIND: copy(PyUnicode_1BYTE_DATA(input)); break;
             case PyUnicode_2BYTE_KIND: copy(PyUnicode_2BYTE_DATA(input)); break;
             case PyUnicode_4BYTE_KIND: copy(PyUnicode_4BYTE_DATA(input)); break;
             default: throw std::logic_error("Invalid Unicode storage kind");
+        }
+        if (compact_mode) {
+            cjson5::CompactDocument<char32_t> compact;
+            {
+                Detached detached;
+                compact = cjson5::parse_compact(std::move(source), static_cast<std::size_t>(depth));
+            }
+            return convert_compact(compact, policy, {compact.source.data(), compact.source.size()});
         }
         cjson5::ParsedDocument doc;
         {
@@ -118,11 +293,15 @@ PyObject* decode(PyObject*, PyObject* args) {
         }
         return convert(doc, policy, direct == Py_True);
     } catch (const cjson5::DepthError& error) {
+        auto text = decoded_text(input);
+        if (!text) return nullptr;
         Owned instance(PyObject_CallFunction(limit_error, "snnOn", "max_depth", depth,
-            static_cast<Py_ssize_t>(error.observed), input, static_cast<Py_ssize_t>(error.pos)));
+            static_cast<Py_ssize_t>(error.observed), text.get(), static_cast<Py_ssize_t>(error.pos)));
         if (instance) PyErr_SetObject(limit_error, instance.get());
     } catch (const cjson5::ParseError& error) {
-        Owned instance(PyObject_CallFunction(decode_error, "sOn", error.what(), input,
+        auto text = decoded_text(input);
+        if (!text) return nullptr;
+        Owned instance(PyObject_CallFunction(decode_error, "sOn", error.what(), text.get(),
                                              static_cast<Py_ssize_t>(error.pos)));
         if (instance) PyErr_SetObject(decode_error, instance.get());
     } catch (const std::bad_alloc&) {
@@ -135,84 +314,105 @@ PyObject* decode(PyObject*, PyObject* args) {
     return nullptr;
 }
 // Copy every Python payload before detaching. No borrowed graph reaches render.
-bool copy_unicode(PyObject* value, std::u32string& out) {
+bool append_unicode(PyObject* value, std::u32string& out, bool* large_unicode = nullptr) {
     if (!PyUnicode_Check(value)) {
         PyErr_SetString(PyExc_TypeError, "Snapshot text must be str");
         return false;
     }
     const auto length = PyUnicode_GetLength(value);
     if (length < 0) return false;
-    out.reserve(static_cast<std::size_t>(length));
-    const auto kind = PyUnicode_KIND(value);
-    const auto data = PyUnicode_DATA(value);
-    for (Py_ssize_t i = 0; i < length; ++i)
-        out.push_back(static_cast<char32_t>(PyUnicode_READ(kind, data, i)));
+    if (large_unicode && length >= 65536 && !PyUnicode_IS_ASCII(value))
+        *large_unicode = true;
+    const auto start = out.size();
+    if (static_cast<std::size_t>(length) > out.max_size() - start) throw std::bad_alloc();
+    out.resize(start + static_cast<std::size_t>(length));
+    const auto copy = [&](const auto* data) { std::copy_n(data, length, out.begin() + start); };
+    switch (PyUnicode_KIND(value)) {
+        case PyUnicode_1BYTE_KIND: copy(PyUnicode_1BYTE_DATA(value)); break;
+        case PyUnicode_2BYTE_KIND: copy(PyUnicode_2BYTE_DATA(value)); break;
+        case PyUnicode_4BYTE_KIND: copy(PyUnicode_4BYTE_DATA(value)); break;
+        default: throw std::logic_error("Invalid Unicode storage kind");
+    }
     return true;
 }
 // Traverse exact builtins only. The arguments keep the root alive, and this
 // walk holds the GIL without calling user code. A miss discards the partial
 // document and lets the facade apply its full conversion and error policies.
-bool copy_builtins(PyObject* value, std::size_t max_depth, cjson5::Document& doc) {
+bool copy_builtins(PyObject* value, std::size_t max_depth, cjson5::Builtins& doc,
+                   bool& large_unicode) {
     using cjson5::Kind;
-    struct Frame {
-        PyObject* container;
-        std::size_t index;
-        Py_ssize_t cursor;
-    };
+    struct Frame { PyObject* container; Py_ssize_t cursor; };
     std::vector<Frame> stack;
-    std::unordered_set<PyObject*> active;
+    // Avoid a hash allocation for every shallow container. Index deeper
+    // ancestors to keep cycle detection linear for large custom depth caps.
+    constexpr std::size_t shallow = 16;
+    std::unordered_set<PyObject*> deep;
+    std::size_t wide_chars = 0;
+    auto add_text = [&](PyObject* obj, Kind kind) {
+        const auto length = PyUnicode_GetLength(obj);
+        if (length < 0) return false;
+        if (kind == Kind::string && PyUnicode_IS_ASCII(obj) &&
+            static_cast<std::size_t>(length) <= cjson5::Builtins::short_limit) {
+            if (static_cast<std::size_t>(length) > doc.ascii.max_size() - doc.ascii.size())
+                throw std::bad_alloc();
+            doc.ascii.append(reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(obj)),
+                             static_cast<std::size_t>(length));
+            doc.append({cjson5::Builtins::ascii_tag, length});
+            return true;
+        }
+        if (!append_unicode(obj, doc.text, &large_unicode)) return false;
+        if (PyUnicode_KIND(obj) == PyUnicode_4BYTE_KIND) {
+            wide_chars += static_cast<std::size_t>(length);
+            if (wide_chars >= 65536) large_unicode = true;
+        }
+        doc.append({kind, length});
+        return true;
+    };
     while (true) {
-        const auto index = doc.nodes.size();
-        if (!stack.empty()) doc.nodes[stack.back().index].children.push_back(index);
         if (PyDict_CheckExact(value) || PyList_CheckExact(value) || PyTuple_CheckExact(value)) {
             if (stack.size() >= max_depth) return false;
-            // Only active ancestors are cycles. Shared siblings expand separately.
-            if (!active.insert(value).second) return false;
+            for (std::size_t i = 0; i < shallow && i < stack.size(); ++i)
+                if (stack[i].container == value) return false;
+            if (stack.size() >= shallow && !deep.insert(value).second) return false;
             const bool object = PyDict_CheckExact(value);
-            const auto count = static_cast<std::size_t>(object ? PyDict_GET_SIZE(value) :
-                PyList_CheckExact(value) ? PyList_GET_SIZE(value) : PyTuple_GET_SIZE(value));
-            if (index == 0) doc.nodes.reserve(count + 1);
-            doc.nodes.push_back({object ? Kind::object : Kind::array, {}, {}, {}});
-            doc.nodes.back().children.reserve(count);
-            if (object) doc.nodes.back().keys.reserve(count);
-            stack.push_back({value, index, 0});
-        } else {
-            doc.nodes.push_back({Kind::integer, {}, {}, {}});
-            auto& node = doc.nodes.back();
-            if (PyUnicode_CheckExact(value)) {
-                node.kind = Kind::string;
-                if (!copy_unicode(value, node.text)) return false;
-            } else if (value == Py_None) {
-                node.kind = Kind::null;
-            } else if (PyBool_Check(value)) {
-                node.kind = Kind::boolean;
-                node.text = value == Py_True ? U"true" : U"false";
-            } else {
-                if (PyLong_CheckExact(value)) {
-                    // Larger integers need the facade's interpreter digit-limit policy.
-                    int overflow = 0;
-                    PyLong_AsLongLongAndOverflow(value, &overflow);
-                    if (overflow || PyErr_Occurred()) return false;
-                } else if (PyFloat_CheckExact(value)) {
-                    if (!std::isfinite(PyFloat_AS_DOUBLE(value))) return false;
-                    node.kind = Kind::floating;
-                } else return false;
-                Owned text(PyObject_Repr(value));
-                if (!text || !copy_unicode(text.get(), node.text)) return false;
+            const auto count = object ? PyDict_GET_SIZE(value) :
+                PyList_CheckExact(value) ? PyList_GET_SIZE(value) : PyTuple_GET_SIZE(value);
+            if (stack.empty()) {
+                const auto size = static_cast<std::size_t>(count);
+                const std::size_t width = object ? 2 : 1;
+                if (size > (doc.tokens.max_size() - 1) / width) throw std::bad_alloc();
+                doc.tokens.reserve(1 + size * width);
             }
-        }
-        // Use indices across node-vector growth. Dict cursors are opaque and
-        // must only be advanced by PyDict_Next.
+            doc.append({object ? Kind::object : Kind::array, count});
+            stack.push_back({value, 0});
+        } else if (PyUnicode_CheckExact(value)) {
+            if (!add_text(value, Kind::string)) return false;
+        } else if (value == Py_None) {
+            doc.append({Kind::null, 0});
+        } else if (PyBool_Check(value)) {
+            doc.append({Kind::boolean, value == Py_True});
+        } else if (PyLong_CheckExact(value)) {
+            // Larger integers need the facade's interpreter digit-limit policy.
+            int overflow = 0;
+            const auto number = PyLong_AsLongLongAndOverflow(value, &overflow);
+            if (overflow || PyErr_Occurred()) return false;
+            doc.append({Kind::integer, number});
+        } else if (PyFloat_CheckExact(value)) {
+            const double number = PyFloat_AS_DOUBLE(value);
+            if (!std::isfinite(number)) return false;
+            if (!doc.try_fixed(number)) {
+                Owned text(PyObject_Repr(value));
+                if (!text || !add_text(text.get(), Kind::floating)) return false;
+            }
+        } else return false;
+
         while (!stack.empty()) {
             auto& frame = stack.back();
             auto* container = frame.container;
             if (PyDict_CheckExact(container)) {
                 PyObject* key;
                 if (PyDict_Next(container, &frame.cursor, &key, &value)) {
-                    if (!PyUnicode_CheckExact(key)) return false;
-                    auto& keys = doc.nodes[frame.index].keys;
-                    keys.emplace_back();
-                    if (!copy_unicode(key, keys.back())) return false;
+                    if (!PyUnicode_CheckExact(key) || !add_text(key, Kind::string)) return false;
                     break;
                 }
             } else if (PyList_CheckExact(container)) {
@@ -226,16 +426,15 @@ bool copy_builtins(PyObject* value, std::size_t max_depth, cjson5::Document& doc
                 ++frame.cursor;
                 break;
             }
-            active.erase(container);
+            if (stack.size() > shallow) deep.erase(container);
             stack.pop_back();
         }
         if (stack.empty()) return true;
     }
 }
 
-bool copy_snapshot(PyObject* snapshot, cjson5::Document& doc) {
+bool copy_snapshot(PyObject* snapshot, cjson5::Document& doc, bool& large_unicode) {
     const auto count = PyList_GET_SIZE(snapshot);
-    doc.nodes.reserve(static_cast<std::size_t>(count));
     for (Py_ssize_t i = 0; i < count; ++i) {
         PyObject *tag, *text, *children, *keys;
         if (!PyTuple_CheckExact(PyList_GET_ITEM(snapshot, i))) {
@@ -255,7 +454,7 @@ bool copy_snapshot(PyObject* snapshot, cjson5::Document& doc) {
         else if (letter == 'n') kind = cjson5::Kind::integer;
         else { PyErr_SetString(PyExc_ValueError, "Invalid snapshot kind"); return false; }
         cjson5::Node node{kind, {}, {}, {}};
-        if (!copy_unicode(text, node.text)) return false;
+        if (!append_unicode(text, node.text, &large_unicode)) return false;
         for (Py_ssize_t j = 0; j < PyList_GET_SIZE(children); ++j) {
             if (!PyLong_CheckExact(PyList_GET_ITEM(children, j))) {
                 PyErr_SetString(PyExc_TypeError, "Snapshot indices must be integers"); return false;
@@ -266,7 +465,7 @@ bool copy_snapshot(PyObject* snapshot, cjson5::Document& doc) {
         }
         for (Py_ssize_t j = 0; j < PyList_GET_SIZE(keys); ++j) {
             std::u32string key;
-            if (!copy_unicode(PyList_GET_ITEM(keys, j), key)) return false;
+            if (!append_unicode(PyList_GET_ITEM(keys, j), key, &large_unicode)) return false;
             node.keys.push_back(std::move(key));
         }
         doc.nodes.push_back(std::move(node));
@@ -305,24 +504,37 @@ PyObject* encode_impl(PyObject* args, bool direct) {
             const auto count = PyLong_AsSize_t(indent);
             if (PyErr_Occurred()) return nullptr;
             opts.indent_spaces = count;
-        } else if (indent != Py_None && !copy_unicode(indent, opts.indent)) return nullptr;
+        } else if (indent != Py_None && !append_unicode(indent, opts.indent)) return nullptr;
         opts.item_separator.clear();
         opts.key_separator.clear();
-        if (!copy_unicode(item_sep, opts.item_separator) ||
-            !copy_unicode(key_sep, opts.key_separator)) return nullptr;
-        cjson5::Document doc;
+        if (!append_unicode(item_sep, opts.item_separator) ||
+            !append_unicode(key_sep, opts.key_separator)) return nullptr;
+        bool large_unicode = false;
+        std::string output;
+        std::u32string wide_output;
+        // Avoid a UTF-8 round trip for large unescaped Unicode fields.
+        bool wide = false;
+        auto render = [&](const auto& doc) {
+            wide = !opts.ensure_ascii && large_unicode;
+            Detached detached;
+            if (wide) wide_output = cjson5::render(doc, opts);
+            else output = cjson5::render_utf8(doc, opts);
+        };
         if (direct) {
-            if (!copy_builtins(snapshot, static_cast<std::size_t>(depth), doc)) {
+            cjson5::Builtins doc;
+            if (!copy_builtins(snapshot, static_cast<std::size_t>(depth), doc, large_unicode)) {
                 if (PyErr_Occurred()) return nullptr;
                 Py_RETURN_NONE;
             }
-        } else if (!copy_snapshot(snapshot, doc)) return nullptr;
-        std::u32string output;
-        {
-            Detached detached;
-            output = cjson5::render(doc, opts);
+            render(doc);
+        } else {
+            cjson5::Document doc;
+            if (!copy_snapshot(snapshot, doc, large_unicode)) return nullptr;
+            render(doc);
         }
-        return unicode({output.data(), output.size()}).release();
+        if (wide) return unicode({wide_output.data(), wide_output.size()}).release();
+        if (output.size() > static_cast<std::size_t>(PY_SSIZE_T_MAX)) throw std::bad_alloc();
+        return PyUnicode_DecodeUTF8(output.data(), static_cast<Py_ssize_t>(output.size()), nullptr);
     } catch (const cjson5::OutputSizeError& error) {
         Owned limit(PyLong_FromSize_t(error.limit));
         Owned observed(PyLong_FromSize_t(error.limit + 1));

@@ -1,5 +1,6 @@
 #include "parser.hpp"
 #include "unicode.hpp"
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <random>
@@ -17,9 +18,48 @@ void rejected(const std::u32string& text) {
 std::u32string copy(cjson5::TextView view) {
     return {view.data, view.size};
 }
+template<class Char>
+void compare_entries(const cjson5::ParsedDocument& full,
+                     const cjson5::CompactDocument<Char>& compact) {
+    require(full.raw_separator == compact.raw_separator);
+    std::vector<const cjson5::ParsedNode*> order;
+    for (const auto& node : full.nodes) order.push_back(&node);
+    std::sort(order.begin(), order.end(), [](const auto* a, const auto* b) {
+        return a->pos < b->pos;
+    });
+    std::size_t index = 0;
+    auto check_text = [&](cjson5::TextView expected, const auto& entry) {
+        const auto actual = compact.text(entry);
+        require(actual.size == expected.size);
+        for (std::size_t i = 0; i < actual.size; ++i)
+            require(static_cast<char32_t>(actual.data[i]) == expected.data[i]);
+    };
+    for (const auto* node : order) {
+        if (node->key.pos != std::u32string::npos) {
+            const auto& key = compact.nodes.at(index++);
+            require(key.kind() == cjson5::Kind::string);
+            check_text(full.key(*node), key);
+        }
+        const auto& entry = compact.nodes.at(index++);
+        require(entry.kind() == node->kind && entry.size == node->size);
+        require(entry.pos == node->pos + (node->kind == cjson5::Kind::string));
+        if (!node->container()) check_text(full.text(*node), entry);
+    }
+    require(index == compact.nodes.size());
+}
 void attempt(const std::u32string& text) {
+    bool literal = false;
+    const bool plain = std::all_of(text.begin(), text.end(), [](char32_t c) {
+        return c < 128 && c != U'\\';
+    });
+    std::size_t error = std::u32string::npos;
+    cjson5::ParsedDocument doc;
     try {
-        const auto doc = cjson5::parse(text);
+        doc = cjson5::parse(text);
+        const auto& root = doc.nodes.back();
+        literal = doc.nodes.size() == 1 && !root.container() &&
+            root.kind != cjson5::Kind::string && root.pos == 0 &&
+            (root.kind == cjson5::Kind::null ? text == U"null" : root.size == text.size());
         std::vector<const cjson5::ParsedNode*> values;
         for (const auto& node : doc.nodes) {
             require(node.pos < text.size());
@@ -41,7 +81,20 @@ void attempt(const std::u32string& text) {
             values.push_back(&node);
         }
         require(values.size() == 1 && values[0]->key.pos == std::u32string::npos);
-    } catch (const cjson5::ParseError& e) { require(e.pos <= text.size()); }
+    } catch (const cjson5::ParseError& e) { require(e.pos <= text.size()); error = e.pos; }
+    auto compare = [&](auto parse) {
+        try {
+            const auto compact = parse();
+            require(error == std::u32string::npos);
+            compare_entries(doc, compact);
+        } catch (const cjson5::ParseError& e) { require(error == e.pos); }
+    };
+    compare([&]{ return cjson5::parse_compact(std::u32string(text)); });
+    if (plain) compare([&]{ return cjson5::parse_ascii(std::string(text.begin(), text.end())); });
+    bool accepted = false;
+    try { cjson5::validate_literal(text); accepted = true; }
+    catch (const cjson5::ParseError&) {}
+    require(accepted == literal);
 }
 }  // namespace
 int main() {
@@ -49,8 +102,15 @@ int main() {
     std::atomic<bool> cancel{true};
     try { cjson5::parse(U"/* large scans use this same token */[1]", 512, &cancel); require(false); }
     catch (const cjson5::Cancelled&) {}
+    try { cjson5::validate_literal(U"1", &cancel); require(false); }
+    catch (const cjson5::Cancelled&) {}
     cancel.store(false);
     require(cjson5::parse(U"[1]", 512, &cancel).nodes.size() == 2);
+    for (const auto text : {U"null", U"true", U"false", U"-0Xff", U"+1", U"1.",
+                            U".5", U"-0e0", U"1.e+2", U"+Infinity", U"-NaN",
+                            U"1/*c*/", U"/*c*/1", U" 1", U"1 ", U"'1'", U"[]",
+                            U"1e+", U"+", U"0x", U"01", U"undefined"})
+        attempt(text);
     // SAFE-01/02: independent of Python, including cleanup after parse failures.
     auto parsed = cjson5::parse(U"/*c*/{'a': [[], {}], '\\u0062': {},}//tail");
     const auto moved = std::move(parsed);
@@ -73,6 +133,13 @@ int main() {
     require(copy(spans.text(spans.nodes[0])) == std::u32string(U"a\0b", 3));
     require(spans.text(spans.nodes[1]).data == spans.source.data() + original.find(U"123"));
     require(original[1] == U'\\');
+    for (const auto& invalid : {std::string("'\\u1234'"), std::string("'\xff'")}) {
+        try { cjson5::parse_ascii(std::string(invalid)); require(false); }
+        catch (const std::invalid_argument&) {}
+    }
+    const std::u32string ascii = U"/*hi*/{a:['text',null,1.2e+3,true,{}],b:{'x':-0xFF},a:[]}";
+    for (std::size_t n = 0; n <= ascii.size(); ++n) attempt(ascii.substr(0, n));
+    attempt(std::u32string(512, U'[') + U"0" + std::u32string(512, U']'));
     const std::u32string nul = {U'[', U']', U'\0', U'[', U']'};
     rejected(nul);
     for (const auto text : {U"", U"/*", U"/**", U"[", U"{", U"[}", U"[,]", U"1e+", U"01",

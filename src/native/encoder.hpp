@@ -1,7 +1,10 @@
 #ifndef CJSON5_ENCODER_HPP
 #define CJSON5_ENCODER_HPP
 #include "parser.hpp"
+#include <deque>
+#include <initializer_list>
 #include <limits>
+#include <utility>
 
 namespace cjson5 {
 // Encoder snapshots are built top down and own independently supplied strings.
@@ -12,7 +15,52 @@ struct Node {
     std::vector<std::u32string> keys;
 };
 struct Document {
-    std::vector<Node> nodes;
+    // Blocks avoid moving all existing nodes and retaining both buffers during
+    // growth of expanded graphs. Indexes remain the native graph's references.
+    std::deque<Node> nodes;
+};
+// Exact builtins arrive in preorder. Object keys are string tokens immediately
+// before their values. Text is concatenated in token order, without terminators.
+struct Builtins {
+    // Ordinary tags are Kind values. Short ASCII strings have their own
+    // tag. Fixed decimal tags include their sign and number of places.
+    enum : unsigned { ascii_tag = 8, positive_decimal = 32, negative_decimal = 64 };
+    static_assert(static_cast<unsigned>(Kind::null) < ascii_tag, "Overlapping builtin tags");
+    struct Token {
+        unsigned tag;
+        long long value;
+        Token(unsigned type, long long payload) : tag(type), value(payload) {}
+        Token(Kind kind, long long payload) : Token(static_cast<unsigned>(kind), payload) {}
+    };
+    // Only payloads outside the inline range need a full-width slot. The
+    // lowest signed 24-bit value marks the next slot in overflow, even when
+    // the value itself equals the marker. Entries never cross a process ABI.
+    struct Entry {
+        unsigned tag : 8;
+        signed int payload : 24;
+    };
+    static constexpr int extended = -(1 << 23);
+    std::vector<Entry> tokens;
+    std::vector<long long> overflow;
+    std::string ascii;
+    std::u32string text;
+    static constexpr std::size_t short_limit = 32;
+    Builtins() = default;
+    Builtins(std::initializer_list<Token> values, std::u32string strings)
+        : text(std::move(strings)) {
+        for (auto token : values) append(token);
+    }
+    void append(Token token) {
+        if (token.tag > 255) throw std::invalid_argument("Invalid builtin tag");
+        auto value = token.value;
+        if (value <= extended || value >= -extended) {
+            overflow.push_back(value);
+            value = extended;
+        }
+        tokens.push_back({token.tag, static_cast<int>(value)});
+    }
+    // False leaves the snapshot unchanged for the binding's repr fallback.
+    bool try_fixed(double value);
 };
 // For native parse/render round trips and storage measurements.
 Document snapshot(const ParsedDocument& parsed);
@@ -33,5 +81,11 @@ struct OutputSizeError : std::runtime_error {
 // Validate an owned flat tree and render without recursion or Python access.
 std::u32string render(const Document& doc, const EncodeOptions& options,
                       const std::atomic<bool>* cancel = nullptr);
+// Synchronous binding transport. Unicode surrogates remain escaped according
+// to the shared formatting policy, so the result is well-formed UTF-8.
+std::string render_utf8(const Document& doc, const EncodeOptions& options,
+                        const std::atomic<bool>* cancel = nullptr);
+std::string render_utf8(const Builtins& doc, const EncodeOptions& options);
+std::u32string render(const Builtins& doc, const EncodeOptions& options);
 }  // namespace cjson5
 #endif

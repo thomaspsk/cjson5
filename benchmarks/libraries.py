@@ -31,6 +31,8 @@ DISTRIBUTIONS = dict(cjson5='cjson5', meteorjson='meteorjson', json=None,
                      msgspec='msgspec', pyjson5='pyjson5')
 CORPUS_VERSION = 1
 PROTOCOL_VERSION = 1
+# Additive, measured after the existing RSS sample. Older reports omit it.
+RETAINED_SIZE_VERSION = 1
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -44,6 +46,8 @@ def workload(case, count):
         return [i * 0.125 - count / 16 for i in range(count)]
     if case == 'arrays':
         return [[i, True, None] for i in range(count)]
+    if case == 'singletons':
+        return [[0] for _ in range(count)]
     if case == 'objects':
         return {'key' + str(i): i for i in range(count)}
     if case == 'strings':
@@ -117,6 +121,26 @@ def peak_rss():
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == 'darwin' else 1024)
 
 
+def retained_bytes(result):
+    """Size of the returned JSON graph, counting shared objects once."""
+    seen = set()
+    pending = [result]
+    total = 0
+    while pending:
+        obj = pending.pop()
+        identity = id(obj)
+        if identity in seen:
+            continue
+        seen.add(identity)
+        total += sys.getsizeof(obj)
+        if isinstance(obj, dict):
+            pending.extend(obj.keys())
+            pending.extend(obj.values())
+        elif isinstance(obj, list):
+            pending.extend(obj)
+    return total
+
+
 def validate(result, value, operation):
     if operation.startswith('loads'):
         valid = result == value
@@ -140,6 +164,7 @@ def child(args):
         validate(result, value, args.operation)
         return dict(baseline_peak_rss_bytes=baseline, peak_rss_bytes=peak,
                     additional_peak_bytes=max(0, peak - baseline) if peak is not None else None,
+                    retained_bytes=retained_bytes(result),
                     source_bytes=len(binary))
     # A discarded warmup also calibrates the batch. GC stays enabled.
     start = time.perf_counter_ns()
@@ -231,7 +256,7 @@ def write_summary(report, path):
     """Portable flat history data; retain full samples in the sibling JSON."""
     fields = ('case', 'operation', 'library', 'version', 'cjson5_version', 'git_commit',
               'source_bytes', 'output_bytes', 'median_ms', 'min_ms', 'max_ms',
-              'peak_rss_bytes', 'additional_peak_bytes')
+              'peak_rss_bytes', 'additional_peak_bytes', 'retained_bytes')
     with path.open('w', encoding='utf-8', newline='') as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
@@ -242,12 +267,18 @@ def write_summary(report, path):
                 output_bytes=row['samples'][0]['output_bytes'], median_ms=row['median_seconds'] * 1000,
                 min_ms=row['min_seconds'] * 1000, max_ms=row['max_seconds'] * 1000,
                 peak_rss_bytes=row['median_peak_rss_bytes'],
-                additional_peak_bytes=row['median_additional_peak_bytes']))
+                additional_peak_bytes=row['median_additional_peak_bytes'],
+                retained_bytes=row.get('median_retained_bytes')))
 
 
 def report_rows(report):
     if not isinstance(report, dict) or report.get('schema') != 1 or not report.get('versions'):
         raise ValueError('expected a complete library benchmark report (schema 1)')
+    retained_version = report.get('retained_size_version')
+    if retained_version not in (None, RETAINED_SIZE_VERSION):
+        raise ValueError('unsupported retained size version')
+    if report.get('package_artifact') and report.get('package_mode') != 'installed':
+        raise ValueError('a checkout cannot claim a wheel artifact')
     rows = {}
     for row in report['results']:
         key = (row['case'], row['operation'], row['library'])
@@ -269,6 +300,12 @@ def report_rows(report):
             raise ValueError(f'missing library version: {key}')
         if len(row['memory_samples']) != report.get('memory_repeat', 3):
             raise ValueError(f'incomplete memory samples: {key}')
+        if retained_version:
+            sizes = [sample.get('retained_bytes') for sample in row['memory_samples']]
+            if any(type(n) is not int or n <= 0 for n in sizes):
+                raise ValueError(f'invalid retained size: {key}')
+            if row['median_retained_bytes'] != (statistics.median(sizes) if sizes else None):
+                raise ValueError(f'invalid retained size median: {key}')
         rows[key] = row
     if not rows:
         raise ValueError('empty benchmark report')
@@ -317,14 +354,21 @@ def compare_reports(before, after, *, allow_context_change=False, max_regression
         percent = (ratio - 1) * 100
         regress = (key[2] == 'cjson5' and max_regression_percent is not None and
                    percent > max_regression_percent)
+        retained_before = previous.get('median_retained_bytes')
+        retained_after = row.get('median_retained_bytes')
+        delta = (retained_after - retained_before
+                 if retained_before is not None and retained_after is not None else None)
         comparisons.append(dict(case=key[0], operation=key[1], library=key[2],
             before_version=before['versions'][key[2]], after_version=after['versions'][key[2]],
             before_seconds=previous['median_seconds'], after_seconds=row['median_seconds'],
             after_over_before=ratio, change_percent=percent, output_changed=output_changed,
             before_output_bytes=first['output_bytes'], after_output_bytes=last['output_bytes'],
             before_peak_rss_bytes=previous['median_peak_rss_bytes'],
+            before_retained_bytes=retained_before, after_retained_bytes=retained_after,
+            retained_delta_bytes=delta,
             after_peak_rss_bytes=row['median_peak_rss_bytes'], exceeds_threshold=regress))
     return dict(before_commit=before['git_commit'], after_commit=after['git_commit'],
+                before_package=before.get('package_artifact'), after_package=after.get('package_artifact'),
                 context_changes=changes, max_regression_percent=max_regression_percent,
                 results=comparisons, passed=not any(row['exceeds_threshold'] for row in comparisons))
 
@@ -362,6 +406,39 @@ def installation_artifact(path, version):
     return dict(filename=filename, sha256=digest)
 
 
+def package_hashes():
+    """Hash the runtime modules after the sample so hashing cannot raise its RSS."""
+    import cjson5
+    root = Path(cjson5.__file__).resolve().parent
+    hashes = {}
+    for module in ('cjson5', 'cjson5._encoder', 'cjson5._async', 'cjson5._core'):
+        path = Path(importlib.import_module(module).__file__).resolve()
+        if path.parent != root:
+            raise ValueError('mixed cjson5 module locations')
+        hashes['cjson5/' + path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return hashes
+
+
+def verify_wheel(wheel, artifact, version, hashes):
+    """Match pip's claim to an archive and the files used by this interpreter."""
+    import zipfile
+    if (wheel.name != artifact['filename'] or not wheel.name.startswith(f'cjson5-{version}-')
+            or hashlib.sha256(wheel.read_bytes()).hexdigest() != artifact['sha256']):
+        raise ValueError('wheel filename, version or SHA-256 differs from the installation report')
+    try:
+        with zipfile.ZipFile(wheel) as archive:
+            names = archive.namelist()
+            for name, expected in hashes.items():
+                if names.count(name) != 1:
+                    raise ValueError(f'wheel must contain one copy of {name}')
+                with archive.open(name) as member:
+                    actual = hashlib.file_digest(member, 'sha256').hexdigest()
+                if actual != expected:
+                    raise ValueError(f'wheel differs from imported module: {name}')
+    except zipfile.BadZipFile as error:
+        raise ValueError('invalid wheel archive') from error
+
+
 def run_benchmarks(args):
     root = args.repo.resolve()
     if args.output.exists() and (not args.output.is_dir() or any(args.output.iterdir())):
@@ -381,7 +458,10 @@ def run_benchmarks(args):
             raise RuntimeError(f'{name} unavailable; install requirements/benchmarks.txt '
                                'or select --libraries cjson5 json') from error
     _core = package_origin(root, args.installed_package)
+    hashes = package_hashes()
     artifact = installation_artifact(args.installation_report, versions['cjson5'])
+    if artifact:
+        verify_wheel(args.wheel, artifact, versions['cjson5'], hashes)
     build_log = args.build_log.read_text(encoding='utf-8') if args.build_log else None
     args.output.mkdir(parents=True, exist_ok=True)
     report = dict(schema=1, corpus_version=CORPUS_VERSION, protocol_version=PROTOCOL_VERSION,
@@ -399,7 +479,8 @@ def run_benchmarks(args):
                   git_status=command('git', 'status', '--porcelain', cwd=root),
                   label=args.label, versions=versions, imports=imports,
                   package_mode='installed' if args.installed_package else 'checkout',
-                  package_artifact=artifact,
+                  package_artifact=artifact, package_hashes=hashes,
+                  retained_size_version=RETAINED_SIZE_VERSION,
                   cjson5_extension=_core.__file__,
                   extension_sha256=hashlib.sha256(Path(_core.__file__).read_bytes()).hexdigest(),
                   harness_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
@@ -416,7 +497,10 @@ def run_benchmarks(args):
                '--case', case, '--operation', op, '--library', lib,
                '--count', str(args.count), '--target-ms', str(args.target_ms),
                '--measure', measure]
-        return json.loads(subprocess.check_output(cmd, text=True, cwd=root))
+        sample = json.loads(subprocess.check_output(cmd, text=True, cwd=root))
+        if lib == 'cjson5' and sample.pop('package_hashes') != hashes:
+            raise RuntimeError('benchmark child imported different cjson5 files')
+        return sample
     for index in range(args.repeat):
         order = jobs[:]
         rng.shuffle(order)
@@ -431,6 +515,7 @@ def run_benchmarks(args):
                                      samples=values, median_seconds=statistics.median(seconds),
                                      min_seconds=min(seconds), max_seconds=max(seconds),
                                      memory_samples=memory,
+                                     median_retained_bytes=median_available(memory, 'retained_bytes'),
                                      median_peak_rss_bytes=median_available(memory, 'peak_rss_bytes'),
                                      median_additional_peak_bytes=median_available(memory, 'additional_peak_bytes')))
     report['finished_utc'] = datetime.now(timezone.utc).isoformat()
@@ -447,17 +532,18 @@ def main(argv=None):
                         help='Measure a non-editable installed distribution instead of the checkout')
     parser.add_argument('--installation-report', type=Path,
                         help='pip --report file identifying the installed cjson5 wheel')
+    parser.add_argument('--wheel', type=Path, help='Local wheel to verify against pip and the imported files')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--count', type=int, default=100000)
     parser.add_argument('--repeat', type=int, default=5)
     parser.add_argument('--target-ms', type=float, default=50)
-    parser.add_argument('--case', choices=CASES, action='append')
+    parser.add_argument('--case', choices=CASES + ('singletons',), action='append')
     parser.add_argument('--child', action='store_true')
     parser.add_argument('--library', choices=LIBRARIES)
     parser.add_argument('--operation', choices=OPERATIONS, action='append')
     parser.add_argument('--measure', choices=('timing', 'memory'), default='timing')
     parser.add_argument('--libraries', choices=LIBRARIES, nargs='+', default=LIBRARIES)
-    parser.add_argument('--memory-repeat', type=int, default=3, help='Independent RSS probes; 0 skips memory')
+    parser.add_argument('--memory-repeat', type=int, default=3, help='Independent RSS and result size probes; 0 skips both')
     parser.add_argument('--build-log', type=Path, help='Embed actual forced-build commands and flags')
     parser.add_argument('--machine-id', help='Stable local runner label; recommended for history')
     parser.add_argument('--label', help='Human-readable experiment label')
@@ -466,6 +552,11 @@ def main(argv=None):
     parser.add_argument('--allow-context-change', action='store_true')
     parser.add_argument('--max-regression-percent', type=float, help='Optional cjson5-only comparison threshold')
     args = parser.parse_args(argv)
+    if args.installation_report or args.wheel:
+        if not args.installed_package or not args.installation_report or not args.wheel:
+            parser.error('wheel identification requires --installed-package, --installation-report and --wheel together')
+    if args.installed_package and (args.child or args.compare or args.build_log):
+        parser.error('--installed-package cannot be combined with --child, --compare or --build-log')
     if (args.count < 1 or args.repeat < 1 or args.memory_repeat < 0 or
             not math.isfinite(args.target_ms) or args.target_ms <= 0):
         parser.error('count/repeat/target-ms must be positive and finite; memory-repeat must be nonnegative')
@@ -477,7 +568,10 @@ def main(argv=None):
                 len(args.operation) != 1 or not args.library):
             parser.error('child requires one case, operation and library')
         args.case, args.operation = args.case[0], args.operation[0]
-        print(json.dumps(child(args)))
+        sample = child(args)
+        if args.library == 'cjson5':
+            sample['package_hashes'] = package_hashes()
+        print(json.dumps(sample))
         return 0
     try:
         if args.compare:
@@ -490,10 +584,12 @@ def main(argv=None):
                 args.comparison_output.write_text(json.dumps(comparison, indent=2) + '\n', encoding='utf-8')
             if comparison['context_changes']:
                 print('Context changes (exploratory): ' + ', '.join(comparison['context_changes']))
-            print('case operation library candidate/baseline change%')
+            print('case operation library candidate/baseline change% retained_delta_bytes')
             for row in comparison['results']:
                 if row['library'] == 'cjson5':
-                    print(f"{row['case']} {row['operation']} cjson5 {row['after_over_before']:.3f} {row['change_percent']:+.1f}%"
+                    delta = row['retained_delta_bytes']
+                    retained = 'n/a' if delta is None else f'{delta:+}'
+                    print(f"{row['case']} {row['operation']} cjson5 {row['after_over_before']:.3f} {row['change_percent']:+.1f}% {retained}"
                           + (' OUTPUT CHANGED' if row['output_changed'] else ''))
             return 0 if comparison['passed'] else 1
         if args.allow_context_change or args.max_regression_percent is not None or args.comparison_output:

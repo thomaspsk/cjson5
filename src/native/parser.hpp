@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -22,10 +23,11 @@ struct ParsedNode {
     Key key;
     bool container() const { return kind == Kind::object || kind == Kind::array; }
 };
-struct TextView {
-    const char32_t* data;
+template<class Char> struct BasicTextView {
+    const Char* data;
     std::size_t size;
 };
+using TextView = BasicTextView<char32_t>;
 struct ParseError : std::runtime_error {
     std::size_t pos;
     ParseError(const char* message, std::size_t position)
@@ -45,6 +47,32 @@ struct ParsedDocument {
     TextView text(const ParsedNode& node) const;
     TextView key(const ParsedNode& node) const;
 };
+// Default synchronous conversion needs only a forward walk. Store object
+// keys as string entries immediately before their values. Positions point
+// to the first decoded character for strings and the token start otherwise.
+template<class Char> struct CompactDocument {
+    static constexpr std::size_t max_length = (1u << 29) - 1;
+    struct Entry {
+        std::uint32_t pos;
+        unsigned tag : 3;
+        unsigned size : 29;
+        Kind kind() const { return static_cast<Kind>(tag); }
+    };
+    std::basic_string<Char> source;
+    std::vector<Entry> nodes;
+    std::size_t raw_separator = std::u32string::npos;
+    static BasicTextView<Char> text(BasicTextView<Char> input, const Entry& node) {
+        if (node.pos > input.size || node.size > input.size - node.pos)
+            throw std::out_of_range("Invalid compact text span");
+        return {input.data + node.pos, node.size};
+    }
+    BasicTextView<Char> text(const Entry& node) const {
+        return text({source.data(), source.size()}, node);
+    }
+};
+CompactDocument<char32_t> parse_compact(std::u32string&& source, std::size_t max_depth = 512);
+// ASCII input without escapes never needs a wider code point during scanning.
+CompactDocument<char> parse_ascii(std::string&& source, std::size_t max_depth = 512);
 struct Cancelled : std::runtime_error {
     Cancelled() : std::runtime_error("Native operation cancelled") {}
 };
@@ -56,5 +84,8 @@ ParsedDocument parse(std::u32string&& source, std::size_t max_depth = 512,
                      const std::atomic<bool>* cancel = nullptr);
 ParsedDocument parse(const std::u32string& source, std::size_t max_depth = 512,
                      const std::atomic<bool>* cancel = nullptr);
+// Validate one complete non-string scalar using the parser's scanner. Borrows
+// immutable text for this call and does not allocate a document or copy tokens.
+void validate_literal(const std::u32string& source, const std::atomic<bool>* cancel = nullptr);
 }  // namespace cjson5
 #endif

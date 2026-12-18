@@ -1,10 +1,13 @@
 # Comparing library performance over time
 
-[benchmarks/libraries.py](../benchmarks/libraries.py) compares cjson5 with stdlib
-`json`, MeteorJSON, orjson, UltraJSON, python-rapidjson, msgspec and pyjson5.
-It tracks SAFE-04 and QA-01 without changing the public API, runtime dependencies
-or ordinary test timing requirements. The existing [performance suite](performance.md)
-owns the separate cjson5-only optimization, native storage and async experiments.
+For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
+The [latest measurements](#memory-kept-by-the-result) show how much memory
+the decoded data keeps after the call. If you installed cjson5 from PyPI, see
+the [published rc2 and rc3 results](#published-rc2-versus-rc3).
+
+You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
+[libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
+also covers async calls and how to choose limits for your own data.
 
 ## Run and retain a baseline
 
@@ -22,7 +25,8 @@ mkdir -p /tmp/cjson5-benchmark
 
 Replace the machine label with a stable name for your physical runner. On Windows,
 use the venv executable described in verification.md, an appropriate temporary
-directory and command redirection. RSS is unavailable there and recorded as null.
+directory and command redirection. Windows reports retained size even though
+peak RSS is unavailable and recorded as null.
 Portable tooling does not establish new platform evidence.
 
 The full run defaults to count 100,000, five timing samples per row, 50 ms target
@@ -32,9 +36,9 @@ Each run requires a new or empty directory and writes:
 
 - `results.json`: actual versions, Git commit/status, host/Python/compiler/build
   environment, imports, extension/runner hashes, optional embedded build log,
-  workload/output hashes and lengths, all timing/RSS samples and capability probes.
+  workload/output hashes and lengths, timing and memory samples, and capability probes.
 - `summary.csv`: library versions, cjson5 version/commit, source/output sizes,
-  min/median/max latency and median process peaks for tracking or plotting history.
+  min/median/max latency, median peak RSS and median retained result size in bytes.
 
 `--build-log` embeds actual build commands and their hash. Without it there is no
 actual build-command evidence: sysconfig/compiler metadata cannot prove how an
@@ -57,33 +61,44 @@ For a functional smoke run needing only cjson5 and the standard library:
 .venv/bin/python benchmarks/libraries.py --libraries cjson5 json --case records --case json5_records --count 20 --repeat 1 --target-ms 1 --memory-repeat 1 --output /tmp/cjson5-benchmark/smoke
 ```
 
-Repeat `--case` or `--operation` to select workloads. `--memory-repeat 0` skips RSS.
+Repeat `--case` or `--operation` to select workloads. `--memory-repeat 0` skips
+both peak RSS and retained size. Add `--case singletons` to a selection to
+measure an array of one-element lists. This case is opt-in so the default
+workloads still match earlier reports.
 Missing requested references fail with a hint; unselected packages are never
 required. Smoke results validate the tool, not development speed.
 
 ## Compare a candidate
 
-To compare published wheels, create two fresh environments with the same Python
-interpreter. Install each candidate and the pinned references directly from PyPI,
-retaining pip's installation report. For example, from the repository root:
+To compare two releases, use separate environments with the same Python
+interpreter. Download each wheel once, install that file and keep pip’s
+installation report. Start with empty download directories.
 
 ```sh
-.venv/bin/python -m venv /tmp/cjson5-rc2
-.venv/bin/python -m venv /tmp/cjson5-rc3
-/tmp/cjson5-rc2/bin/python -m pip install --index-url https://pypi.org/simple --only-binary=:all: --no-cache-dir --report /tmp/rc2-install.json cjson5==0.1.0rc2 -r requirements/benchmarks.txt
-/tmp/cjson5-rc3/bin/python -m pip install --index-url https://pypi.org/simple --only-binary=:all: --no-cache-dir --report /tmp/rc3-install.json cjson5==0.1.0rc3 -r requirements/benchmarks.txt
-/tmp/cjson5-rc2/bin/python benchmarks/libraries.py --installed-package --installation-report /tmp/rc2-install.json --machine-id m1-max-64g --label pypi-rc2 --output /tmp/pypi-rc2-results
-/tmp/cjson5-rc3/bin/python benchmarks/libraries.py --installed-package --installation-report /tmp/rc3-install.json --machine-id m1-max-64g --label pypi-rc3 --output /tmp/pypi-rc3-results
+for rc in rc2 rc3; do
+  envdir="/tmp/cjson5-$rc"
+  .venv/bin/python -m venv "$envdir"
+  "$envdir/bin/python" -m pip download --index-url https://pypi.org/simple \
+    --only-binary=:all: --no-deps --dest "$envdir/wheels" "cjson5==0.1.0$rc"
+  "$envdir/bin/python" -m pip install --only-binary=:all: --report "/tmp/$rc-install.json" \
+    "$envdir"/wheels/cjson5-*.whl -r requirements/benchmarks.txt
+  "$envdir/bin/python" benchmarks/libraries.py --installed-package \
+    --installation-report "/tmp/$rc-install.json" --wheel "$envdir"/wheels/cjson5-*.whl \
+    --machine-id m1-max-64g --label "pypi-$rc" --output "/tmp/pypi-$rc-results"
+done
 ```
 
-Run sequentially with heavy work stopped. Installed mode checks the facade and
-extension belong to the same non-editable distribution. The optional installation
-report must match the imported version and identify a wheel. Its filename and
-SHA-256 are retained without local download paths or URL credentials. The report's
-Git commit identifies the benchmark checkout, while the package version and wheel
-hash identify the measured library. Local compiler metadata describes the host,
-not the wheel's original build. Source and installed modes are distinct comparison
-contexts. The measured corpus and protocol are identical.
+`--installed-package` checks that the Python package and native extension
+come from the same non-editable installation. To identify a specific wheel,
+pass both `--installation-report` and `--wheel`. The runner checks the version,
+filename and SHA-256 against pip’s report, then compares the archive’s Python
+modules and native extension with the installed files. A checkout cannot
+claim a wheel. If you omit both files, the report leaves the artifact blank.
+
+Every cjson5 subprocess checks its module hashes against the parent run.
+The Git commit identifies the benchmark checkout. The compiler settings
+describe the host. For a wheel, use the recorded archive digest to identify
+the release build.
 
 After a change, rebuild and rerun using the same references, selections and settings:
 
@@ -95,7 +110,9 @@ After a change, rebuild and rerun using the same references, selections and sett
 
 Candidate/baseline latency below 1 means improvement; above 1 means slowdown.
 JSON output includes every library, both package versions/commits, output changes
-and process peaks; terminal output focuses on cjson5. Different source hashes,
+and process peaks. The terminal shows cjson5 timing changes and the change in
+retained bytes (after minus before). Negative means smaller. Older reports
+still compare, with `n/a` for unavailable retained measurements. Different source hashes,
 workload/library selections, result transport types or corpus/protocol versions
 reject comparison. Changed encoded spellings/sizes are flagged `output_changed`;
 review them before attributing a latency change to the implementation alone.
@@ -149,6 +166,20 @@ retained source/reference graphs, temporary storage and results. Added peak subt
 post-construction high water; zero does not mean zero allocation. These are process
 footprints, not exact allocations or worst-case bounds.
 
+**Retained size** estimates how much space the returned Python objects occupy.
+After recording peak RSS, the runner adds up `sys.getsizeof()` for the result,
+including lists, dictionaries, keys and values. It counts each object once,
+even if many records share a string. For encoding, it measures the returned
+text or bytes. Shared objects such as `None` and small integers count once
+even if they already existed. The estimate excludes temporary parser storage
+and allocator overhead outside the objects. It cannot predict how much RSS
+will fall when you discard the result.
+
+The JSON records each sample as `retained_bytes` and the median as
+`median_retained_bytes`. The CSV’s `retained_bytes` column holds the median.
+This extra measurement has its own version (`retained_size_version = 1`).
+Timing, RSS and the default input set are unchanged.
+
 Increment corpus/protocol versions when changing their semantics; never rewrite old
 reports to make comparison pass. [Harness tests](../tests/test_benchmarks.py) freeze
 source hashes and check comparison failures without optional packages or speed gates.
@@ -162,6 +193,14 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-16 | 0.1.0rc2, `4e865640ca4a90db4b9a4f977829c5714ebbe7e9` plus local changes | 3.12.8 | stdlib json 3.12.8, meteorjson 3.13.0 and pyjson5 2.0.1 | [Decoder before](../benchmarks/results/decoder-conversion-2026-12-16-before.json) and [after](../benchmarks/results/decoder-conversion-2026-12-16-after.json) |
 | 2026-12-16 | 0.1.0rc2, `4e865640ca4a90db4b9a4f977829c5714ebbe7e9` plus local changes | 3.12.8 | stdlib json 3.12.8, meteorjson 3.13.0 and pyjson5 2.0.1 | [Parser before](../benchmarks/results/parser-arena-2026-12-16-before.json) and [after](../benchmarks/results/parser-arena-2026-12-16-after.json) |
 | 2026-12-16–17 | Published 0.1.0rc2 and 0.1.0rc3 wheels | 3.12.8 | Same seven references and versions as the initial baseline | [rc2](../benchmarks/results/published-rc2-2026-12-17.json) and [rc3](../benchmarks/results/published-rc3-2026-12-17.json) |
+| 2026-12-17 | Published rc3 wheel, unchanged local rc3 build and encoder candidate | 3.12.8 | stdlib json 3.12.8, meteorjson 3.13.0 and pyjson5 2.0.1 | [Wheel](../benchmarks/results/encoder-next-2026-12-17-rc3.json), [before](../benchmarks/results/encoder-next-2026-12-17-before.json), [after](../benchmarks/results/encoder-next-2026-12-17-after.json) |
+| 2026-12-17 | Published rc3 wheel and local encoder candidate, all references | 3.12.8 | All seven pinned references | [Baseline](../benchmarks/results/encoder-libraries-2026-12-17-rc3.json) and [candidate](../benchmarks/results/encoder-libraries-2026-12-17-candidate.json) |
+| 2026-12-18 | Compact encoder snapshots | 3.12.8 | Fresh rc3 and local controls, separate eight-library run | [Results and reports](#compact-encoder-snapshots) |
+| 2026-12-18 | Native float conversion | 3.12.8 | Local controls and all seven references | [Results and reports](#native-float-conversion) |
+| 2026-12-18 | Encoder memory use | 3.12.8 | Local builds and all seven references | [Results and reports](#encoder-memory-use) |
+| 2026-12-18 | Decoder speed and memory | 3.12.8 | Published rc3, local builds and all seven references | [Results and reports](#decoder-speed-and-memory) |
+| 2026-12-18 | Decoder memory use | 3.12.8 | Local builds and all seven references | [Results and reports](#decoder-memory-use) |
+| 2026-12-18 | Retained result size | 3.12.8 | Published rc3, local builds and all seven references | [Results and reports](#memory-kept-by-the-result) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links
@@ -450,3 +489,704 @@ throughput, cold imports and other platforms were not measured. Whole-process
 RSS includes the interpreter, reference graph and input as well as library
 allocations. The two releases include their respective published build settings,
 so this comparison measures the packages users install.
+
+
+## Encoder improvements after rc3
+
+This local experiment uses the published rc3 wheel as the baseline. A fresh
+rc3 measurement, an unchanged local rc3 build and the candidate each ran the
+same nine workloads in default text, compact text and compact UTF-8 modes.
+The three references were stdlib json 3.12.8, MeteorJSON 3.13.0 and pyjson5 2.0.1.
+Each report has 108 rows with count 100,000, five timing rounds, 50 ms target
+batches and three independent RSS probes. The host was the same M1 Max,
+64 GiB, macOS 27.2.1 arm64 and CPython 3.12.8. Runs were sequential with other
+profiling, tests and builds stopped during timing.
+
+Native CPU sampling identified scalar reparsing and output appends as useful
+targets. The candidate validates literal tokens with the existing scanner
+without allocating parser nodes, copies Unicode ranges in bulk and appends
+string runs and escapes in batches. Indexed deque blocks avoid node-vector
+relocation during encoder graph growth. Synchronous output normally uses UTF-8.
+Large unescaped Unicode fields retain UTF-32 to avoid an encoding/decoding
+round trip. The async output transfer remains UTF-32, using the shared renderer.
+
+### Comparison with the published wheel
+
+| Compact UTF-8 workload | rc3 median ms | Candidate median ms | Latency reduction | rc3 / candidate peak RSS MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Tiny config | 0.0052 | 0.0050 | 3.5% | 30.6 / 30.8 |
+| 100,000 integers | 20.73 | 13.87 | 33.1% | 51.2 / 50.1 |
+| 100,000 floats | 36.04 | 29.17 | 19.1% | 56.6 / 53.0 |
+| 100,000 small arrays | 44.26 | 36.31 | 18.0% | 113.9 / 92.6 |
+| 100,000 object members | 31.12 | 23.26 | 25.3% | 82.7 / 72.5 |
+| 100,000 Unicode strings | 15.17 | 15.00 | 1.1% | 82.1 / 81.1 |
+| 10,000 nested records | 22.53 | 19.22 | 14.7% | 66.6 / 60.4 |
+| One long string | 8.15 | 7.03 | 13.7% | 60.4 / 60.7 |
+| Depth 100 | 0.0158 | 0.0155 | 2.0% | 31.0 / 30.8 |
+
+Record byte-output latency fell 14.7% and process peak RSS fell 9.2%.
+Small-array byte-output latency fell 18.0% and peak RSS fell 18.7%.
+For default ASCII output, long-string peak RSS fell from 76.5 to 54.2 MiB,
+with overlapping timing ranges. Unicode-string default output took 18.07 ms
+versus rc3's 20.20 ms, and peak RSS fell from 97.3 to 77.8 MiB.
+
+Compact Unicode-string latency changed by only 1.1%, with overlapping sample
+ranges. Long-string byte-output memory was essentially flat at 60.4 versus
+60.7 MiB. Depth-100 default-text latency increased 2.0%, also with overlapping
+ranges. Tiny and deep cases remain close to the process memory baseline.
+The reference libraries' geometric mean latency changes ranged from −0.6% to
++1.1% across their rows. These are sample observations, not confidence intervals.
+
+### Reproduction and evidence
+
+The [rc3 wheel report](../benchmarks/results/encoder-next-2026-12-17-rc3.json)
+retains the exact package artifact identity. The
+[unchanged local build](../benchmarks/results/encoder-next-2026-12-17-before.json)
+and [candidate](../benchmarks/results/encoder-next-2026-12-17-after.json) retain
+original build-log and extension hashes. They report version 0.1.0rc3, with the
+candidate identified by dirty Git status and its extension hash. The source
+checkout was based on `489b670`. No new release version was assigned.
+
+Use the installed-wheel setup above for the published baseline. Apply these
+selections to each build, changing the label, output directory and build log
+as appropriate. Force-build the checkout before each local run as described
+in the baseline procedure.
+
+```sh
+/tmp/cjson5-rc3/bin/python benchmarks/libraries.py --installed-package --installation-report /tmp/rc3-install.json --wheel /tmp/cjson5-rc3/wheels/cjson5-*.whl --libraries cjson5 json meteorjson pyjson5 --operation dumps_default --operation dumps_text --operation dumps_bytes --machine-id m1-max-64g --label rc3 --output /tmp/encoder-rc3
+.venv/bin/python benchmarks/libraries.py --libraries cjson5 json meteorjson pyjson5 --operation dumps_default --operation dumps_text --operation dumps_bytes --machine-id m1-max-64g --label before --build-log /tmp/build-before.txt --output /tmp/encoder-before
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/encoder-next-2026-12-17-before.json benchmarks/results/encoder-next-2026-12-17-after.json
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/encoder-next-2026-12-17-rc3.json benchmarks/results/encoder-next-2026-12-17-after.json --allow-context-change
+```
+
+The published-wheel comparison requires an explicit context opt-in because its
+package mode changes from installed to checkout. This was the only reported
+context difference. The unchanged-local-build comparison passed strict context
+checks and confirmed lower compact-byte latency on all nine workloads.
+For records it measured 23.05 to 19.22 ms and 67.1 to 60.4 MiB. The local control
+helps separate source improvements from differences in the published build.
+
+All three reports matched semantic probes, source hashes, output hashes/sizes
+and transport types. Only identifying metadata was redacted.
+Local verification passed 127 Python tests, three native checks, archive checks
+and fresh wheel/source installations. Native and binding ASan/UBSan passed,
+including 40,000 seeded parser fuzz/mutation cases and literal-scanner parity.
+A further 7,500 comparisons against the published wheel matched output and
+limit-error results across Unicode, formatting and output-size boundaries.
+
+This measures default synchronous encoding of built-in graphs. Async throughput,
+concurrent GIL contention and custom-callback performance were not measured.
+The shared async renderer has semantic, cancellation and sanitizer coverage.
+Public Python signatures, format rules and character-based size limits remain
+unchanged. Cross-platform CI was not run for this local candidate.
+
+
+### Comparison with all eight libraries
+
+A fresh paired run expands the comparison to all seven pinned references.
+The [published rc3 baseline](../benchmarks/results/encoder-libraries-2026-12-17-rc3.json)
+and [candidate report](../benchmarks/results/encoder-libraries-2026-12-17-candidate.json)
+each contain 216 rows across nine workloads and three output modes. The native
+candidate source is unchanged from the experiment above and was checked against
+the sanitizer-tested source. It was force-rebuilt before this run, and its
+new extension fingerprint and original build-log hash are retained.
+
+Both runs used the same M1 Max, macOS 27.2.1 arm64 and CPython 3.12.8, count
+100,000, five timing rounds, 50 ms target batches and three independent RSS
+probes. They ran sequentially without builds, tests or profiling during timing.
+
+For 10,000 nested records, compact UTF-8 output measured:
+
+| Library | Tested version | Median ms | Peak process RSS MiB |
+| --- | --- | ---: | ---: |
+| cjson5 published rc3 | 0.1.0rc3 | 22.60 | 66.9 |
+| cjson5 candidate | 0.1.0rc3 (local source) | 18.98 | 60.0 |
+| MeteorJSON | 3.13.0 | 2.07 | 37.8 |
+| stdlib json | 3.12.8 (stdlib) | 10.91 | 38.8 |
+| orjson | 3.13.0 | 1.33 | 37.7 |
+| ujson | 6.1.0 | 6.29 | 38.8 |
+| python-rapidjson | 1.26 | 5.87 | 38.8 |
+| msgspec | 0.23.0 | 1.70 | 38.3 |
+| pyjson5 | 2.0.1 | 11.50 | 38.0 |
+
+In this paired run, the candidate reduced record latency by
+16.0% and process peak RSS by
+10.3% relative to the published rc3 wheel.
+The table also shows the remaining latency and memory gap to the reference
+libraries on this workload.
+
+Across all nine workloads, candidate-run median milliseconds for compact UTF-8
+output were:
+
+| Workload | cjson5 candidate | MeteorJSON | stdlib json | orjson | ujson | python-rapidjson | msgspec | pyjson5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Tiny config | 0.0050 | 0.0002 | 0.0020 | 0.0001 | 0.0008 | 0.0011 | 0.0001 | 0.0007 |
+| 100K integers | 14.01 | 0.45 | 5.31 | 0.34 | 1.35 | 5.47 | 0.56 | 9.34 |
+| 100K floats | 29.14 | 2.03 | 19.52 | 2.34 | 7.06 | 20.09 | 3.88 | 2.78 |
+| 100K small arrays | 36.29 | 1.79 | 15.74 | 1.30 | 7.42 | 9.41 | 2.08 | 31.45 |
+| 100K object members | 23.15 | 2.08 | 9.87 | 1.17 | 5.08 | 6.78 | 1.26 | 13.72 |
+| 100K Unicode strings | 15.16 | 0.68 | 7.71 | 0.64 | 8.32 | 6.70 | 1.00 | 6.38 |
+| 10K nested records | 18.98 | 2.07 | 10.91 | 1.33 | 6.29 | 5.87 | 1.70 | 11.50 |
+| One long string | 7.08 | 3.67 | 3.80 | 3.49 | 3.95 | 6.02 | 1.31 | 4.97 |
+| Depth 100 | 0.0156 | 0.0015 | 0.0106 | 0.0011 | 0.0043 | 0.0032 | 0.0013 | 0.0186 |
+
+The reports also retain default-text and compact-text latency, all sample ranges,
+output sizes and peak RSS for every workload/library pair. The comparison targets
+the same return type. UTF-8 conversion is included for text-returning libraries.
+Escaping remains library-specific, including pyjson5's ASCII/HTML escaping.
+Default mode retains each library's native whitespace and return type.
+All timed values are finite, mutually supported built-in graphs. msgspec uses
+generic Python values. These capability probes are not a conformance audit.
+
+All 216 corresponding rows matched source hashes, output hashes/sizes and
+transport types between the baseline and candidate runs. Semantic probes
+matched per library. Output bytes may differ between libraries. Reference
+versions stayed fixed, and their geometric mean latency changes ranged from
+−0.3% to +0.8% across their rows. Only the installed-to-checkout package mode
+required an explicit context opt-in. This does not eliminate sequential-run
+bias or establish confidence intervals.
+
+To reproduce, use the same installed rc3 setup and local forced-build procedure
+above. Omit `--libraries` to select all eight, or pass them explicitly:
+
+```sh
+/tmp/cjson5-rc3/bin/python benchmarks/libraries.py --installed-package --installation-report /tmp/rc3-install.json --wheel /tmp/cjson5-rc3/wheels/cjson5-*.whl --libraries cjson5 meteorjson json orjson ujson rapidjson msgspec pyjson5 --operation dumps_default --operation dumps_text --operation dumps_bytes --machine-id m1-max-64g --label encoder-all-rc3 --output /tmp/encoder-all-rc3
+.venv/bin/python benchmarks/libraries.py --libraries cjson5 meteorjson json orjson ujson rapidjson msgspec pyjson5 --operation dumps_default --operation dumps_text --operation dumps_bytes --machine-id m1-max-64g --label encoder-all-candidate --build-log /tmp/build-candidate.txt --output /tmp/encoder-all-candidate
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/encoder-libraries-2026-12-17-rc3.json benchmarks/results/encoder-libraries-2026-12-17-candidate.json --allow-context-change
+```
+
+Both reports retain the original measurements with identifying metadata redacted.
+All results are synchronous observations on this one host. Whole-process RSS
+includes imports, retained input/reference graphs and results. The performance
+and coverage limits of the preceding encoder experiment continue to apply.
+
+## Compact encoder snapshots
+
+For a fresh starting point, a diagnostic build timed three phases of compact
+text encoding for 10,000 records. Median time over 11 calls was 8.6 ms to walk
+the graph and copy it, 8.8 ms to validate and render it, and 1.8 ms to clear
+the nodes. Those timings exclude final Python string construction and come
+from a separate instrumented build. They motivated eliminating per-value
+allocations throughout the pipeline. Repeating the diagnostic on the new build
+measured 4.06 ms for the walk, 3.73 ms for rendering and less than 0.01 ms
+to release the two buffers. On 100,000 floats, the walk still took 20.83 ms
+and rendering 5.31 ms. The walk includes converting each float to text.
+
+The new [built-in path](../architecture.md#design-direction) stores values in
+output order, with child counts and a shared text buffer. It writes signed
+integers directly and handles short, unescaped ASCII fields in one pass.
+The general snapshot still handles callbacks, sorting and explicit size and
+digit limits. Both paths share the same formatting and escaping code.
+
+### Incremental and release comparisons
+
+All three builds identify as 0.1.0rc3. The [local baseline](../benchmarks/results/encoder-compact-2026-12-18-before.json)
+is a fresh build of the December 17 candidate, including its uncommitted
+changes. The [new build](../benchmarks/results/encoder-compact-2026-12-18-after.json)
+adds the compact representation. Both are based on `489b670` and have distinct
+extension hashes. The [published wheel](../benchmarks/results/encoder-compact-2026-12-18-rc3.json)
+was remeasured separately. The following reductions use the **local baseline**
+to isolate the incremental effect.
+
+| Compact UTF-8 workload | Published rc3 ms | Local before ms | Local after ms | Latency reduction | Local peak RSS MiB, before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tiny config | 0.0053 | 0.0050 | 0.0046 | 9.1% | 30.8 → 30.8 |
+| 100,000 integers | 20.60 | 13.89 | 2.46 | 82.3% | 50.4 → 39.7 |
+| 100,000 floats | 36.27 | 29.30 | 25.86 | 11.7% | 52.5 → 49.3 |
+| 100,000 small arrays | 43.75 | 36.06 | 8.66 | 76.0% | 92.7 → 64.0 |
+| 100,000 object members | 30.75 | 23.01 | 5.49 | 76.2% | 72.7 → 63.7 |
+| 100,000 Unicode strings | 14.85 | 14.92 | 10.64 | 28.6% | 79.2 → 73.0 |
+| 10,000 nested records | 22.69 | 18.83 | 7.86 | 58.3% | 60.5 → 57.2 |
+| One long string | 8.12 | 7.07 | 6.24 | 11.7% | 60.4 → 55.7 |
+| Depth 100 | 0.0159 | 0.0155 | 0.0117 | 24.9% | 31.2 → 30.8 |
+
+All 27 median latencies decreased, including default text and compact text.
+For records, default text fell from 19.08 to 8.47 ms and compact text from
+19.23 to 7.81 ms. Compact bytes include encoding the returned Python string
+as UTF-8. The largest drop in whole-process peak RSS was for small arrays,
+down 30.9% in compact byte mode. Tiny and deep inputs stay close to the process
+baseline. Float conversion still uses CPython's representation and validates
+each spelling. It remains a candidate for further profiling.
+
+The three runs used the same M1 Max, macOS 27.2.1 arm64 and CPython 3.12.8,
+with count 100,000, five timing rounds, 50 ms target batches and three
+independent memory probes. Measurements are medians from sequential runs on
+one host. RSS includes the interpreter, inputs and results. The reports retain
+all timing and RSS samples with identifying metadata removed. All 27 rows
+matched source and output hashes, lengths and return types. Semantic probes
+also matched. The local comparison passed strict context checks. The wheel
+comparison differs only in installed versus checkout mode.
+
+Use the [same build and wheel setup](#reproduction-and-evidence) and select
+only `--libraries cjson5` for each of these three runs. The first two commands
+measure the current checkout. The last two compare the archived runs. Keep
+raw and redacted reports separate as described [above](#run-and-retain-a-baseline).
+
+```sh
+.venv/bin/python setup.py build_ext --inplace --force > /tmp/compact-build.log 2>&1
+.venv/bin/python benchmarks/libraries.py --libraries cjson5 --operation dumps_default --operation dumps_text --operation dumps_bytes --machine-id m1-max-64g --label compact --build-log /tmp/compact-build.log --output /tmp/compact
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/encoder-compact-2026-12-18-before.json benchmarks/results/encoder-compact-2026-12-18-after.json
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/encoder-compact-2026-12-18-rc3.json benchmarks/results/encoder-compact-2026-12-18-after.json --allow-context-change
+```
+
+### Compact encoder alongside other libraries
+
+A [separate eight-library run](../benchmarks/results/encoder-compact-2026-12-18-libraries.json)
+used the same new extension and protocol. For 10,000 nested records encoded
+as compact UTF-8 bytes, the results were as follows.
+
+| Library | Tested version | Median ms | Peak process RSS MiB |
+| --- | --- | ---: | ---: |
+| cjson5 | 0.1.0rc3 (local source) | 7.79 | 57.3 |
+| MeteorJSON | 3.13.0 | 2.10 | 37.9 |
+| stdlib json | 3.12.8 | 10.84 | 38.7 |
+| orjson | 3.13.0 | 1.36 | 37.5 |
+| ujson | 6.1.0 | 6.29 | 38.9 |
+| python-rapidjson | 1.26 | 5.88 | 39.3 |
+| msgspec | 0.23.0 | 1.73 | 38.5 |
+| pyjson5 | 2.0.1 | 11.39 | 38.0 |
+
+The compact encoder took less time than stdlib json on integers, arrays,
+wide objects and records. It took longer on the other five byte workloads.
+Its record peak RSS remained higher than all seven references. The workloads
+use common finite values. Library-specific escaping and output conversion
+still apply as described in the [first comparison](#comparison-with-all-eight-libraries).
+This experiment covers synchronous encoding. It does not measure async
+throughput, callbacks or concurrent GIL contention.
+
+Omit `--libraries cjson5` in the measurement command above to include all
+references. Against the December 17 local candidate, the strict comparison
+matched all 216 source and output hashes, sizes, return types and per-library
+semantic probes. Geometric mean timing changes for the seven reference
+libraries ranged from −0.3% to +0.5% across their 27 rows each.
+
+```sh
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/encoder-libraries-2026-12-17-candidate.json benchmarks/results/encoder-compact-2026-12-18-libraries.json
+```
+
+## Native float conversion
+
+The preceding profile attributed most float latency to walking the graph
+and converting floats to text. For common finite floats the synchronous
+encoder now stores a decimal coefficient, sign and place count in the
+existing token. This avoids allocating Python strings, copying them to
+UTF-32 and scanning them again. The [conversion rules](../architecture.md#design-direction)
+retain negative zero and round-trip precision.
+
+The [before](../benchmarks/results/encoder-float-2026-12-18-before.json) and
+[after](../benchmarks/results/encoder-float-2026-12-18-after.json) runs used
+fresh builds of the compact encoder before and after this change. Both were
+local builds of 0.1.0rc3 based on `489b670`. The build logs have the same
+digest and the extension hashes differ. The published column reuses the
+[rc3 wheel run](../benchmarks/results/encoder-compact-2026-12-18-rc3.json)
+from earlier the same day. Reductions are relative to the local baseline.
+
+| Workload | Output | Published rc3 ms | Before ms | After ms | Latency reduction | Peak RSS MiB, before → after |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 100,000 floats | Default text | 36.45 | 26.62 | 3.02 | 88.7% | 47.7 → 39.8 |
+| 100,000 floats | Compact text | 36.18 | 26.00 | 2.59 | 90.0% | 47.7 → 40.7 |
+| 100,000 floats | Compact UTF-8 | 36.27 | 25.94 | 2.62 | 89.9% | 48.4 → 40.0 |
+| 10,000 records | Default text | 22.49 | 8.48 | 6.19 | 27.0% | 57.7 → 54.6 |
+| 10,000 records | Compact text | 22.63 | 7.81 | 5.61 | 28.1% | 55.9 → 55.0 |
+| 10,000 records | Compact UTF-8 | 22.69 | 7.95 | 5.66 | 28.8% | 57.2 → 55.0 |
+
+In compact byte mode, median peak process RSS fell 17.3% for floats and
+4.0% for records. The other seven workloads contain no floats. Across those
+21 rows, latency changes ranged from a 3.8% decrease to a 3.4% increase.
+The largest increase was depth 100 with default formatting, about 0.4 µs
+per call with overlapping sample ranges. Whole-process RSS includes imports,
+inputs and output. For example, default wide-object RSS rose from 62.2 to
+64.3 MiB. Small differences are sensitive to allocator and process variation.
+
+The host was an M1 Max running macOS 27.2.1 arm64 and CPython 3.12.8. Each
+run covered nine workloads and three modes with count 100,000, five timing
+rounds, 50 ms target batches and three independent RSS probes. Runs were
+sequential. The local comparison passed strict context checks. The rc3 wheel
+comparison required only the installed-to-checkout opt-in. All 27 rows
+matched input and output hashes, lengths and return types across the three
+runs. Semantic probes matched as well.
+
+### Scope of the float results
+
+The float corpus uses multiples of 0.125 and each record has one such score.
+These values have short exact decimal expansions. The native conversion
+covers signed zero and magnitudes from 1/256 inclusive to 2^53 exclusive.
+Other finite values, including those printed in scientific notation, still
+use CPython. The benchmark does not measure async encoding, custom defaults,
+sorting or explicit output caps, which use the general snapshot.
+
+Repeating the separate phase diagnostic on 100,000 floats measured 0.74 ms
+for the walk and conversion, down from 20.83 ms, and 1.79 ms for rendering,
+down from 5.31 ms. A separate differential check matched Python's `repr` on
+1,932,531 finite values, including neighbors of powers of two, decimal
+fractions and random binary64 bit patterns. This is sampled evidence.
+
+An additional in-process diagnostic checked less uniform values. Compact
+UTF-8 medians for 100,000 prices in cents fell from 24.69 to 2.83 ms and
+for random fractions from 47.47 to 7.49 ms. Large values using scientific
+notation were essentially flat at 84.77 and 84.32 ms. These are single-process
+timings with output checked against `repr`, separate from the versioned
+harness and its independent RSS probes. To repeat on each build, run
+
+```python
+import random
+import statistics
+import timeit
+import cjson5
+
+rng = random.Random(20261218)
+for name, values in (
+    ("eighths", [i * .125 - 6250 for i in range(100000)]),
+    ("prices", [(i - 50000) / 100 for i in range(100000)]),
+    ("fractions", [rng.random() for _ in range(100000)]),
+    ("wide", [rng.uniform(-1e12, 1e12) for _ in range(100000)]),
+    ("scientific", [1e120 * rng.random() for _ in range(100000)]),
+):
+    def encode():
+        return cjson5.dumps(values, ensure_ascii=False, separators=(",", ":")).encode()
+
+    assert encode() == ("[" + ",".join(map(repr, values)) + "]").encode()
+    samples = timeit.repeat(encode, number=1, repeat=11)
+    print(name, statistics.median(samples) * 1000, "ms")
+```
+
+### Float conversion alongside other libraries
+
+The [eight-library report](../benchmarks/results/encoder-float-2026-12-18-libraries.json)
+uses the same extension as the local after run. The table shows compact UTF-8
+output, including conversion to bytes for libraries returning text.
+
+| Library | Version | 100K floats ms | Float peak RSS MiB | 10K records ms | Record peak RSS MiB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| cjson5 | 0.1.0rc3 (local) | 2.60 | 40.0 | 5.65 | 54.2 |
+| MeteorJSON | 3.13.0 | 2.21 | 33.6 | 2.04 | 37.9 |
+| stdlib json | 3.12.8 | 19.50 | 34.4 | 10.95 | 38.6 |
+| orjson | 3.13.0 | 2.31 | 34.0 | 1.34 | 37.4 |
+| ujson | 6.1.0 | 7.16 | 34.5 | 6.41 | 38.9 |
+| python-rapidjson | 1.26 | 20.25 | 34.8 | 5.81 | 39.1 |
+| msgspec | 0.23.0 | 3.87 | 34.2 | 1.72 | 38.0 |
+| pyjson5 | 2.0.1 | 2.82 | 34.1 | 11.44 | 37.7 |
+
+Peak RSS remained higher for cjson5 on both workloads. The comparison with
+the previous eight-library run passed strict context checks and matched all
+216 corresponding source and output hashes, lengths, return types and
+per-library semantic probes. Format policies still differ between libraries.
+The reference libraries' geometric mean latency changes ranged from −0.6%
+to +0.3% across their 27 rows each.
+
+Use the [compact encoder procedure](#incremental-and-release-comparisons)
+to force-build and measure each checkout with `--libraries cjson5`. Omit
+that filter for the eight-library run. To compare the redacted reports, run
+
+```sh
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/encoder-float-2026-12-18-before.json benchmarks/results/encoder-float-2026-12-18-after.json
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/encoder-compact-2026-12-18-rc3.json benchmarks/results/encoder-float-2026-12-18-after.json --allow-context-change
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/encoder-compact-2026-12-18-libraries.json benchmarks/results/encoder-float-2026-12-18-libraries.json
+```
+
+## Encoder memory use
+
+Encoding 10,000 nested records used **17% less peak memory** after this
+change. The time stayed about the same. The biggest speed improvement was
+on lists of Unicode strings, which took 23% less time to encode.
+
+The encoder makes a temporary copy of the data so it can format the output
+while other Python threads run. We shrank most entries in that copy from
+16 bytes to 4 and kept short ASCII strings in one byte per character.
+The encoder also estimates how much room the output needs. That reduces
+the number of times it has to allocate a larger buffer and copy the result.
+
+### What changed for different inputs?
+
+These numbers compare two local builds, just before and after the memory
+changes. Both produced the same compact UTF-8 bytes. Lower is better in
+both columns.
+
+| Input | Peak memory before → after (MiB) | Time before → after (ms) |
+| --- | ---: | ---: |
+| 10,000 nested records | 54.5 → 45.2 | 5.68 → 5.60 |
+| 100,000 small arrays | 64.2 → 53.6 | 8.65 → 8.82 |
+| Object with 100,000 keys | 63.9 → 54.3 | 5.48 → 5.44 |
+| 100,000 Unicode strings | 73.8 → 68.3 | 10.72 → 8.25 |
+| One long string | 55.4 → 52.1 | 6.21 → 6.09 |
+| 100,000 integers | 38.4 → 37.7 | 2.46 → 2.60 |
+| 100,000 floats | 40.0 → 38.7 | 2.61 → 2.65 |
+
+Peak memory includes Python, the input and the result. To see how much
+headroom a call needed, we also measured how far the process climbed above
+its previous peak. For records that fell from 14.6 to 5.8 MiB. For small
+arrays it fell from 15.4 to 6.0 MiB. This measure can miss memory that
+Python reuses, so it doesn't tell us exactly how many bytes the encoder allocated.
+
+All seven inputs above used less peak memory with default text, compact
+text and compact bytes. The tradeoff was clearest on integer lists, which
+took 5.5% longer to encode as bytes. For tiny inputs and 100 levels of
+nesting, neither build raised the median process peak during encoding.
+
+### How we measured
+
+We used an Apple M1 Max with 64 GiB of RAM, macOS 27.2.1 and CPython 3.12.8.
+Times are medians of five rounds. Memory is the median peak resident set
+size from three separate processes. The [before](../benchmarks/results/encoder-memory-2026-12-18-before.json)
+and [after](../benchmarks/results/encoder-memory-2026-12-18-after.json)
+reports contain all nine inputs in all three output modes. Both builds
+identify as 0.1.0rc3. They include local changes since the published wheel.
+
+We also ran a [comparison with all eight libraries](../benchmarks/results/encoder-memory-2026-12-18-libraries.json).
+Each record contains a name, ID, score, flag, tags and a nested dictionary.
+The clock includes converting text to UTF-8 bytes. All libraries received
+the same Python data. The development build took 5.58 ms and peaked at
+45.5 MiB in that run. The [published rc3 result](../benchmarks/results/encoder-compact-2026-12-18-rc3.json)
+comes from a separate run on the same machine that day.
+
+We tested cjson5 0.1.0rc3 and the local development build alongside Python
+3.12.8’s `json`, MeteorJSON 3.13.0, orjson 3.13.0, ujson 6.1.0,
+python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1.
+
+To repeat the test, use the [build instructions](#incremental-and-release-comparisons)
+and choose a new output directory for each run. Omit `--libraries cjson5`
+to include the other libraries. To check the saved results, run
+
+```sh
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/encoder-memory-2026-12-18-before.json benchmarks/results/encoder-memory-2026-12-18-after.json
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/encoder-float-2026-12-18-libraries.json benchmarks/results/encoder-memory-2026-12-18-libraries.json
+```
+
+## Decoder speed and memory
+
+Reading 10,000 nested records from UTF-8 bytes took **28% less time** and
+used **21% less peak memory** after the decoder changes. With the same data
+written as JSON5, including comments, bare keys and trailing commas, the
+time fell by **34%**.
+
+The biggest savings came on lists. Reading 100,000 integers took half as
+long. Reading 100,000 small arrays saved nearly 38 MiB of peak memory.
+The decoder now keeps a smaller description of each value and adds it to
+its parent as soon as it’s ready. It also reuses repeated field names,
+keeps plain ASCII input in one byte per character and converts common
+numbers without building a temporary Python string.
+
+### Reading UTF-8 bytes
+
+Both local builds include the earlier encoder changes. Only the second
+includes the new decoder.
+
+| Input | Time before → after (ms) | Peak memory before → after (MiB) |
+| --- | ---: | ---: |
+| 10,000 nested records | 16.07 → 11.54 | 66.5 → 52.6 |
+| Same records as JSON5 | 19.70 → 13.04 | 66.2 → 52.4 |
+| 100,000 integers | 8.92 → 4.46 | 51.4 → 41.4 |
+| 100,000 floats | 10.89 → 5.71 | 54.2 → 43.3 |
+| 100,000 small arrays | 26.00 → 18.69 | 105.8 → 67.9 |
+| Object with 100,000 keys | 20.96 → 16.95 | 79.2 → 67.2 |
+| 100,000 Unicode strings | 10.43 → 9.57 | 83.2 → 75.4 |
+| One long escaped string | 3.59 → 3.59 | 54.0 → 54.0 |
+
+Tiny configurations and the long string changed little. The list nested
+100 levels deep took about 9% longer, from 9.01 to 9.80 microseconds.
+The float test uses multiples of 0.125. Other decimal formats, especially
+those with exponents, can give different results.
+
+Python text inputs showed a similar pattern. The nested records went from
+15.64 to 11.61 ms and from 65.2 to 51.2 MiB. These results cover synchronous
+`loads()` with default options. Async calls and custom hooks use a different
+conversion path.
+
+### Comparing the builds
+
+We ran all 11 inputs as both text and bytes on an Apple M1 Max with 64 GiB
+of RAM, macOS 27.2.1 and CPython 3.12.8. Times are medians of five rounds.
+Memory is the median peak RSS of three fresh processes, including Python,
+the input, the reference data and the result. We also checked how much
+higher the peak climbed after preparing the input. For the nested JSON
+records, that increase fell from 26.8 to 12.5 MiB.
+
+The [before](../benchmarks/results/decoder-compact-2026-12-18-before.json)
+and [after](../benchmarks/results/decoder-compact-2026-12-18-after.json) builds
+both report version 0.1.0rc3. We also ran the
+[published 0.1.0rc3 wheel](../benchmarks/results/decoder-compact-2026-12-18-rc3.json)
+separately. It took 16.46 ms and peaked at 66.6 MiB for the nested JSON records.
+
+The [eight-library comparison](../benchmarks/results/decoder-compact-2026-12-18-libraries.json)
+used the same local decoder and the [same reference versions as the encoder](#encoder-memory-use).
+That run measured 11.34 ms and 52.6 MiB for cjson5. For the JSON5 version
+of those records, cjson5 took 12.88 ms and peaked at 52.2 MiB. pyjson5 took
+14.03 ms and peaked at 48.2 MiB.
+
+### Repeat the decoder test
+
+Follow the [build instructions](#run-and-retain-a-baseline), then select
+the two input formats. Use a fresh output directory for each build.
+Omit `--libraries cjson5` to include the other libraries.
+
+```sh
+.venv/bin/python benchmarks/libraries.py --operation loads_str --operation loads_bytes --libraries cjson5 --machine-id m1-max-64g --label before --build-log /tmp/cjson5-benchmark/build-before.txt --output /tmp/cjson5-benchmark/decode-before
+```
+
+To compare the saved runs, use the commands below. The second allows the
+change from an installed wheel to a local checkout.
+
+```sh
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/decoder-compact-2026-12-18-before.json benchmarks/results/decoder-compact-2026-12-18-after.json
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/decoder-compact-2026-12-18-rc3.json benchmarks/results/decoder-compact-2026-12-18-after.json --allow-context-change
+```
+
+## Decoder memory use
+
+Reading 10,000 nested records from UTF-8 bytes used **2.7 MiB less peak
+memory** and took **3.5% less time**. The biggest memory saving was on
+100,000 small arrays, where the peak fell by 3.5 MiB.
+
+The decoder used to hold the original bytes, a Python string and a private
+copy for the parser. For plain ASCII without backslashes, it can now skip
+the Python string and release the private copy before building the result.
+It also reuses short strings such as repeated tags and region names.
+
+### Results by input
+
+These are UTF-8 byte inputs. Both local builds include the
+[earlier decoder improvements](#decoder-speed-and-memory).
+
+| Input | Time before → after (ms) | Peak memory before → after (MiB) |
+| --- | ---: | ---: |
+| 10,000 nested records | 11.56 → 11.16 | 52.4 → 49.7 |
+| Same records as JSON5 | 12.98 → 12.24 | 52.3 → 49.8 |
+| 100,000 small arrays | 18.97 → 18.27 | 68.0 → 64.5 |
+| Object with 100,000 keys | 16.34 → 16.07 | 67.3 → 65.2 |
+| 100,000 integers | 4.47 → 4.41 | 41.7 → 40.6 |
+| 100,000 floats | 5.54 → 5.57 | 42.4 → 41.3 |
+| 100,000 Unicode strings | 9.52 → 9.49 | 75.9 → 76.4 |
+| One long escaped string | 3.61 → 3.59 | 54.0 → 54.2 |
+
+Unicode and escaped strings still need the wider buffer. Their peaks rose
+slightly in this run. The two tiny configurations took about 0.2 microseconds
+longer to read from bytes. Reading the records from an existing Python
+`str` took 10.80 ms, down from 11.52 ms, and the peak fell from 51.1 to
+50.0 MiB.
+
+The table shows the whole process, including Python, the input, the reference
+data and the result. We also measured how far the peak rose after preparing
+the input. For the nested JSON records, that increase fell from 12.47 to
+10.03 MiB. Python can reuse memory, so this only estimates how much extra
+room a call needs.
+
+### Measurements and reports
+
+We used the [same decoder test](#repeat-the-decoder-test) on an Apple M1 Max
+with 64 GiB of RAM, macOS 27.2.1 and CPython 3.12.8. Times are medians of
+five rounds and peaks are median RSS from three fresh processes. The
+[before](../benchmarks/results/decoder-memory-2026-12-18-before.json) and
+[after](../benchmarks/results/decoder-memory-2026-12-18-after.json) reports
+cover 11 inputs as both text and bytes. Both local builds identify as
+0.1.0rc3. These results cover default synchronous decoding. Custom hooks
+and async calls use a different path.
+
+A separate [eight-library run](../benchmarks/results/decoder-memory-2026-12-18-libraries.json)
+used the same local build and the [same library versions as the encoder](#encoder-memory-use).
+It measured 10.90 ms and 49.9 MiB for the nested JSON records. The
+[published rc3 wheel](../benchmarks/results/decoder-compact-2026-12-18-rc3.json)
+measured 16.46 ms and 66.6 MiB on the same machine earlier that day.
+
+For the JSON5 version of the records, cjson5 took 12.09 ms and peaked at
+49.7 MiB. pyjson5 took 13.98 ms and peaked at 48.3 MiB.
+
+To compare the saved local builds or the two eight-library runs, use
+
+```sh
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/decoder-memory-2026-12-18-before.json benchmarks/results/decoder-memory-2026-12-18-after.json
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/decoder-compact-2026-12-18-libraries.json benchmarks/results/decoder-memory-2026-12-18-libraries.json
+```
+
+## Memory kept by the result
+
+If you keep decoded data around, the size of the result matters as much as
+the peak during parsing. For 100,000 one-element lists, the decoder now
+returns **6.87 MiB of Python objects**, down from 9.16 MiB. That matches the
+published rc3 wheel.
+
+The earlier decoder optimization built lists by appending each item. Python
+left spare slots for future items, even though the parser already knew how
+many there were. We now allocate exactly that many slots. Lists remain
+ordinary, mutable Python lists.
+
+### What changed for UTF-8 input?
+
+The two local columns isolate the list fix. The rc3 column shows the
+published package before the other decoder improvements. Each figure
+includes the outer list and all distinct objects reachable from it.
+
+| Decoded data | PyPI rc3 | Before list fix | After list fix |
+| --- | ---: | ---: | ---: |
+| 100,000 one-element lists | 6.87 MiB | 9.16 MiB | 6.87 MiB |
+| 100,000 three-element lists | 11.06 MiB | 11.83 MiB | 11.06 MiB |
+| 10,000 nested records | 10.92 MiB | 7.19 MiB | 7.03 MiB |
+| Same records written as JSON5 | 10.92 MiB | 7.19 MiB | 7.03 MiB |
+| One value nested 100 levels deep | 6,428 B | 8,828 B | 6,428 B |
+
+Repeated names and values account for much of the saving on records.
+The [earlier string changes](#decoder-memory-use) let many records share
+the same Python strings. The list fix saves another 0.16 MiB on this input.
+
+| Input | Time before → after | Peak process memory before → after |
+| --- | ---: | ---: |
+| 100,000 one-element lists | 10.89 → 10.78 ms | 53.8 → 52.1 MiB |
+| 100,000 three-element lists | 18.50 → 18.69 ms | 65.3 → 66.1 MiB |
+| 10,000 nested records | 10.94 → 10.93 ms | 50.4 → 50.2 MiB |
+| Same records written as JSON5 | 12.15 → 12.08 ms | 49.8 → 50.3 MiB |
+
+The three-element lists illustrate why we measure both kinds of memory.
+The result shrank by 6.5% even though peak RSS rose by 0.8 MiB. Timing
+differences were small. Across all 12 inputs as text and bytes, no result
+grew after the fix.
+
+### Comparing libraries
+
+The [README table](../README.md#speed-and-memory) uses the
+[full eight-library run](../benchmarks/results/retained-2026-12-18-libraries.json)
+and separate runs of the published rc3 wheel. The same 10,000 records take
+1.21 MiB as compact UTF-8 bytes. Decoded into Python objects, they range
+from 7.03 to 11.08 MiB depending on how much data the library shares.
+
+We also read those records as JSON5 with comments and trailing commas.
+cjson5 took 12.23 ms, peaked at 50.0 MiB and returned 7.03 MiB of objects.
+pyjson5 took 14.10 ms, peaked at 48.7 MiB and returned 11.08 MiB.
+
+We tested cjson5 0.1.0rc3 and the local development build alongside
+Python 3.12.8’s `json`, MeteorJSON 3.13.0, orjson 3.13.0, ujson 6.1.0,
+python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1.
+
+### Repeat the measurement
+
+We used an Apple M1 Max with 64 GiB of RAM, macOS 27.2.1 and CPython 3.12.8.
+The tables show medians from five timing rounds and three independent memory
+probes. See the [measurement method](#corpus-and-measurement-protocol) for
+how shared objects count.
+
+After [building the extension](#run-and-retain-a-baseline), run the same
+12 inputs as text and bytes. For a shorter check, keep just the
+`--case arrays` and `--case singletons` selections. Use a new output
+directory for each build.
+
+```sh
+.venv/bin/python benchmarks/libraries.py --libraries cjson5 \
+  --operation loads_str --operation loads_bytes \
+  --case tiny --case numbers --case floats --case arrays --case objects \
+  --case strings --case records --case long_string --case deep \
+  --case json5_config --case json5_records --case singletons \
+  --machine-id m1-max-64g --output /tmp/cjson5-benchmark/lists
+```
+
+The [before](../benchmarks/results/retained-2026-12-18-before.json) and
+[after](../benchmarks/results/retained-2026-12-18-after.json) reports include
+all 11 default decoder cases plus `singletons`. The local builds still report
+version 0.1.0rc3. We verified the [published decoder](../benchmarks/results/retained-2026-12-18-rc3.json)
+and [encoder](../benchmarks/results/retained-2026-12-18-rc3-encoder.json) runs
+against the same PyPI wheel.
+
+To see the change in bytes for every case, compare the saved reports.
+The second command allows the change from an installed wheel to a checkout.
+
+```sh
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/retained-2026-12-18-before.json benchmarks/results/retained-2026-12-18-after.json
+.venv/bin/python benchmarks/libraries.py --compare benchmarks/results/retained-2026-12-18-rc3.json benchmarks/results/retained-2026-12-18-after.json --allow-context-change
+```
