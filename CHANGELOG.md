@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0rc5 — in preparation
+## 0.1.0rc5 — PyPI prerelease
 
 Fifth candidate, packaging the updated README and documentation. Library code,
 public Python signatures, defaults, runtime dependencies and license terms
@@ -16,9 +16,12 @@ are unchanged from `0.1.0rc4`.
   be updated and checked before tagging and building. Verify the packaged README
   before upload; record publication results separately afterward.
 
-Tagged build, TestPyPI rehearsal and PyPI promotion are pending. See
-[release evidence](docs/releasing.md#release-evidence); earlier candidates' results
-do not establish rc5 availability.
+The immutable tagged build, TestPyPI rehearsal and PyPI promotion passed,
+including binary-only installation/semantic checks on all five target
+architectures. The same 20 wheels and source archive are published on
+[PyPI](https://pypi.org/project/cjson5/0.1.0rc5/). The public project description
+contains the updated rc5 README and benchmark table. See
+[release evidence](docs/releasing.md#release-evidence).
 
 ## 0.1.0rc4 — PyPI prerelease
 

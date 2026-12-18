@@ -2,21 +2,20 @@
 
 The implementation plan M0–M4 is complete. Release preparation adds the work
 needed to distribute cjson5 publicly; it does not expand the parser or async API.
-Candidate `0.1.0rc5` is in preparation to publish the README and documentation
-updates merged after the rc4 build. Library code is unchanged from `0.1.0rc4`.
-The rc5 tagged build, TestPyPI rehearsal and exact-file PyPI promotion are pending.
-The latest published candidate is `0.1.0rc4`; its successful build and all five
-target architecture index installs on both indexes are recorded below as
-version-specific evidence.
+Candidate `0.1.0rc5` packages the updated README, current eight-library benchmark
+results and pre-release documentation process. Library code is unchanged from
+`0.1.0rc4`. Its immutable tagged build, TestPyPI rehearsal and exact-file PyPI
+promotion passed. All five target architecture index installations passed on both
+indexes. The rc5 evidence is recorded below, followed by historical candidates.
 
 ## Rollout
 
 | Stage | Deliverable and exit criteria | Current status |
 | --- | --- | --- |
 | R0: repository readiness | User README, contribution/security guidance, changelog, authoritative metadata/version, license notices; local build and fresh wheel/source installation checks. | Complete: preparation and security-hardening PRs merged; reviewed source, package metadata and validation are recorded below. |
-| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Pending rc5 tagged build. Published rc4 evidence is retained below. |
-| R2: index rehearsal | Trusted publication and binary-only index installation checks on every target architecture. | Pending rc5 artifacts and TestPyPI rehearsal. |
-| R3: public candidate | Promote exact rehearsed artifacts, verify index installs and publish prerelease notes. | Pending rc5 rehearsal and PyPI promotion. |
+| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | Complete for rc5 in [build 50327915874](https://github.com/thomaspsk/cjson5/actions/runs/50327915874), attempt 2; all 28 checks passed. |
+| R2: index rehearsal | Trusted publication and binary-only index installation checks on every target architecture. | Complete for rc5 in [rehearsal 50332057936](https://github.com/thomaspsk/cjson5/actions/runs/50332057936); all 21 file hashes and five architecture installations passed. |
+| R3: public candidate | Promote exact rehearsed artifacts, verify index installs and publish prerelease notes. | Complete for rc5 in [promotion 50332710351](https://github.com/thomaspsk/cjson5/actions/runs/50332710351); all five architecture installations passed and [GitHub notes](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc5) are published. |
 | R4: stable 0.1.0 | Resolve candidate bugs, review API/defaults and support evidence, rebuild under version 0.1.0, repeat the rehearsal and promote. | Pending candidate feedback. |
 
 Use roughly one to two weeks of candidate feedback as a starting point, extending
@@ -235,17 +234,31 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 
 ## Release evidence
 
-Published rc4 evidence was checked on 2026-12-18 UTC. Prior candidate evidence
+Published rc5 evidence was checked on 2026-12-18 UTC. Prior candidate evidence
 retains its original inspection dates.
 
-### Candidate in preparation — 0.1.0rc5
+### Published candidate — 0.1.0rc5
 
-This candidate packages README and documentation updates since rc4, with no
-library code changes. Its development-branch benchmark reports and current
-performance docs are prepared before merge; local preparation evidence belongs
-in the release PR. The reviewed main commit, immutable tag, complete tagged build, artifact
-manifest, TestPyPI rehearsal, PyPI promotion and all five index-install results
-are pending. No rc4 run or artifact is an rc5 publication input.
+| Item | Observed result |
+| --- | --- |
+| Source and preparation | [PR #37](https://github.com/thomaspsk/cjson5/pull/37) merged as `d13d98dc5fb7b7831124ef78e16815a1b67cba1c` after all 28 current-head CI checks passed in [run 50325511001](https://github.com/thomaspsk/cjson5/actions/runs/50325511001). Local verification passed 149 Python tests, three native checks, archive/metadata checks and fresh wheel/source installation suites. |
+| Review | Local Codex review found no blocking issues; all README values match the raw rc5 report and measured library/build inputs are unchanged. GitHub's automated Codex review could not run because the account's review quota was exhausted. The maintainer explicitly authorized this agent to review, merge after green CI and publish rc5. No independent human review is claimed. |
+| Pre-release benchmarks | The clean candidate branch at `e21735fbe56865f73804f39839a9cec24f55e80f` was rebuilt and measured before merge: all 368 rows, five timing rounds and three memory probes per row passed. The [reviewed report](../benchmarks/results/development-rc5-2026-12-18.json) identifies rc5 and retains package/native/build hashes. Later commits change docs/reports only. The README compares rc5 with the seven references, without older RC rows. |
+| Immutable tag | Annotated `v0.1.0rc5` object `06660428ef11dfbe9cf5c09f82b76a07d9626ef0` identifies the preparation merge commit above. Its tree matches the reviewed PR head. |
+| Tagged build | [Build 50327915874](https://github.com/thomaspsk/cjson5/actions/runs/50327915874), attempt 2, passed all 28 checks, including CPython 3.11–3.14 verification, native/binding sanitizers and all five wheel targets. |
+| Artifact | Immutable ID `17240617713` contains 20 wheels, one sdist and the manifest. Manifest SHA-256 `0187e8c445d103ad6e0199a191f54e3aec69423090cf1b309f05e5038e53e945`. Provenance, complete matrix, archive paths, metadata, strict rendering and every file hash passed validation. Every distribution's description matches the approved rc5 README after normalizing Windows metadata line endings. The sdist includes the current benchmark docs/report. |
+| TestPyPI | [Rehearsal 50332057936](https://github.com/thomaspsk/cjson5/actions/runs/50332057936), attempt 1, passed publication and all five binary-only index installation/semantic/async suites on CPython 3.12. All 21 index filenames and SHA-256 hashes match the saved manifest; none are yanked. The rendered README was inspected in a browser and shows the rc5-only eight-library table. |
+| PyPI | [Promotion 50332710351](https://github.com/thomaspsk/cjson5/actions/runs/50332710351), attempt 1, used the same build and artifact after the TestPyPI rehearsal and production exact-hash check passed. The existing `pypi` environment gate was approved under the maintainer's authorization. All five binary-only installation/semantic/async suites passed. All 21 index filenames/hashes match the manifest, and all independently downloaded file bytes match those hashes; none are yanked. Both the version-specific and default project descriptions match the approved rc5 README. |
+| GitHub | [Prerelease v0.1.0rc5](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc5) is published on the immutable tag. |
+
+Attempt 1's macOS CPython 3.12 verification job never acquired a hosted runner;
+GitHub reported macOS arm64 capacity constraints. Only the affected jobs were
+rerun. The saved distribution artifact was retained unchanged; the successful
+second attempt satisfied the complete build gate before any upload. The duplicate
+main-branch CI run was cancelled to free capacity. PR preview artifacts supplied
+none of the published files. Attestation signature verification was not performed.
+The benchmark report retains its actual pre-merge measurement commit and build
+identity; no measurements were relabelled after publication.
 
 ### Published candidate — 0.1.0rc4
 
