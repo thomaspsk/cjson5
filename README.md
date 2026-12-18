@@ -32,6 +32,9 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
+Release candidate `0.1.0rc4` is being prepared with further encoder and decoder
+speed and memory improvements. Publication checks are pending.
+
 Candidate [`0.1.0rc3`](https://pypi.org/project/cjson5/0.1.0rc3/) is available
 on PyPI with all 20 wheels and the source archive. The tagged build and binary
 index installations passed on all five target architectures. See the

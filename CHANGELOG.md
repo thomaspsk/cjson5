@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.1.0rc4 — release candidate
+
+Fourth candidate, reducing encoder and decoder latency and memory use.
+Public Python signatures, defaults, runtime dependencies and license terms
+remain unchanged.
+
+- Encode built-in values through compact native snapshots, batch string output
+  and avoid intermediate Unicode copies for common synchronous output.
+- Convert supported fixed-point floats directly, preserving negative zero and
+  falling back to Python formatting for other values.
+- Decode default synchronous inputs through compact parser storage and a narrow
+  ASCII path. Reuse repeated short strings within each call.
+- Allocate decoded lists to their exact final length, avoiding spare retained
+  capacity while preserving mutable Python lists and safe partial cleanup.
+- Add retained result-size measurements and verify benchmark wheel identity
+  against the actual imported files. Document speed, peak memory and retained
+  memory comparisons with published rc3 and seven reference libraries.
+
+Measurements describe the documented Apple M1 Max host and individual workloads.
+The final local comparison decoded 10,000 records in 10.93 ms versus published
+rc3's 16.39 ms, with 50.2 versus 66.6 MiB peak process memory and 7.03 versus
+10.92 MiB retained result size. See [benchmark tracking](docs/benchmarking.md#memory-kept-by-the-result)
+for the reports, methodology and smaller regressions observed on some inputs.
+
+Publication and platform acceptance are tracked in the
+[release evidence](docs/releasing.md#release-evidence).
+
 ## 0.1.0rc3 — PyPI prerelease
 
 Third candidate, with performance improvements and reproducible cross-library
