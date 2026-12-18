@@ -32,16 +32,16 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-This README describes stable release
-[`0.1.1`](https://pypi.org/project/cjson5/0.1.1/). Check the
+This README describes the upcoming stable release **0.1.2**. Its tagged build,
+package-index rehearsal and publication are pending. The latest published stable
+release is [0.1.1](https://pypi.org/project/cjson5/0.1.1/). See the
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
-for publication status, artifact hashes and results from the tagged build and
-package-index installations. Each release requires its own validation.
+for actual artifact hashes and verification results.
 
-Install the exact release with:
+After publication, install the exact release with:
 
 ```sh
-python -m pip install cjson5==0.1.1
+python -m pip install cjson5==0.1.2
 ```
 
 For a source checkout, use Python 3.11+ and a C++14 compiler:
@@ -50,10 +50,10 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-To install this release during its TestPyPI rehearsal:
+After the TestPyPI rehearsal upload, install this version with:
 
 ```sh
-python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.1
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.2
 ```
 
 The wheel targets are GIL-enabled CPython 3.11–3.15 on:
@@ -144,6 +144,24 @@ Choose limits for your application's legitimate inputs. Size caps are not total
 memory budgets, and callbacks can allocate or block independently. See the
 [measured limits](https://github.com/thomaspsk/cjson5/blob/main/docs/performance.md)
 and [stream contract](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md#input-output-and-streams).
+
+## JSON services
+
+Use strict JSON syntax for request bodies, and opt into common response types:
+
+```python
+request_value = cjson5.loads(body, strict_json=True)
+response_bytes = cjson5.dumps_bytes(
+    response_value, native_types=True, omit_microseconds=True, utc_z=True,
+    ensure_ascii=False, separators=(',', ':'), allow_nan=False,
+)
+```
+
+`native_types` handles datetime/date/UUID values and dataclass instances. Existing
+basic non-string dictionary keys remain supported. These options are shared with
+the async APIs; `dumps_bytes` is synchronous. Choose timestamp formatting to match
+your wire contract. Without opt-in conversion, `default` retains its customization
+role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md).
 
 ## Speed and memory
 

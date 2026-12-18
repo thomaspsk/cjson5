@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.2 — stable release preparation
+
+- Keep supported synchronous graphs on the compact native path when `default`
+  is supplied, and traverse callback replacements with owned native state.
+- Add opt-in datetime/date/UUID and dataclass conversion with `native_types`,
+  plus `omit_microseconds` and `utc_z` timestamp formatting.
+- Add `strict_json=True` across sync and async decoders for JSON-only inputs.
+- Add `dumps_bytes` for direct UTF-8 bytes output with shared formatting/limits.
+- Reduce default call overhead and accelerate unescaped ASCII string decoding.
+- Add GIL-enabled CPython 3.15 to metadata, verification and the portable-wheel
+  matrix; pin local development to Python 3.15.3. Cross-platform 3.15 results
+  remain pending.
+- Retain service benchmarks, refreshed eight-library measurements and local
+  verification evidence for the combined preparation branch.
+
+Existing defaults remain compatible. Native-type conversion takes precedence over
+`default` only when explicitly enabled. Tagged release builds, cross-platform
+Python 3.15 validation, index rehearsal and publication are pending; this PR does
+not publish the package. See [release evidence](docs/releasing.md#release-evidence).
+
 ## 0.1.1 — PyPI stable release
 
 First public stable release in the 0.1 series, retaining rc5's library
@@ -12,9 +32,6 @@ implementation, API, defaults and runtime dependencies.
 - Require rendered README link checks in release preflight; the checkout-only
   link check cannot detect package-index relative-link failures.
 - Retain fresh 0.1.1 development benchmarks before merging and rebuilding.
-- Add GIL-enabled CPython 3.15 to metadata, verification and the portable-wheel
-  matrix; pin local development to Python 3.15.3. Cross-platform 3.15 results
-  remain pending.
 
 The full tagged build, TestPyPI rehearsal, exact-artifact PyPI promotion and all
 five architecture installation suites passed on both indexes. The same 20 wheels

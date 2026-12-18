@@ -1,7 +1,8 @@
 # Performance measurements and limits
 
 M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
-build, not a speed guarantee. The public API and default limits remain unchanged.
+build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
+adds opt-in service APIs documented in [API semantics](api.md).
 
 For a quick comparison across eight libraries, see the
 [README](../README.md#speed-and-memory). The

@@ -74,7 +74,7 @@ required. Smoke results validate the tool, not development speed.
 
 Run release benchmarks on the development/release-preparation branch, with
 `project.version` already set to the upcoming version. For this release that
-is `0.1.1`. Do this before merging the preparation PR or tagging the release;
+is `0.1.2`. Do this before merging the preparation PR or tagging the release;
 the updated README and benchmark docs must be included in the built package.
 
 After installing the pinned [reference libraries](../requirements/benchmarks.txt)
