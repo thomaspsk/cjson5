@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0rc4 — release candidate
+## 0.1.0rc4 — PyPI prerelease
 
 Fourth candidate, reducing encoder and decoder latency and memory use.
 Public Python signatures, defaults, runtime dependencies and license terms
@@ -24,7 +24,9 @@ rc3's 16.39 ms, with 50.2 versus 66.6 MiB peak process memory and 7.03 versus
 10.92 MiB retained result size. See [benchmark tracking](docs/benchmarking.md#memory-kept-by-the-result)
 for the reports, methodology and smaller regressions observed on some inputs.
 
-Publication and platform acceptance are tracked in the
+The immutable tagged build, TestPyPI rehearsal and production installations
+passed. The same 20 wheels and source archive are published on
+[PyPI](https://pypi.org/project/cjson5/0.1.0rc4/). See
 [release evidence](docs/releasing.md#release-evidence).
 
 ## 0.1.0rc3 — PyPI prerelease
