@@ -12,7 +12,7 @@ from urllib.request import urlopen
 import zipfile
 
 
-PYTHONS = {'cp311', 'cp312', 'cp313', 'cp314'}
+PYTHONS = {'cp311', 'cp312', 'cp313', 'cp314', 'cp315'}
 PLATFORMS = {'manylinux_x86_64', 'manylinux_aarch64',
              'macosx_x86_64', 'macosx_arm64', 'win_amd64'}
 LICENSE = 'CC0-1.0 AND Unicode-3.0'

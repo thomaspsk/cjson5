@@ -15,8 +15,8 @@ current development procedure or evidence for a later commit.
 | Area | Implementation | Acceptance evidence |
 | --- | --- | --- |
 | Build and imports (M0) | Setuptools builds the `cjson5._core` extension under the Python facade; CMake tests the independent C++14 core. | `tests/test_bootstrap.py`, `tests/test_verification.py`; fresh wheel/source installation checks. |
-| Decode (M1) | Full JSON5 grammar, [compact storage](benchmarking.md#decoder-speed-and-memory), [fewer ASCII copies](benchmarking.md#decoder-memory-use), in-place unescaping, hooks, Unicode, diagnostics and limits. | `tests/test_cjson5.py`, `tests/test_decoder.py`, `tests/native/test_parser.cpp`. |
-| Encode and streams (M2) | Compact native tokens for common sync inputs, general Python snapshots, shared formatting, callbacks, limits and streams. | `tests/test_encoder.py`, `tests/test_streams.py`, `tests/native/test_encoder.cpp`. |
+| Decode (M1) | Full JSON5 grammar, opt-in strict JSON syntax, [compact storage](benchmarking.md#decoder-speed-and-memory), [fewer ASCII copies](benchmarking.md#decoder-memory-use), width-aware compact storage, vectorizable unescaped wide-string scans, in-place unescaping, lazy default policies, hooks, Unicode, diagnostics and limits. | `tests/test_cjson5.py`, `tests/test_decoder.py`, `tests/native/test_parser.cpp`, `tests/test_service_options.py`, `tests/test_unicode_calls.py`. |
+| Encode and streams (M2) | Compact native tokens for common sync inputs and default replacements, opt-in datetime/date/UUID/dataclass conversions with native sync field traversal, extended keys, UTF-8 bytes output, general Python snapshots, shared formatting, limits and streams. | `tests/test_encoder.py`, `tests/test_service_options.py`, `tests/test_service_gaps.py`, `tests/test_streams.py`, `tests/native/test_encoder.cpp`. |
 | Asyncio (M3) | Cooperative Python conversion, native workers, cancellation and async streams. | `tests/test_async.py`; phase heartbeat, cancellation, concurrency, hook context and worker cleanup checks. |
 | Performance (M4) | [Timing, peak process memory and retained result size](benchmarking.md#memory-kept-by-the-result) across eight libraries. | [Performance record](performance.md), [benchmark tracking](benchmarking.md), archived reports and `tests/test_benchmarks.py` (wheel identity, measurement and comparison checks). |
 | Distribution | Metadata, typing, licenses, complete wheel matrix and artifact provenance. | `tests/test_release.py`, archive validation, installed semantic tests and [release evidence](releasing.md#release-evidence). |
@@ -27,6 +27,8 @@ historical reports do not establish support for an untested runtime or platform.
 
 ## Known limits and follow-up work
 
+- Service benchmarks are synthetic serialization timings, not a rerun of the real
+  hs-utils aiohttp workload; see [performance](performance.md#service-response-workloads).
 - Calls buffer complete documents. Input graphs, snapshots, native arenas and
   output can coexist; size caps are not total-memory budgets.
 - Sorting, hashing, scalar conversions, allocations, cleanup and synchronous

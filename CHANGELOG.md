@@ -1,9 +1,34 @@
 # Changelog
 
+## 0.1.2 — stable release preparation
+
+- Keep supported synchronous graphs on the compact native path when `default`
+  is supplied, and traverse callback replacements with owned native state.
+- Add opt-in datetime/date/UUID and dataclass conversion with `native_types`,
+  plus `omit_microseconds` and `utc_z` timestamp formatting.
+- Traverse normal synchronous dataclasses in the binding with per-call field
+  definitions, add opt-in datetime/date/UUID dictionary keys via `non_str_keys`,
+  and cover service-configured small calls with the native path.
+- Decode ASCII escapes in narrow storage with a safe UTF-32 retry for wider
+  escaped characters; preserve strict syntax, diagnostics and hook ordering.
+- Add `strict_json=True` across sync and async decoders for JSON-only inputs.
+- Add `dumps_bytes` for direct UTF-8 bytes output with shared formatting/limits.
+- Reduce default call overhead and accelerate unescaped ASCII string decoding.
+- Add GIL-enabled CPython 3.15 to metadata, verification and the portable-wheel
+  matrix; pin local development to Python 3.15.3. Cross-platform 3.15 results
+  remain pending.
+- Retain service benchmarks, refreshed eight-library measurements and local
+  verification evidence for the combined preparation branch.
+
+Existing defaults remain compatible. Native-type conversion takes precedence over
+`default` only when explicitly enabled. Tagged release builds, cross-platform
+Python 3.15 validation, index rehearsal and publication are pending; this PR does
+not publish the package. See [release evidence](docs/releasing.md#release-evidence).
+
 ## 0.1.1 — PyPI stable release
 
 First public stable release in the 0.1 series, retaining rc5's library
-implementation, API, defaults, runtime dependencies and wheel matrix.
+implementation, API, defaults and runtime dependencies.
 
 - Include JSON5 1.0 decoding/encoding, synchronous streams, explicit asyncio APIs,
   type declarations and the Python-independent C++14 core described below.

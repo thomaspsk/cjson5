@@ -33,6 +33,11 @@ struct ParseError : std::runtime_error {
     ParseError(const char* message, std::size_t position)
         : std::runtime_error(message), pos(position) {}
 };
+// Narrow scans decode escapes in place. Code points beyond the chosen width
+// request a wider retry before any Python conversion or callbacks occur.
+struct RequiresUnicode : std::invalid_argument {
+    RequiresUnicode() : std::invalid_argument("Escaped code point requires Unicode storage") {}
+};
 struct DepthError : ParseError {
     std::size_t observed;
     DepthError(std::size_t position, std::size_t depth)
@@ -70,9 +75,13 @@ template<class Char> struct CompactDocument {
         return text({source.data(), source.size()}, node);
     }
 };
-CompactDocument<char32_t> parse_compact(std::u32string&& source, std::size_t max_depth = 512);
-// ASCII input without escapes never needs a wider code point during scanning.
-CompactDocument<char> parse_ascii(std::string&& source, std::size_t max_depth = 512);
+CompactDocument<char> parse_latin1(std::string&& source, std::size_t max_depth = 512,
+                                    bool strict_json = false);
+CompactDocument<char16_t> parse_bmp(std::u16string&& source, std::size_t max_depth = 512,
+                                   bool strict_json = false);
+CompactDocument<char32_t> parse_compact(std::u32string&& source, std::size_t max_depth = 512, bool strict_json = false);
+// ASCII source with Latin-1 decoded spans. Wider escapes request a retry.
+CompactDocument<char> parse_ascii(std::string&& source, std::size_t max_depth = 512, bool strict_json = false);
 struct Cancelled : std::runtime_error {
     Cancelled() : std::runtime_error("Native operation cancelled") {}
 };
@@ -81,9 +90,9 @@ inline void check_cancel(const std::atomic<bool>* cancel) {
 }
 // Owned flat storage and explicit stacks avoid native recursion, even at high caps.
 ParsedDocument parse(std::u32string&& source, std::size_t max_depth = 512,
-                     const std::atomic<bool>* cancel = nullptr);
+                     const std::atomic<bool>* cancel = nullptr, bool strict_json = false);
 ParsedDocument parse(const std::u32string& source, std::size_t max_depth = 512,
-                     const std::atomic<bool>* cancel = nullptr);
+                     const std::atomic<bool>* cancel = nullptr, bool strict_json = false);
 // Validate one complete non-string scalar using the parser's scanner. Borrows
 // immutable text for this call and does not allocate a document or copy tokens.
 void validate_literal(const std::u32string& source, const std::atomic<bool>* cancel = nullptr);

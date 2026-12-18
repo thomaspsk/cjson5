@@ -28,7 +28,7 @@ class EncoderTests(unittest.TestCase):
             for options in ({}, {'ensure_ascii': False, 'quote_keys': False,
                                  'quote_style': 'single', 'trailing_commas': True}):
                 with self.subTest(count=count, options=options):
-                    expected = cjson5.dumps(graph, default=self.fail, **options)
+                    expected = cjson5.dumps(graph, default=self.fail, max_size=sys.maxsize, **options)
                     self.assertEqual(expected, cjson5.dumps(graph, **options))
 
     def test_builtin_ascii_and_integer_boundaries(self):
@@ -43,7 +43,7 @@ class EncoderTests(unittest.TestCase):
         for options in ({}, {'ensure_ascii': False, 'quote_style': 'single'},
                         {'quote_keys': False, 'separators': (',\t ', ':\n ')}):
             with self.subTest(options=options):
-                expected = cjson5.dumps(graph, default=self.fail, **options)
+                expected = cjson5.dumps(graph, default=self.fail, max_size=sys.maxsize, **options)
                 self.assertEqual(expected, cjson5.dumps(graph, **options))
 
     def test_builtin_deep_shared_children_and_cycles(self):
@@ -79,8 +79,8 @@ class EncoderTests(unittest.TestCase):
 
     def test_builtin_graph_matches_cooperative_snapshot(self):
         # Exercise vector growth, shared siblings, sparse dict iteration, tuple
-        # children and numeric boundaries. Supplying default forces the general
-        # snapshot path, but this graph must never invoke it.
+        # children and numeric boundaries. An output cap forces the general
+        # snapshot path; this graph must never invoke the default callback.
         shared = (None, True, False, -2**63, 2**63 - 1, -0.0, 5e-324, 1e200)
         row = {'removed': 0, 'π': shared, 'a\0b': '\ud800\u2028😀', 'nested': [(), {}]}
         del row['removed']
@@ -89,7 +89,7 @@ class EncoderTests(unittest.TestCase):
                         {'quote_keys': False, 'quote_style': 'single',
                          'indent': '\t', 'trailing_commas': True}):
             with self.subTest(options=options):
-                expected = cjson5.dumps(graph, default=self.fail, **options)
+                expected = cjson5.dumps(graph, default=self.fail, max_size=sys.maxsize, **options)
                 self.assertEqual(expected, cjson5.dumps(graph, **options))
                 self.assertEqual(expected, asyncio.run(cjson5.adumps(graph, **options)))
 
@@ -109,7 +109,7 @@ class EncoderTests(unittest.TestCase):
             with self.subTest(tail=tail):
                 self.assertIsNone(attempt([prefix, tail]))
                 if tail is not cycle:
-                    self.assertEqual(cjson5.dumps([prefix, tail], default=self.fail),
+                    self.assertEqual(cjson5.dumps([prefix, tail], default=self.fail, max_size=sys.maxsize),
                                      cjson5.dumps([prefix, tail]))
         class Unsupported:
             def __repr__(self):
@@ -215,7 +215,7 @@ class EncoderTests(unittest.TestCase):
         for graph in (values, {'π' * 65536: values}):
             expected = json.dumps(graph, ensure_ascii=False)
             self.assertEqual(expected, cjson5.dumps(graph, ensure_ascii=False))
-            self.assertEqual(expected, cjson5.dumps(graph, ensure_ascii=False, default=self.fail))
+            self.assertEqual(expected, cjson5.dumps(graph, ensure_ascii=False, default=self.fail, max_size=sys.maxsize))
             self.assertEqual(expected, asyncio.run(cjson5.adumps(graph, ensure_ascii=False)))
 
     def test_floats_nonfinite_keys_and_finite_roundtrips(self):

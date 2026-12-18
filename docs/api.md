@@ -5,7 +5,8 @@ and asyncio counterparts below are implemented through M3.
 [Requirements](../requirements.md) define scope. Familiar names/defaults take
 inspiration from [Python json](https://docs.python.org/3.14/library/json.html);
 cjson5 is not a drop-in replacement. cls, encoder/decoder classes, raw_decode, iterencode,
-decoder strict and arbitrary extension keywords remain deferred.
+the stdlib decoder `strict` keyword and arbitrary extension keywords remain deferred.
+Use `strict_json=True` for JSON syntax validation.
 
 ## Function surface
 
@@ -13,7 +14,7 @@ decoder strict and arbitrary extension keywords remain deferred.
 loads(s, *, object_hook=None, object_pairs_hook=None,
       parse_float=None, parse_int=None, parse_constant=None,
       allow_duplicate_keys=True, max_depth=512, max_size=None,
-      max_int_digits=None)
+      max_int_digits=None, strict_json=False)
 
 load(fp, *, <same decoder options>)
 
@@ -21,7 +22,10 @@ dumps(obj, *, skipkeys=False, ensure_ascii=True, check_circular=True,
       allow_nan=True, indent=None, separators=None, default=None,
       sort_keys=False, quote_keys=True, quote_style='double',
       trailing_commas=False, allow_duplicate_keys=True,
-      max_depth=512, max_size=None, max_int_digits=None)
+      max_depth=512, max_size=None, max_int_digits=None,
+      native_types=False, omit_microseconds=False, utc_z=False, non_str_keys=False)
+
+dumps_bytes(obj, *, <same encoder options>)
 
 dump(obj, fp, *, <same encoder options>)
 
@@ -48,6 +52,7 @@ their sync counterparts. They do not start work merely by creating a coroutine.
 | load | synchronous fp.read(size) -> str or bytes | Python value |
 | aload | await fp.read(size) -> str or bytes | Python value |
 | dumps/adumps | supported Python value | str |
+| dumps_bytes | supported Python value | UTF-8 bytes |
 | dump | synchronous fp.write(str) | None |
 | adump | await fp.write(str) | None |
 
@@ -87,6 +92,29 @@ dump automatically adds a newline. Serialization errors are detected before
 writing in the initial buffered implementation; `load` also buffers the complete
 remaining input before parsing. Input `max_size` is checked as chunks arrive.
 I/O failures can leave partial data.
+
+`dumps_bytes` uses the same formatting, conversions, exceptions and character-based
+output size cap as `dumps`; its result equals `dumps(...).encode('utf-8')`.
+The native renderer supplies bytes directly, avoiding an intermediate Python str.
+Stream writers remain text writers.
+
+## Strict JSON decoding
+
+`strict_json=False` retains JSON5 syntax. With `strict_json=True`, all decoder
+entry points validate JSON syntax before running any hooks. Only double-quoted
+strings/keys, JSON escapes, JSON numbers and space/tab/CR/LF whitespace are
+accepted. Comments, bare keys, single quotes, trailing commas, NaN/Infinity
+literals, hexadecimal numbers, leading plus signs, leading/trailing decimal
+points, JSON5 escapes/continuations and raw C0 string controls are rejected with
+`JSON5DecodeError`. Raw U+2028/U+2029 are valid JSON string characters and do not
+warn in this mode. Textual BOMs are rejected; binary encoding detection still
+removes BOMs, as for the JSON5 decoder.
+
+This selects syntax only: duplicate-key policy, hooks, limits, arbitrary-size
+integers, escaped surrogates and numeric overflow behavior remain shared. For
+example `1e9999` is valid JSON syntax and converts to infinity by default.
+`strict_json` is distinct from stdlib `json.loads(strict=...)`, which controls
+raw string controls only.
 
 ## Decode types and hooks
 
@@ -136,7 +164,7 @@ calls preserve StopIteration itself. Async entry points call hooks on the awaiti
 Supported values are dict, list, tuple, str, int, float, bool and None, including
 ordinary subclasses with their base data semantics. Do not use an overridden
 repr/str to encode numeric subclasses. Other mappings/iterables and custom types
-require default. The callback returns a supported value or raises TypeError;
+require default unless `native_types=True` handles them as described below. The callback returns a supported value or raises TypeError;
 cycle/depth checks include its replacement graph. Independently of container
 cycle checking, cap a chain of consecutive default replacements at 512 and raise
 RecursionError if it cannot resolve to a supported value. This prevents an
@@ -162,7 +190,33 @@ keys 1 and '1' demonstrate a possible conversion collision.
 | quote_style | 'double' (default) or 'single', for string values and quoted keys. Escape the chosen delimiter. |
 | trailing_commas | True emits one comma after the last member/item of each nonempty object/array, with or without indentation. Empty containers remain {} and []. |
 | check_circular | True rejects active cycles with ValueError. False skips container identity checking but depth/replacement guards still reject unbounded traversal. |
-| default | None raises TypeError on unsupported values; otherwise use callback replacement. |
+| default | None raises TypeError on unsupported values; otherwise use callback replacement. Merely supplying a hook does not select Python traversal for supported sync graphs. |
+| native_types | False preserves existing behavior. True converts exact datetime.datetime/date to ISO 8601 strings, exact uuid.UUID to lowercase hyphenated strings, and dataclass instances to field-name objects. |
+| non_str_keys | False retains basic key handling. True additionally converts exact datetime/date/UUID keys to strings. It does not enable conversion of those types as values. |
+| omit_microseconds | With native_types=True or non_str_keys=True, omit datetime fractional seconds without rounding. Does not alter timezone offset precision. |
+| utc_z | With native_types=True or non_str_keys=True, spell a zero UTC offset as Z. Naive datetimes stay naive; nonzero offsets are preserved. |
+
+Native conversions take precedence over `default` only when opted in. Subclasses
+of datetime/date/UUID retain callback behavior. Dataclasses use field access
+(including inherited fields and slots); nested values, shared references, cycles
+and limits use the ordinary graph policy. Dataclass classes are unsupported.
+Within each call, dataclass field names and field-kind filtering are snapshotted
+on first use of each metadata mapping. That mapping is strongly owned for the
+call, and each instance's field values are read when visited. Later calls take
+fresh field definitions. This policy is shared by sync and async encoding.
+
+Normal synchronous conversion traverses datetime/date/UUID values and dataclass
+fields in the binding, without a per-record Python serialization callback or
+replacement dict. Common service formatting also avoids the Python snapshot on
+small calls. Properties, custom attribute access and tzinfo methods may execute
+Python. Async calls retain cooperative traversal on the loop thread; sorting,
+skipping and explicit limits retain the general snapshot where needed.
+
+Basic non-string keys remain supported without an extra option. `non_str_keys`
+adds only exact datetime/date/UUID keys. Formatting flags apply to those keys;
+converted collisions follow `allow_duplicate_keys`, and supported extended keys
+are retained with `skipkeys=True`. Sorting still compares retained original keys.
+Default callbacks never convert dictionary keys.
 
 Formatting restrictions intentionally prevent options from creating invalid
 JSON5. Sorting is not canonicalization. Numeric output is decimal, floats retain

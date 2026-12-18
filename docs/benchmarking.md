@@ -1,11 +1,11 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-The [stable 0.1.1 measurements](#stable-011-development-build) measure the
-development branch before release, including speed, peak process memory and the
-size of returned objects. Historical
-[published rc3 and rc4](#published-rc3-versus-rc4) and
-[published rc2 and rc3 results](#published-rc2-versus-rc3) remain available.
+The [0.1.2 measurements](#stable-012-development-build) measure the current
+preparation branch before release, including speed, peak memory and retained
+result size. Historical [stable 0.1.1](#stable-011-development-build),
+[published rc3/rc4](#published-rc3-versus-rc4) and earlier measurements remain
+separately labelled.
 
 You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
@@ -74,7 +74,7 @@ required. Smoke results validate the tool, not development speed.
 
 Run release benchmarks on the development/release-preparation branch, with
 `project.version` already set to the upcoming version. For this release that
-is `0.1.1`. Do this before merging the preparation PR or tagging the release;
+is `0.1.2`. Do this before merging the preparation PR or tagging the release;
 the updated README and benchmark docs must be included in the built package.
 
 After installing the pinned [reference libraries](../requirements/benchmarks.txt)
@@ -240,6 +240,8 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-18 | Stable 0.1.1, isolated preparation at `bfde40f` | 3.12.8 | All seven pinned references | [Pre-release results and report](#stable-011-development-build) |
 | 2026-12-18 | Stable 0.1.0, rebuilt preparation branch at `9c6c588` | 3.12.8 | All seven pinned references | [Pre-release results and report](#stable-010-development-build) |
 | 2026-12-18 | Upcoming 0.1.0rc5, rebuilt candidate branch at `e21735f` | 3.12.8 | All seven pinned references | [Pre-release results and report](#upcoming-rc5-development-build) |
+| 2026-12-18 | Stable 0.1.2, initial preparation at `f154623` | 3.15.3 | All seven pinned references | [Initial preparation](#initial-012-preparation-build) |
+| 2026-12-18 | Stable 0.1.2, Unicode/call overhead at `ca327d9` | 3.15.3 | All seven pinned references | [Current results and report](#stable-012-development-build) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links
@@ -529,6 +531,274 @@ RSS includes the interpreter, reference graph and input as well as library
 allocations. The two releases include their respective published build settings,
 so this comparison measures the packages users install.
 
+
+## Stable 0.1.2 development build
+
+The current [Unicode/call-overhead report](../benchmarks/results/development-0.1.2-unicode-calls-2026-12-18.json)
+measures clean source commit `ca327d977cdd6dc9d821440ede29c058f54b420f`. The README table uses
+this run. Earlier service and initial preparation results remain historical below.
+Later report/documentation commits do not change the measured library or harness.
+
+Host: Apple M1 Max, 64 GiB RAM, macOS 27.2.1 arm64, GIL-enabled CPython 3.15.3.
+The unchanged pinned eight-library protocol completed 368 rows, each with five
+timing samples and three independent memory probes, count 100,000 and 50 ms target
+batches. Reference versions are json 3.15.3, MeteorJSON/orjson 3.13.0, ujson 6.1.0,
+python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. No timing overlapped builds,
+tests or profiling. Reports retain native, package, harness and build-log hashes;
+private paths and build-log contents are redacted. These are local checkout builds.
+All 368 workload/output fingerprints match the preceding service follow-up.
+The cross-library bytes adapter still converts cjson5 text to UTF-8; the matched
+harness below measures direct `dumps_bytes` separately.
+
+### Unicode and call-overhead comparison
+
+The frozen [harness](../benchmarks/unicode_calls.py) measures public synthetic
+payloads, 2,000 small records or one long mixed-Unicode string, plus tiny calls.
+A fresh isolated control rebuild of the original PR head at `ea60648` supplies the
+[before report](../benchmarks/results/unicode-calls-0.1.2-before.json); the
+[after report](../benchmarks/results/unicode-calls-0.1.2-after.json) uses the
+current source above. Both use the same CPython interpreter and harness hash,
+five calibrated samples with alternating case order, and validate decoded values.
+timeit disables cyclic GC in this matched harness; the full library protocol enables it.
+The control ran immediately before the candidate. Backends were not interleaved;
+small differences can include host drift. All cases are shown, including regressions.
+Negative time change means less time per call.
+
+| Operation | Before µs | After µs | Time change |
+| --- | ---: | ---: | ---: |
+| `latin1_unique_text` | 457.86 | 463.02 | +1.1% |
+| `latin1_unique_utf8` | 485.19 | 491.38 | +1.3% |
+| `latin1_unique_escaped` | 547.37 | 578.33 | +5.7% |
+| `bmp_unique_text` | 442.03 | 418.51 | -5.3% |
+| `bmp_unique_utf8` | 489.48 | 468.77 | -4.2% |
+| `bmp_unique_escaped` | 601.77 | 603.32 | +0.3% |
+| `astral_unique_text` | 459.27 | 457.06 | -0.5% |
+| `astral_unique_utf8` | 485.51 | 479.60 | -1.2% |
+| `astral_unique_escaped` | 564.79 | 542.87 | -3.9% |
+| `astral_repeated_text` | 448.91 | 378.79 | -15.6% |
+| `astral_repeated_utf8` | 473.80 | 405.33 | -14.5% |
+| `astral_repeated_escaped` | 549.27 | 481.63 | -12.3% |
+| `unicode_long_text` | 164.80 | 67.33 | -59.1% |
+| `unicode_long_utf8` | 300.71 | 212.31 | -29.4% |
+| `unicode_long_escaped` | 1017.81 | 975.65 | -4.1% |
+| `tiny_loads_text` | 1.37 | 0.71 | -48.3% |
+| `tiny_loads_utf8` | 1.81 | 0.73 | -59.8% |
+| `tiny_dumps` | 0.92 | 0.67 | -27.5% |
+| `tiny_dumps_bytes` | 0.91 | 0.66 | -27.6% |
+| `tiny_configured` | 1.18 | 1.13 | -4.4% |
+
+The shared grammar selects a JSON5 or strict-JSON template instance once per
+parse, removing repeated mode checks from inner loops. Long unescaped wide
+strings use vectorizable control-character scans. Compact
+storage uses Latin-1, BMP or four-byte characters as required, and wider escapes
+retry from unchanged input before conversion. Repeated Unicode values can share
+a bounded per-call cache, which stops probing low-reuse workloads. Unique short
+Unicode collections and escape-heavy documents remain a limit; this does not
+establish a universal Unicode speedup or parity with MeteorJSON.
+
+Default sync calls use smaller native vectorcall entries. Decode policies are
+created lazily for warnings/constants/long integers; UTF encoding detection for
+default binary input moves into the binding. Bounded tiny native scans/renders
+avoid a GIL handoff. Large/general phases still release it, and async worker,
+callback context and cancellation semantics are unchanged.
+
+The [refreshed service harness report](../benchmarks/results/service-0.1.2-unicode-calls.json)
+also identifies this source/build and validates native service response output.
+The real hs-utils repository and HTTP harness remain private and unavailable.
+These serialization measurements cannot establish HTTP throughput or p99 gains.
+
+### Current decoder and encoder results
+
+Default decode from UTF-8 bytes; compact encode using the unchanged text-to-bytes
+adapter. Latency is milliseconds, peak/retained memory is MiB.
+
+| Workload | Decode ms | Decode peak | Retained | Encode ms | Encode peak |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tiny config | 0.00 | 33.5 | 0.0005 | 0.00 | 33.5 |
+| 100,000 integers | 4.85 | 43.3 | 3.4333 | 2.55 | 39.9 |
+| 100,000 floats | 6.00 | 43.5 | 3.0518 | 2.64 | 41.5 |
+| 100,000 small arrays | 19.49 | 67.9 | 11.0627 | 9.09 | 56.3 |
+| 100,000 object members | 17.52 | 67.3 | 10.9994 | 5.70 | 56.8 |
+| 100,000 Unicode strings | 9.87 | 79.7 | 11.0203 | 8.59 | 71.9 |
+| 10,000 nested records | 11.14 | 52.3 | 7.0341 | 5.82 | 47.5 |
+| One long string | 3.62 | 56.8 | 3.4335 | 6.18 | 54.9 |
+| Depth 100 | 0.01 | 33.7 | 0.0061 | 0.01 | 33.5 |
+| JSON5 config | 0.00 | 33.5 | 0.0005 | — | — |
+| 10,000 JSON5 records | 12.16 | 52.3 | 7.0341 | — | — |
+
+## Earlier 0.1.2 service follow-up build
+
+The earlier [service follow-up report](../benchmarks/results/development-0.1.2-service-gaps-2026-12-18.json)
+measures clean source commit `61e25cccc8a9dc4c18cb65c83cd73326836bb154` after the remaining
+service gaps were addressed. It supplied the README table before the Unicode/call-overhead follow-up; the earlier report remains historical below. Both use CPython
+3.15.3 and the same pinned reference versions. Later commits add reports/docs,
+without changing the measured library/build/harness inputs.
+
+The full eight-library run completed 368 rows with five timing samples and three
+independent memory probes per row, count 100,000 and 50 ms target batches.
+Records contain 10,000 nested records. Host: Apple M1 Max, 64 GiB RAM, macOS
+27.2.1 arm64, GIL-enabled CPython 3.15.3. References: stdlib json 3.15.3,
+MeteorJSON/orjson 3.13.0, ujson 6.1.0, python-rapidjson 1.26, msgspec 0.23.0,
+pyjson5 2.0.1. Timing did not overlap builds/tests/profiling. Reviewed reports
+retain samples and actual source/native/harness/build-log hashes; private paths
+and log contents are removed. This is a checkout build, not a portable wheel.
+The existing cross-library bytes adapter still converts cjson5 text to UTF-8;
+direct bytes output is measured in the service report.
+
+### Follow-up service comparison
+
+The frozen [harness](../benchmarks/service_gaps.py),
+[before](../benchmarks/results/service-gaps-0.1.2-before.json) and
+[after](../benchmarks/results/service-gaps-0.1.2-after.json) reports use the same
+CPython 3.15.3 interpreter and public synthetic payloads. Five samples alternate
+case order. The baseline uses the original PR source at `350a1c8`; the new report
+records the clean source above. Both retain source/harness/native hashes. The
+new `non_str_keys` case was unsupported before and is not a timing comparison.
+
+| Operation | Before µs | After µs |
+| --- | ---: | ---: |
+| Small configured encode | 4.30 | 1.26 |
+| Small configured encode, unused hook | 6.05 | 1.43 |
+| Small response, native types/bytes | 7.30 | 3.40 |
+| Dataclass page | 316.04 | 197.94 |
+| Equivalent dict page, native types | 190.61 | 173.03 |
+| Escaped ASCII decode | 295.96 | 269.85 |
+| UTF-8 decode | 248.06 | 233.69 |
+
+Dataclass field definitions are cached per metadata mapping for each call, while
+values are read per instance. Descriptors/custom attribute access and tzinfo may
+still execute Python. Normal sync field traversal uses the binding; async and
+policy-heavy calls retain cooperative/general traversal. The common-options
+path preserves option and coroutine-hook validation. ASCII escapes use narrow
+storage until a wider escaped code point requests a native-only Unicode retry.
+The UTF-8 case records the observed limit: no general Unicode speedup is claimed.
+Calls still have overhead and no parity with MeteorJSON is promised.
+
+The [fresh original service workload](../benchmarks/results/service-0.1.2-followup-python315.json)
+also records this commit and native build. The real hs-utils repository/harness
+is private and unavailable, as confirmed by the maintainer; no HTTP throughput
+or p99 improvement is established. Earlier CPython 3.12 before/after results
+remain separately labelled in [performance](performance.md#service-response-workloads).
+
+### Decoder results
+
+UTF-8 bytes, default options. Peak and retained memory are MiB.
+
+| Workload | 0.1.2, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.00 | 33.3 | 0.0005 |
+| 100,000 integers | 4.72 | 43.2 | 3.4333 |
+| 100,000 floats | 5.92 | 43.3 | 3.0518 |
+| 100,000 small arrays | 20.32 | 67.5 | 11.0627 |
+| 100,000 object members | 16.55 | 67.7 | 10.9994 |
+| 100,000 Unicode strings | 9.90 | 77.9 | 11.0203 |
+| 10,000 nested records | 11.04 | 52.1 | 7.0341 |
+| One long string | 4.03 | 56.5 | 3.4335 |
+| Depth 100 | 0.01 | 33.3 | 0.0061 |
+| JSON5 config | 0.00 | 33.2 | 0.0005 |
+| 10,000 JSON5 records | 12.14 | 52.1 | 7.0341 |
+
+### Encoder results
+
+Compact UTF-8 bytes using the unchanged text-to-UTF-8 adapter.
+
+| Workload | 0.1.2, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.00 | 33.3 | 0.0001 |
+| 100,000 integers | 2.54 | 39.8 | 0.5616 |
+| 100,000 floats | 2.63 | 41.6 | 0.8176 |
+| 100,000 small arrays | 8.77 | 56.0 | 1.7061 |
+| 100,000 object members | 5.53 | 56.2 | 1.6001 |
+| 100,000 Unicode strings | 8.47 | 70.5 | 1.8968 |
+| 10,000 nested records | 5.87 | 47.3 | 1.2078 |
+| One long string | 6.20 | 54.7 | 1.6213 |
+| Depth 100 | 0.01 | 33.4 | 0.0002 |
+
+## Initial 0.1.2 preparation build
+
+The [0.1.2 development report](../benchmarks/results/development-0.1.2-2026-12-18.json)
+measures clean preparation commit `f154623c572fd3b912a11bcf3ef6d9549eb4e413` on
+`codex/prepare-0.1.2`, before merging, tagging or publication. Later commits add
+only reviewed documentation, reports and validation evidence. The forced build
+log digest, native/package/harness hashes and actual pinned versions are retained.
+This is a local checkout build, not a published wheel or a portable-wheel result.
+
+The full eight-library suite completed **368 rows**, five fresh-process timing
+samples and three independent memory probes per row. Count is 100,000, records
+contain 10,000 nested records, target batches are 50 ms, and timing runs without
+concurrent builds/tests/profiling. The host is Apple M1 Max, 64 GiB RAM,
+macOS 27.2.1 arm64 and GIL-enabled CPython 3.15.3. References are stdlib json
+3.15.3, MeteorJSON 3.13.0, orjson 3.13.0, ujson 6.1.0, python-rapidjson 1.26,
+msgspec 0.23.0 and pyjson5 2.0.1. Reports retain raw samples; private paths and
+build-log contents are removed while their original hashes remain available.
+
+The initial preparation README used this run; the follow-up above now supplies
+the current table. Earlier reports below
+remain historical, with their actual Python versions. Changing from CPython 3.12
+to 3.15 prevents treating a cross-run difference as an isolated library speedup.
+The cross-library `dumps_bytes` adapter is unchanged: cjson5 produces compact text
+then encodes it. The new direct bytes API is measured by the separate service
+harness, avoiding an unannounced benchmark protocol change.
+
+### Decoder results
+
+UTF-8 bytes, default decoder options; peak and retained sizes are MiB.
+
+| Workload | 0.1.2, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.00 | 33.3 | 0.0005 |
+| 100,000 integers | 4.90 | 43.1 | 3.4333 |
+| 100,000 floats | 5.99 | 43.3 | 3.0518 |
+| 100,000 small arrays | 20.00 | 66.6 | 11.0627 |
+| 100,000 object members | 16.84 | 67.1 | 10.9994 |
+| 100,000 Unicode strings | 10.64 | 77.7 | 11.0203 |
+| 10,000 nested records | 10.91 | 52.1 | 7.0341 |
+| One long string | 4.36 | 56.6 | 3.4335 |
+| Depth 100 | 0.01 | 33.4 | 0.0061 |
+| JSON5 config | 0.00 | 33.7 | 0.0005 |
+| 10,000 JSON5 records | 12.40 | 52.1 | 7.0341 |
+
+### Encoder results
+
+Compact UTF-8 bytes, using the existing text-to-UTF-8 adapter.
+
+| Workload | 0.1.2, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.00 | 33.3 | 0.0001 |
+| 100,000 integers | 2.55 | 39.7 | 0.5616 |
+| 100,000 floats | 2.63 | 41.4 | 0.8176 |
+| 100,000 small arrays | 8.93 | 57.4 | 1.7061 |
+| 100,000 object members | 5.68 | 57.2 | 1.6001 |
+| 100,000 Unicode strings | 8.67 | 70.9 | 1.8968 |
+| 10,000 nested records | 5.80 | 47.4 | 1.2078 |
+| One long string | 6.20 | 54.7 | 1.6213 |
+| Depth 100 | 0.01 | 33.5 | 0.0002 |
+
+### Service response measurements
+
+The [fresh 0.1.2 service report](../benchmarks/results/service-0.1.2-python315.json)
+uses the same measured commit and build, with five alternating timing samples.
+It tests an 84,601-character synthetic 100-entity response with datetime/date/UUID
+values, an unused default hook, default replacements, strict syntax, small calls
+and direct native bytes output. Output is checked against the same compact JSON.
+
+| Service operation | 0.1.2 median, µs |
+| --- | ---: |
+| Small encode | 0.88 |
+| Small decode | 1.31 |
+| Page, plain values | 247.72 |
+| Page, unused default hook | 249.95 |
+| Page, default replacements | 608.82 |
+| Page, native common types | 371.48 |
+| Page, direct bytes with native types | 367.15 |
+| Page decode, UTF-8 bytes | 112.87 |
+| Page decode, strict JSON text | 105.49 |
+
+See [the earlier matched-Python comparison](performance.md#service-response-workloads)
+for before/after optimization evidence on CPython 3.12.8. The 3.15 measurements
+stand on their own and do not establish hs-utils HTTP throughput/p99 or universal
+parity with any reference library. Dataclass introspection and custom tzinfo may
+execute Python, and explicit caps/sorting can select the general snapshot.
 
 ## Stable 0.1.1 development build
 

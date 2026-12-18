@@ -32,7 +32,8 @@ void compare_entries(const cjson5::ParsedDocument& full,
         const auto actual = compact.text(entry);
         require(actual.size == expected.size);
         for (std::size_t i = 0; i < actual.size; ++i)
-            require(static_cast<char32_t>(actual.data[i]) == expected.data[i]);
+            require((sizeof(Char) == 1 ? static_cast<unsigned char>(actual.data[i]) :
+                    static_cast<char32_t>(actual.data[i])) == expected.data[i]);
     };
     for (const auto* node : order) {
         if (node->key.pos != std::u32string::npos) {
@@ -47,15 +48,15 @@ void compare_entries(const cjson5::ParsedDocument& full,
     }
     require(index == compact.nodes.size());
 }
-void attempt(const std::u32string& text) {
+void attempt(const std::u32string& text, bool strict = false) {
     bool literal = false;
     const bool plain = std::all_of(text.begin(), text.end(), [](char32_t c) {
-        return c < 128 && c != U'\\';
+        return c < 128;
     });
     std::size_t error = std::u32string::npos;
     cjson5::ParsedDocument doc;
     try {
-        doc = cjson5::parse(text);
+        doc = cjson5::parse(text, 512, nullptr, strict);
         const auto& root = doc.nodes.back();
         literal = doc.nodes.size() == 1 && !root.container() &&
             root.kind != cjson5::Kind::string && root.pos == 0 &&
@@ -89,8 +90,20 @@ void attempt(const std::u32string& text) {
             compare_entries(doc, compact);
         } catch (const cjson5::ParseError& e) { require(error == e.pos); }
     };
-    compare([&]{ return cjson5::parse_compact(std::u32string(text)); });
-    if (plain) compare([&]{ return cjson5::parse_ascii(std::string(text.begin(), text.end())); });
+    compare([&]{ return cjson5::parse_compact(std::u32string(text), 512, strict); });
+    if (plain) {
+        try { compare([&]{ return cjson5::parse_ascii(std::string(text.begin(), text.end()), 512, strict); }); }
+        catch (const cjson5::RequiresUnicode&) {}  // Binding retries the already-compared UTF-32 path.
+    }
+    if (std::all_of(text.begin(), text.end(), [](char32_t c) { return c <= 0xff; })) {
+        try { compare([&]{ return cjson5::parse_latin1(std::string(text.begin(), text.end()), 512, strict); }); }
+        catch (const cjson5::RequiresUnicode&) {}
+    }
+    if (std::all_of(text.begin(), text.end(), [](char32_t c) { return c <= 0xffff; })) {
+        try { compare([&]{ return cjson5::parse_bmp(std::u16string(text.begin(), text.end()), 512, strict); }); }
+        catch (const cjson5::RequiresUnicode&) {}
+    }
+    if (strict) return;
     bool accepted = false;
     try { cjson5::validate_literal(text); accepted = true; }
     catch (const cjson5::ParseError&) {}
@@ -111,6 +124,15 @@ int main() {
                             U"1/*c*/", U"/*c*/1", U" 1", U"1 ", U"'1'", U"[]",
                             U"1e+", U"+", U"0x", U"01", U"undefined"})
         attempt(text);
+    const std::u32string json = U"{\"x\":[0,-1,1.2e+3,true,null,\"a\\n\\uD83D\\uDE00\"],\"π\":\"x\u2028y\"}";
+    for (std::size_t n = 0; n <= json.size(); ++n) attempt(json.substr(0, n), true);
+    require(cjson5::parse(json, 512, nullptr, true).raw_separator == std::u32string::npos);
+    for (const auto text : {U"{a:1}", U"[1,]", U"{'x':0}", U"0x1", U"+1", U".1", U"1.",
+                            U"NaN", U"-Infinity", U"/*hi*/1", U"\v1", U"\"\\x41\"", U"\"\t\""}) {
+        try { cjson5::parse(text, 512, nullptr, true); require(false); }
+        catch (const cjson5::ParseError&) {}
+        attempt(text, true);
+    }
     // SAFE-01/02: independent of Python, including cleanup after parse failures.
     auto parsed = cjson5::parse(U"/*c*/{'a': [[], {}], '\\u0062': {},}//tail");
     const auto moved = std::move(parsed);
@@ -136,6 +158,14 @@ int main() {
     for (const auto& invalid : {std::string("'\\u1234'"), std::string("'\xff'")}) {
         try { cjson5::parse_ascii(std::string(invalid)); require(false); }
         catch (const std::invalid_argument&) {}
+    }
+    const auto escaped_ascii = cjson5::parse_ascii(std::string("{\"\\u0061\":\"\\n\\t\\u0000\"}"), 512, true);
+    require(escaped_ascii.nodes.size() == 3);
+    require(escaped_ascii.text(escaped_ascii.nodes[2]).size == 3);
+    const std::u32string escapes = U"{\"\\u0061\": [\"\\n\\t\\u0000\", \"\\uD83D\\uDE00\"]}";
+    for (std::size_t n = 0; n <= escapes.size(); ++n) {
+        attempt(escapes.substr(0, n));
+        attempt(escapes.substr(0, n), true);
     }
     const std::u32string ascii = U"/*hi*/{a:['text',null,1.2e+3,true,{}],b:{'x':-0xFF},a:[]}";
     for (std::size_t n = 0; n <= ascii.size(); ++n) attempt(ascii.substr(0, n));
@@ -163,6 +193,7 @@ int main() {
         const auto length = rng() % 256;
         for (unsigned j = 0; j < length; ++j) text.push_back(alphabet[rng() % alphabet.size()]);
         attempt(text);
+        attempt(text, true);
         text = sample;
         for (unsigned j = 0, n = 1 + rng() % 4; j < n; ++j) {
             const auto at = rng() % text.size();
@@ -170,6 +201,7 @@ int main() {
             else text[at] = rng() % 2 ? alphabet[rng() % alphabet.size()] : rng() % 0x110000;
         }
         attempt(text);
+        attempt(text, true);
     }
-    std::cout << "Native checks, prefixes and 40000 seeded fuzz/mutation cases passed\n";
+    std::cout << "Native checks, prefixes and 80000 seeded JSON5/JSON fuzz/mutation cases passed\n";
 }

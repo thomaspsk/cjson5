@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cjson5"
-version = "0.1.1"
+version = "0.1.2"
 description = "JSON5 reading and writing for Python, backed by a C++14 core"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,6 +19,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python :: Implementation :: CPython",
     "Programming Language :: C++",
     "Typing :: Typed",
@@ -43,7 +44,7 @@ cjson5 = ["*.pyi", "py.typed"]
 release = ["build>=1.2", "twine>=6", "cibuildwheel==4.4.0"]
 
 [tool.cibuildwheel]
-build = "cp3{11,12,13,14}-*"
+build = "cp3{11,12,13,14,15}-*"
 skip = "*-musllinux_*"
 test-command = "python -I \"{package}/tools/test_installed.py\""
 

@@ -32,16 +32,16 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-This README describes stable release
-[`0.1.1`](https://pypi.org/project/cjson5/0.1.1/). Check the
+This README describes the upcoming stable release **0.1.2**. Its tagged build,
+package-index rehearsal and publication are pending. The latest published stable
+release is [0.1.1](https://pypi.org/project/cjson5/0.1.1/). See the
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
-for publication status, artifact hashes and results from the tagged build and
-package-index installations. Each release requires its own validation.
+for actual artifact hashes and verification results.
 
-Install the exact release with:
+After publication, install the exact release with:
 
 ```sh
-python -m pip install cjson5==0.1.1
+python -m pip install cjson5==0.1.2
 ```
 
 For a source checkout, use Python 3.11+ and a C++14 compiler:
@@ -50,13 +50,13 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-To install this release during its TestPyPI rehearsal:
+After the TestPyPI rehearsal upload, install this version with:
 
 ```sh
-python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.1
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.2
 ```
 
-The wheel targets are GIL-enabled CPython 3.11–3.14 on:
+The wheel targets are GIL-enabled CPython 3.11–3.15 on:
 
 - Linux x86-64 and arm64, glibc 2.28+.
 - macOS Intel and Apple silicon, macOS 11+.
@@ -145,28 +145,49 @@ memory budgets, and callbacks can allocate or block independently. See the
 [measured limits](https://github.com/thomaspsk/cjson5/blob/main/docs/performance.md)
 and [stream contract](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md#input-output-and-streams).
 
+## JSON services
+
+Use strict JSON syntax for request bodies, and opt into common response types:
+
+```python
+request_value = cjson5.loads(body, strict_json=True)
+response_bytes = cjson5.dumps_bytes(
+    response_value, native_types=True, non_str_keys=True, omit_microseconds=True, utc_z=True,
+    ensure_ascii=False, separators=(',', ':'), allow_nan=False,
+)
+```
+
+`native_types` handles datetime/date/UUID values and dataclass instances. Existing
+basic non-string dictionary keys remain supported; `non_str_keys=True` adds
+datetime/date/UUID keys. These options are shared with
+the async APIs; `dumps_bytes` is synchronous. Choose timestamp formatting to match
+your wire contract. Without opt-in conversion, `default` retains its customization
+role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md).
+
 ## Speed and memory
 
-For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.1** was measured
-alongside seven other libraries before release. Each encode produces compact
-UTF-8 bytes, including conversion for libraries that return text.
+For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.2** was measured
+alongside seven reference libraries on the preparation branch. Each encode
+produces compact UTF-8 bytes. This cross-library harness retains its existing
+text-to-UTF-8 adapter for cjson5; direct `dumps_bytes` is measured separately in
+the service workload.
 
 | Library | Decode | Decode peak | Decoded size | Encode | Encode peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| orjson | 6.25 ms | 48.6 MiB | 7.39 MiB | 1.33 ms | 37.7 MiB |
-| msgspec | 6.55 ms | 45.1 MiB | 7.55 MiB | 1.72 ms | 38.7 MiB |
-| MeteorJSON | 6.80 ms | 48.9 MiB | 7.39 MiB | 2.07 ms | 38.1 MiB |
-| ujson | 8.98 ms | 48.5 MiB | 11.08 MiB | 6.29 ms | 39.4 MiB |
-| **cjson5 (0.1.1)** | 10.91 ms | 50.0 MiB | 7.03 MiB | 5.60 ms | 45.0 MiB |
-| python-rapidjson | 12.39 ms | 47.2 MiB | 7.55 MiB | 5.82 ms | 40.3 MiB |
-| Python’s `json` | 12.53 ms | 45.4 MiB | 7.55 MiB | 10.94 ms | 39.0 MiB |
-| pyjson5 | 13.55 ms | 48.3 MiB | 11.08 MiB | 11.58 ms | 38.4 MiB |
+| orjson | 5.91 ms | 49.2 MiB | 7.39 MiB | 1.43 ms | 38.8 MiB |
+| msgspec | 6.39 ms | 45.7 MiB | 7.55 MiB | 1.81 ms | 39.3 MiB |
+| MeteorJSON | 6.51 ms | 49.5 MiB | 7.39 MiB | 2.13 ms | 39.0 MiB |
+| ujson | 8.82 ms | 48.8 MiB | 11.08 MiB | 6.92 ms | 39.9 MiB |
+| **cjson5 (0.1.2)** | 11.14 ms | 52.3 MiB | 7.03 MiB | 5.82 ms | 47.5 MiB |
+| python-rapidjson | 12.19 ms | 47.9 MiB | 7.55 MiB | 6.18 ms | 40.5 MiB |
+| Python’s `json` | 12.39 ms | 46.0 MiB | 7.55 MiB | 8.87 ms | 40.3 MiB |
+| pyjson5 | 13.50 ms | 49.0 MiB | 11.08 MiB | 11.45 ms | 39.3 MiB |
 
-**Peak** includes the whole Python process. **Decoded size** estimates the
-space used by the returned objects, counting shared strings once. All rows
-come from the same run on an Apple M1 Max with CPython 3.12.8. These are
-workload-specific medians, not a general speed guarantee.
-[See all workloads, tested versions, build details and measurement limits.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#stable-011-development-build)
+**Peak** includes the whole Python process. **Decoded size** estimates distinct
+returned objects, counting shared strings once. All rows come from the same run
+on an Apple M1 Max with CPython 3.15.3: five timing rounds and three memory probes
+per row. These are workload-specific medians, not a general speed guarantee.
+[See all workloads, build identity and measurement limits.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#stable-012-development-build)
 
 ## Contributing and development
 

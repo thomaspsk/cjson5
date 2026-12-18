@@ -1,0 +1,84 @@
+{
+  "metadata_redacted": true,
+  "package_version": "0.1.2",
+  "git_commit": "350a1c82e830a14df545472bda7dd997e52aff97",
+  "python": "3.15.3 (main, Dec 18 2026, 15:38:09) [Clang 21.0.0 (clang-2100.5.3.3)]",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "facade": "src/cjson5/__init__.py",
+  "extension": "_core.cpython-315-darwin.so",
+  "extension_sha256": "81e46d0b2d41a5062c0ac814a68b9d32d9ba6bee178b5a2ea3dcc177c1e67c59",
+  "harness_sha256": "18651a8e0822b45143ac3f5dd696f4ad2de374c231112f9e92588ea2f641e383",
+  "source_hashes": {
+    "src/cjson5/__init__.py": "a4d694496d9792b4f67f4b391f648bd69752862d6a802a002b9d3bb7e34e85b0",
+    "src/cjson5/__init__.pyi": "6135edace1f71c2e349d4f4ea76831e4095f81c8a11f7cd142286fddb6631d1c",
+    "src/cjson5/_async.py": "25782251059783cb64941c978b80dc985a811649740207da4cb179b988f8e477",
+    "src/cjson5/_encoder.py": "4013167193b5ab706e957f856bb524287f89326564aedc6b02f46af49e16aa12",
+    "src/native/async.cpp": "452703f20e36d71c77c918ad0f6829f5c41662567d2f50bc3b4e407b6b423a14",
+    "src/native/encoder.cpp": "54e11c8910bfa8b95d802395f583c39a756e29afedd16bcb48de9a47d3ed3056",
+    "src/native/encoder.hpp": "7b2a0d37b47bfb2cc56a027cbb7ce2c4092a4a4f693374d61c75bec34033fab5",
+    "src/native/parser.cpp": "a0abff8a63c182c98851bd3f58052b4117f6423aa861cabe7775a2c255c13478",
+    "src/native/parser.hpp": "9dd9a04f930148179f732a183309e28d24d50cf8003379cb19962c35de7fb33c",
+    "src/native/python.cpp": "49070c38cf77a879c66a07f87892f091d7dd3340b53b618dcd904a9b6897bae4",
+    "src/native/unicode.hpp": "472d23e22e3627a0946a661321253680dcf7b2ccab172891b158d9173d350c25"
+  },
+  "samples_us": {
+    "small_configured": [
+      4.314598320052028,
+      4.288865840062499,
+      4.23565249890089,
+      4.29660249967128,
+      4.32459750212729
+    ],
+    "small_configured_default": [
+      6.056912504136562,
+      6.045872499234974,
+      6.001633340492845,
+      6.0016708401963115,
+      6.0881575010716915
+    ],
+    "small_native": [
+      7.282258342020214,
+      7.3185574961826205,
+      7.295330818742514,
+      7.271781656891108,
+      7.388243316672742
+    ],
+    "dataclass_page": [
+      313.0961670540273,
+      317.3868330195546,
+      316.67145900428295,
+      311.8561669252813,
+      316.03999994695187
+    ],
+    "dict_page_native": [
+      188.88039549347013,
+      191.80487503763288,
+      191.8697290821001,
+      190.60841691680253,
+      189.78637491818517
+    ],
+    "escaped_ascii_decode": [
+      295.332666952163,
+      293.40133303776383,
+      295.95570801757276,
+      296.7946669086814,
+      300.5942089948803
+    ],
+    "utf8_decode": [
+      247.60391702875495,
+      248.05649998597798,
+      248.4733329620212,
+      247.50645901076498,
+      249.89358289167288
+    ]
+  },
+  "median_us": {
+    "small_configured": 4.29660249967128,
+    "small_configured_default": 6.045872499234974,
+    "small_native": 7.295330818742514,
+    "dataclass_page": 316.03999994695187,
+    "dict_page_native": 190.60841691680253,
+    "escaped_ascii_decode": 295.95570801757276,
+    "utf8_decode": 248.05649998597798
+  }
+}
