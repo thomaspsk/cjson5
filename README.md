@@ -147,27 +147,26 @@ and [stream contract](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md#
 
 ## Speed and memory
 
-For 10,000 nested records as UTF-8 JSON, the previous candidate,
-**cjson5 0.1.0rc5**, was measured alongside seven other libraries. Each
-encode produces compact UTF-8 bytes, including conversion for libraries
-that return text.
+For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.0** was measured
+alongside seven other libraries before release. Each encode produces compact
+UTF-8 bytes, including conversion for libraries that return text.
 
 | Library | Decode | Decode peak | Decoded size | Encode | Encode peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| orjson | 6.05 ms | 48.9 MiB | 7.39 MiB | 1.31 ms | 38.1 MiB |
-| msgspec | 6.39 ms | 45.2 MiB | 7.55 MiB | 1.69 ms | 38.9 MiB |
-| MeteorJSON | 6.64 ms | 48.8 MiB | 7.39 MiB | 2.05 ms | 38.3 MiB |
-| ujson | 9.03 ms | 48.3 MiB | 11.08 MiB | 6.24 ms | 39.2 MiB |
-| **cjson5 (rc5)** | 11.00 ms | 50.2 MiB | 7.03 MiB | 5.52 ms | 45.8 MiB |
-| python-rapidjson | 12.32 ms | 46.9 MiB | 7.55 MiB | 5.92 ms | 39.2 MiB |
-| Python’s `json` | 12.51 ms | 45.7 MiB | 7.55 MiB | 10.93 ms | 39.3 MiB |
-| pyjson5 | 13.20 ms | 48.4 MiB | 11.08 MiB | 11.50 ms | 38.7 MiB |
+| orjson | 6.08 ms | 48.8 MiB | 7.39 MiB | 1.35 ms | 37.7 MiB |
+| msgspec | 6.40 ms | 45.3 MiB | 7.55 MiB | 1.71 ms | 38.5 MiB |
+| MeteorJSON | 6.71 ms | 48.6 MiB | 7.39 MiB | 2.07 ms | 38.3 MiB |
+| ujson | 8.96 ms | 48.1 MiB | 11.08 MiB | 6.29 ms | 39.1 MiB |
+| **cjson5 (0.1.0)** | 10.94 ms | 50.3 MiB | 7.03 MiB | 5.60 ms | 46.1 MiB |
+| python-rapidjson | 12.26 ms | 47.3 MiB | 7.55 MiB | 5.88 ms | 39.8 MiB |
+| Python’s `json` | 12.62 ms | 45.6 MiB | 7.55 MiB | 11.03 ms | 39.2 MiB |
+| pyjson5 | 13.62 ms | 48.6 MiB | 11.08 MiB | 11.43 ms | 38.7 MiB |
 
 **Peak** includes the whole Python process. **Decoded size** estimates the
 space used by the returned objects, counting shared strings once. All rows
 come from the same run on an Apple M1 Max with CPython 3.12.8. These are
 workload-specific medians, not a general speed guarantee.
-[See all workloads, tested versions, build details and measurement limits.](docs/benchmarking.md#upcoming-rc5-development-build)
+[See all workloads, tested versions, build details and measurement limits.](docs/benchmarking.md#stable-010-development-build)
 
 ## Contributing and development
 
