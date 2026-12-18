@@ -1,9 +1,28 @@
 # Changelog
 
-## 0.1.0 — stable release preparation
+## 0.1.1 — stable release preparation
 
-First stable release, retaining the public API, defaults and library implementation
-validated in `0.1.0rc5`. No runtime dependencies or additional platform claims.
+First public stable release in the 0.1 series, retaining rc5's library
+implementation, API, defaults, runtime dependencies and wheel matrix.
+
+- Include JSON5 1.0 decoding/encoding, synchronous streams, explicit asyncio APIs,
+  type declarations and the Python-independent C++14 core described below.
+- Fix every repository-file link in the packaged README to use an absolute
+  GitHub URL, so documentation and benchmark links work on PyPI and TestPyPI.
+- Require rendered README link checks in release preflight; the checkout-only
+  link check cannot detect package-index relative-link failures.
+- Retain fresh 0.1.1 development benchmarks before merging and rebuilding.
+
+The tagged build, TestPyPI rehearsal, production promotion and index checks
+remain pending. The unpromoted 0.1.0 rehearsal is preserved without replacing
+its tag or files. See [release evidence](docs/releasing.md#release-evidence).
+
+## 0.1.0 — TestPyPI rehearsal, not promoted
+
+Prepared stable metadata with the public API, defaults and library implementation
+validated in `0.1.0rc5`. Production promotion was stopped after TestPyPI browser
+review found repository-relative README links returning 404. The immutable
+`v0.1.0` tag and TestPyPI files remain historical rehearsal evidence.
 
 - JSON5 1.0 decoding with Unicode keys, hooks, duplicate-key policies,
   character-based diagnostics and configurable resource limits.
@@ -17,8 +36,10 @@ validated in `0.1.0rc5`. No runtime dependencies or additional platform claims.
 - Fresh pre-release benchmarks and stable-version documentation packaged with
   the release. Existing buffering, callback and runtime limits remain documented.
 
-The `v0.1.0` tagged build, TestPyPI rehearsal, exact-artifact PyPI promotion and
-index installation checks are pending. See [release evidence](docs/releasing.md#release-evidence).
+The tagged build passed on attempt 3 after two macOS runner-capacity failures.
+TestPyPI publication and all 21 independently downloaded file hashes passed.
+Production was never dispatched; the corrected first public stable release is
+`0.1.1`. See [release evidence](docs/releasing.md#release-evidence).
 
 ## 0.1.0rc5 — PyPI prerelease
 

@@ -74,7 +74,7 @@ required. Smoke results validate the tool, not development speed.
 
 Run release benchmarks on the development/release-preparation branch, with
 `project.version` already set to the upcoming version. For this release that
-is `0.1.0`. Do this before merging the preparation PR or tagging the release;
+is `0.1.1`. Do this before merging the preparation PR or tagging the release;
 the updated README and benchmark docs must be included in the built package.
 
 After installing the pinned [reference libraries](../requirements/benchmarks.txt)
@@ -530,6 +530,10 @@ so this comparison measures the packages users install.
 
 
 ## Stable 0.1.0 development build
+
+This preparation version was held at TestPyPI after rendered README links
+returned 404. It was not promoted to production PyPI; the corrected first
+public stable version is 0.1.1. These original measurements remain historical.
 
 These measurements run the rebuilt `0.1.0` checkout on `codex/release-0.1.0`,
 before merge, tagging or publication. The measured source commit is

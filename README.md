@@ -33,7 +33,7 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 ## Installation and release status
 
 This README describes stable release
-[`0.1.0`](https://pypi.org/project/cjson5/0.1.0/). Check the
+[`0.1.1`](https://pypi.org/project/cjson5/0.1.1/). Check the
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
 for publication status, artifact hashes and results from the tagged build and
 package-index installations. Each release requires its own validation.
@@ -41,7 +41,7 @@ package-index installations. Each release requires its own validation.
 Install the exact release with:
 
 ```sh
-python -m pip install cjson5==0.1.0
+python -m pip install cjson5==0.1.1
 ```
 
 For a source checkout, use Python 3.11+ and a C++14 compiler:
@@ -53,7 +53,7 @@ python -m pip install .
 To install this release during its TestPyPI rehearsal:
 
 ```sh
-python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.0
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.1
 ```
 
 The wheel targets are GIL-enabled CPython 3.11–3.14 on:
@@ -63,7 +63,7 @@ The wheel targets are GIL-enabled CPython 3.11–3.14 on:
 - Windows x64.
 
 CI builds and tests the full matrix for build-relevant changes; documentation
-and maintenance changes use [targeted checks](docs/verification.md#change-selection).
+and maintenance changes use [targeted checks](https://github.com/thomaspsk/cjson5/blob/main/docs/verification.md#change-selection).
 Tagged release builds and package-index installation checks establish
 availability for each release separately.
 
@@ -147,7 +147,7 @@ and [stream contract](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md#
 
 ## Speed and memory
 
-For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.0** was measured
+For 10,000 nested records as UTF-8 JSON, the previous preparation build, **cjson5 0.1.0**, was measured
 alongside seven other libraries before release. Each encode produces compact
 UTF-8 bytes, including conversion for libraries that return text.
 
@@ -166,16 +166,16 @@ UTF-8 bytes, including conversion for libraries that return text.
 space used by the returned objects, counting shared strings once. All rows
 come from the same run on an Apple M1 Max with CPython 3.12.8. These are
 workload-specific medians, not a general speed guarantee.
-[See all workloads, tested versions, build details and measurement limits.](docs/benchmarking.md#stable-010-development-build)
+[See all workloads, tested versions, build details and measurement limits.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#stable-010-development-build)
 
 ## Contributing and development
 
 [Report a bug or propose a feature](https://github.com/thomaspsk/cjson5/issues/new/choose),
 or open a PR against `main`. A separate issue is optional. For suspected
-vulnerabilities, follow [private security reporting](SECURITY.md).
+vulnerabilities, follow [private security reporting](https://github.com/thomaspsk/cjson5/blob/main/SECURITY.md).
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [workflow](docs/workflow.md).
-Humans and agents use the same [repository guidance](AGENTS.md). To build and check:
+Read [CONTRIBUTING.md](https://github.com/thomaspsk/cjson5/blob/main/CONTRIBUTING.md) and the [workflow](https://github.com/thomaspsk/cjson5/blob/main/docs/workflow.md).
+Humans and agents use the same [repository guidance](https://github.com/thomaspsk/cjson5/blob/main/AGENTS.md). To build and check:
 
 ```sh
 python3 -m venv .venv
@@ -184,15 +184,15 @@ python3 -m venv .venv
 ```
 
 Use `.venv\Scripts\python.exe` on Windows. Full verification requires a C++14
-compiler and CMake 3.22+; see [verification](docs/verification.md) for setup,
+compiler and CMake 3.22+; see [verification](https://github.com/thomaspsk/cjson5/blob/main/docs/verification.md) for setup,
 additional sanitizers and troubleshooting. Documentation-only changes need link
 and consistency checks.
 
 - [API reference](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md)
 - [Changelog](https://github.com/thomaspsk/cjson5/blob/main/CHANGELOG.md)
 - [Release rollout](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md)
-- [Development status](docs/development.md), [architecture](architecture.md) and [requirements](requirements.md)
-- [Performance benchmarks and version history](docs/benchmarking.md)
+- [Development status](https://github.com/thomaspsk/cjson5/blob/main/docs/development.md), [architecture](https://github.com/thomaspsk/cjson5/blob/main/architecture.md) and [requirements](https://github.com/thomaspsk/cjson5/blob/main/requirements.md)
+- [Performance benchmarks and version history](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md)
 
 The project is dedicated to the public domain under
 [CC0 1.0 Universal](https://github.com/thomaspsk/cjson5/blob/main/LICENSE).
