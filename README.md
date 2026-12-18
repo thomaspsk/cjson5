@@ -165,26 +165,28 @@ role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/a
 
 ## Speed and memory
 
-For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.1** was measured
-alongside seven other libraries before release. Each encode produces compact
-UTF-8 bytes, including conversion for libraries that return text.
+For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.2** was measured
+alongside seven reference libraries on the preparation branch. Each encode
+produces compact UTF-8 bytes. This cross-library harness retains its existing
+text-to-UTF-8 adapter for cjson5; direct `dumps_bytes` is measured separately in
+the service workload.
 
 | Library | Decode | Decode peak | Decoded size | Encode | Encode peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| orjson | 6.25 ms | 48.6 MiB | 7.39 MiB | 1.33 ms | 37.7 MiB |
-| msgspec | 6.55 ms | 45.1 MiB | 7.55 MiB | 1.72 ms | 38.7 MiB |
-| MeteorJSON | 6.80 ms | 48.9 MiB | 7.39 MiB | 2.07 ms | 38.1 MiB |
-| ujson | 8.98 ms | 48.5 MiB | 11.08 MiB | 6.29 ms | 39.4 MiB |
-| **cjson5 (0.1.1)** | 10.91 ms | 50.0 MiB | 7.03 MiB | 5.60 ms | 45.0 MiB |
-| python-rapidjson | 12.39 ms | 47.2 MiB | 7.55 MiB | 5.82 ms | 40.3 MiB |
-| Python’s `json` | 12.53 ms | 45.4 MiB | 7.55 MiB | 10.94 ms | 39.0 MiB |
-| pyjson5 | 13.55 ms | 48.3 MiB | 11.08 MiB | 11.58 ms | 38.4 MiB |
+| orjson | 5.85 ms | 49.2 MiB | 7.39 MiB | 1.43 ms | 38.6 MiB |
+| msgspec | 6.30 ms | 45.6 MiB | 7.55 MiB | 1.84 ms | 39.0 MiB |
+| MeteorJSON | 6.60 ms | 49.5 MiB | 7.39 MiB | 2.12 ms | 38.9 MiB |
+| ujson | 8.78 ms | 48.8 MiB | 11.08 MiB | 6.88 ms | 39.9 MiB |
+| **cjson5 (0.1.2)** | 10.91 ms | 52.1 MiB | 7.03 MiB | 5.80 ms | 47.4 MiB |
+| python-rapidjson | 11.81 ms | 47.7 MiB | 7.55 MiB | 6.19 ms | 40.6 MiB |
+| Python’s `json` | 12.23 ms | 46.1 MiB | 7.55 MiB | 8.85 ms | 40.1 MiB |
+| pyjson5 | 13.48 ms | 49.1 MiB | 11.08 MiB | 11.25 ms | 38.6 MiB |
 
-**Peak** includes the whole Python process. **Decoded size** estimates the
-space used by the returned objects, counting shared strings once. All rows
-come from the same run on an Apple M1 Max with CPython 3.12.8. These are
-workload-specific medians, not a general speed guarantee.
-[See all workloads, tested versions, build details and measurement limits.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#stable-011-development-build)
+**Peak** includes the whole Python process. **Decoded size** estimates distinct
+returned objects, counting shared strings once. All rows come from the same run
+on an Apple M1 Max with CPython 3.15.3: five timing rounds and three memory probes
+per row. These are workload-specific medians, not a general speed guarantee.
+[See all workloads, build identity and measurement limits.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#stable-012-development-build)
 
 ## Contributing and development
 

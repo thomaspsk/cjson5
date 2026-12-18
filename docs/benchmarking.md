@@ -1,11 +1,11 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-The [stable 0.1.1 measurements](#stable-011-development-build) measure the
-development branch before release, including speed, peak process memory and the
-size of returned objects. Historical
-[published rc3 and rc4](#published-rc3-versus-rc4) and
-[published rc2 and rc3 results](#published-rc2-versus-rc3) remain available.
+The [0.1.2 measurements](#stable-012-development-build) measure the current
+preparation branch before release, including speed, peak memory and retained
+result size. Historical [stable 0.1.1](#stable-011-development-build),
+[published rc3/rc4](#published-rc3-versus-rc4) and earlier measurements remain
+separately labelled.
 
 You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
@@ -240,6 +240,7 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-18 | Stable 0.1.1, isolated preparation at `bfde40f` | 3.12.8 | All seven pinned references | [Pre-release results and report](#stable-011-development-build) |
 | 2026-12-18 | Stable 0.1.0, rebuilt preparation branch at `9c6c588` | 3.12.8 | All seven pinned references | [Pre-release results and report](#stable-010-development-build) |
 | 2026-12-18 | Upcoming 0.1.0rc5, rebuilt candidate branch at `e21735f` | 3.12.8 | All seven pinned references | [Pre-release results and report](#upcoming-rc5-development-build) |
+| 2026-12-18 | Stable 0.1.2, clean preparation at `f154623` | 3.15.3 | All seven pinned references | [Pre-release results and report](#stable-012-development-build) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links
@@ -529,6 +530,91 @@ RSS includes the interpreter, reference graph and input as well as library
 allocations. The two releases include their respective published build settings,
 so this comparison measures the packages users install.
 
+
+## Stable 0.1.2 development build
+
+The [0.1.2 development report](../benchmarks/results/development-0.1.2-2026-12-18.json)
+measures clean preparation commit `f154623c572fd3b912a11bcf3ef6d9549eb4e413` on
+`codex/prepare-0.1.2`, before merging, tagging or publication. Later commits add
+only reviewed documentation, reports and validation evidence. The forced build
+log digest, native/package/harness hashes and actual pinned versions are retained.
+This is a local checkout build, not a published wheel or a portable-wheel result.
+
+The full eight-library suite completed **368 rows**, five fresh-process timing
+samples and three independent memory probes per row. Count is 100,000, records
+contain 10,000 nested records, target batches are 50 ms, and timing runs without
+concurrent builds/tests/profiling. The host is Apple M1 Max, 64 GiB RAM,
+macOS 27.2.1 arm64 and GIL-enabled CPython 3.15.3. References are stdlib json
+3.15.3, MeteorJSON 3.13.0, orjson 3.13.0, ujson 6.1.0, python-rapidjson 1.26,
+msgspec 0.23.0 and pyjson5 2.0.1. Reports retain raw samples; private paths and
+build-log contents are removed while their original hashes remain available.
+
+The README uses only this run for 0.1.2 and its references. Earlier reports below
+remain historical, with their actual Python versions. Changing from CPython 3.12
+to 3.15 prevents treating a cross-run difference as an isolated library speedup.
+The cross-library `dumps_bytes` adapter is unchanged: cjson5 produces compact text
+then encodes it. The new direct bytes API is measured by the separate service
+harness, avoiding an unannounced benchmark protocol change.
+
+### Decoder results
+
+UTF-8 bytes, default decoder options; peak and retained sizes are MiB.
+
+| Workload | 0.1.2, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.00 | 33.3 | 0.0005 |
+| 100,000 integers | 4.90 | 43.1 | 3.4333 |
+| 100,000 floats | 5.99 | 43.3 | 3.0518 |
+| 100,000 small arrays | 20.00 | 66.6 | 11.0627 |
+| 100,000 object members | 16.84 | 67.1 | 10.9994 |
+| 100,000 Unicode strings | 10.64 | 77.7 | 11.0203 |
+| 10,000 nested records | 10.91 | 52.1 | 7.0341 |
+| One long string | 4.36 | 56.6 | 3.4335 |
+| Depth 100 | 0.01 | 33.4 | 0.0061 |
+| JSON5 config | 0.00 | 33.7 | 0.0005 |
+| 10,000 JSON5 records | 12.40 | 52.1 | 7.0341 |
+
+### Encoder results
+
+Compact UTF-8 bytes, using the existing text-to-UTF-8 adapter.
+
+| Workload | 0.1.2, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.00 | 33.3 | 0.0001 |
+| 100,000 integers | 2.55 | 39.7 | 0.5616 |
+| 100,000 floats | 2.63 | 41.4 | 0.8176 |
+| 100,000 small arrays | 8.93 | 57.4 | 1.7061 |
+| 100,000 object members | 5.68 | 57.2 | 1.6001 |
+| 100,000 Unicode strings | 8.67 | 70.9 | 1.8968 |
+| 10,000 nested records | 5.80 | 47.4 | 1.2078 |
+| One long string | 6.20 | 54.7 | 1.6213 |
+| Depth 100 | 0.01 | 33.5 | 0.0002 |
+
+### Service response measurements
+
+The [fresh 0.1.2 service report](../benchmarks/results/service-0.1.2-python315.json)
+uses the same measured commit and build, with five alternating timing samples.
+It tests an 84,601-character synthetic 100-entity response with datetime/date/UUID
+values, an unused default hook, default replacements, strict syntax, small calls
+and direct native bytes output. Output is checked against the same compact JSON.
+
+| Service operation | 0.1.2 median, µs |
+| --- | ---: |
+| Small encode | 0.88 |
+| Small decode | 1.31 |
+| Page, plain values | 247.72 |
+| Page, unused default hook | 249.95 |
+| Page, default replacements | 608.82 |
+| Page, native common types | 371.48 |
+| Page, direct bytes with native types | 367.15 |
+| Page decode, UTF-8 bytes | 112.87 |
+| Page decode, strict JSON text | 105.49 |
+
+See [the earlier matched-Python comparison](performance.md#service-response-workloads)
+for before/after optimization evidence on CPython 3.12.8. The 3.15 measurements
+stand on their own and do not establish hs-utils HTTP throughput/p99 or universal
+parity with any reference library. Dataclass introspection and custom tzinfo may
+execute Python, and explicit caps/sorting can select the general snapshot.
 
 ## Stable 0.1.1 development build
 

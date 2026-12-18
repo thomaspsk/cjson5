@@ -21,10 +21,54 @@ CPython 3.12 environment and source/harness hashes. They are not relabelled as
 
 ## Combined 0.1.2 preparation
 
-Fresh CPython 3.15.3 shared verification, benchmark identities, workflow lint,
-local links and final archive validation are recorded here as they complete.
-Tagged release builds, 25 portable wheels, other runtime/platform results,
-TestPyPI rehearsal and PyPI promotion remain pending.
+The clean measurement commit is
+`f154623c572fd3b912a11bcf3ef6d9549eb4e413`. Subsequent commits retain its
+library/build inputs and add only reviewed reports, documentation and evidence.
+
+| Check | Observed result |
+| --- | --- |
+| Host | macOS 27.2.1 arm64, Apple M1 Max, 64 GiB RAM; GIL-enabled CPython 3.15.3. |
+| `.venv/bin/python tools/verify.py` before benchmarks | Passed: 162 root Python tests, three CMake/CTest checks, archive/typing/license and strict metadata checks, fresh wheel/source installations and semantic/async/service-option tests. Facade and `_core` imports identify this checkout. |
+| Initial sandboxed verifier | Root/native/wheel checks passed, but fresh sdist build dependencies could not resolve the index. The complete rerun with network access passed; the failed attempt is not counted as a full pass. |
+| Workflow review | The only workflow change adds CPython 3.15 to the existing bounded matrix. Permissions, SHA pins, timeouts, runner types and concurrency limits are unchanged. No untrusted CI runs were approved. |
+| `actionlint -color` | Passed with the locally installed actionlint binary. |
+| Offline Markdown/fragment check | Passed with Lychee using the documented repository URL remap. 396 links checked: 316 OK, 80 excluded, zero errors. |
+| Benchmark validation | The full pinned eight-library suite uses five timing rounds and three independent memory probes per row. Current results/build hashes are retained in the [benchmark guide](benchmarking.md#stable-012-development-build). |
+| Service benchmark | The new 0.1.2 report identifies package version, measured commit, source/harness hashes and the exact native extension/build-log digests. It is a synthetic serialization workload, not hs-utils HTTP throughput. |
+
+The earlier native/binding sanitizer evidence above used CPython 3.12.8 and the
+same library sources. The combined CPython 3.15 preparation does not claim a new
+binding sanitizer run on 3.15. Tagged release builds, all 25 portable wheels,
+other runtime/platform results, TestPyPI rehearsal and PyPI promotion remain
+pending. Local verification cannot stand in for those results.
+
+
+## Final archive and log identity
+
+The final shared verifier passed again after the candidate reports and README
+were updated: 162 root tests, three native checks, strict archive/metadata checks
+and both fresh install suites, including service options. The sdist README and
+PKG-INFO and wheel METADATA descriptions match the approved README. No library,
+build or harness input changed after the measured commit.
+
+These are host-local verification archives, not a portable release manifest or
+published files. Later commits only record results/evidence; the sdist itself
+cannot contain its own digest.
+
+| Local archive | SHA-256 |
+| --- | --- |
+| `cjson5-0.1.2-cp315-cp315-macosx_27_0_arm64.whl` | `e3828f6a8c8e18fcd35fa76ce09436fd15590be28e8961230100c84616015b2c` |
+| `cjson5-0.1.2.tar.gz` | `fa879245dcf41eab9df6cefb2d584d24323d413d03926b9a4ddf5df7a0694e9b` |
+
+Raw logs remain outside the repository because they contain checkout/build paths.
+These original log digests identify the observed runs:
+
+| Log | SHA-256 |
+| --- | --- |
+| `cjson5-0.1.2-prebenchmark-verify.log` | `02bb90e7b7aad698b63e19a8347abffae1c9567945e5db372aa0b2c083541c09` |
+| `cjson5-0.1.2-final-verify.log` | `35bae112c9b826c2e85c62c01a3faaccf72fbc7ab39b9c961d317d8396a4c08a` |
+| `cjson5-binding-asan.log` | `04703c02164316686f8e3507fdfcb0f16f0c5479afb7b3d3c5fe8d112bbdf87c` |
+| `cjson5-binding-service-asan.log` | `29324c781b1966f13fbb8bf7114d1260da8b2874c6b1ba234ffbd2120eb14ce2` |
 
 ## Review
 

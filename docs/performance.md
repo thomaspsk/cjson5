@@ -6,7 +6,7 @@ adds opt-in service APIs documented in [API semantics](api.md).
 
 For a quick comparison across eight libraries, see the
 [README](../README.md#speed-and-memory). The
-[stable 0.1.1 results](benchmarking.md#stable-011-development-build) measure the
+[stable 0.1.2 results](benchmarking.md#stable-012-development-build) measure the
 development branch before release: speed, peak memory during the call and the
 size of the Python objects you keep afterward. Follow the
 [pre-release benchmark procedure](benchmarking.md#benchmark-the-upcoming-release)
@@ -236,6 +236,12 @@ per artifact. No timing thresholds are added to ordinary tests, and no public
 signatures, defaults, conversion policies or native ownership rules change.
 
 ## Service response workloads
+
+Fresh 0.1.2 measurements on CPython 3.15.3 are retained in the
+[current service report](../benchmarks/results/service-0.1.2-python315.json)
+and [release benchmark guide](benchmarking.md#stable-012-development-build).
+The matched-Python 3.12.8 before/after comparison below remains historical;
+its measurements are not relabelled as a new version or Python runtime.
 
 The service-facing change targets an unused `default` hook forcing Python graph
 snapshotting, per-value datetime/UUID callbacks, JSON-only request validation,
