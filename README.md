@@ -32,10 +32,7 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-Release candidate `0.1.0rc4` is being prepared with further encoder and decoder
-speed and memory improvements. Publication checks are pending.
-
-Candidate [`0.1.0rc3`](https://pypi.org/project/cjson5/0.1.0rc3/) is available
+Candidate [`0.1.0rc4`](https://pypi.org/project/cjson5/0.1.0rc4/) is available
 on PyPI with all 20 wheels and the source archive. The tagged build and binary
 index installations passed on all five target architectures. See the
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence).
@@ -43,7 +40,7 @@ index installations passed on all five target architectures. See the
 Install the exact prerelease with:
 
 ```sh
-python -m pip install cjson5==0.1.0rc3
+python -m pip install cjson5==0.1.0rc4
 ```
 
 For a source checkout, use Python 3.11+ and a C++14 compiler:
@@ -148,6 +145,9 @@ memory budgets, and callbacks can allocate or block independently. See the
 and [stream contract](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md#input-output-and-streams).
 
 ## Speed and memory
+
+The development build below became rc4. These measurements were taken before
+its release and retain their original package and build identifiers.
 
 We read and wrote 10,000 nested records as compact UTF-8 JSON. Compared
 with Python’s `json`, the development build of cjson5 took 15% less time
