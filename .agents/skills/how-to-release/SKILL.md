@@ -10,6 +10,22 @@ for versioning, environments, artifact identity, index publication and recovery.
 Do not duplicate its commands with a second publishing path. Read
 [verification](../../../docs/verification.md) for current local setup/checks.
 
+Before tagging or building, update the README, changelog and current release docs
+to match `project.version`, including the build/tag name, RC designation and all
+PyPI/TestPyPI install examples. Preserve historical versioned evidence and mark
+new validation/publication results pending. Benchmark the upcoming version from
+the development/release-preparation branch before merging: rebuild locally,
+retain its commit/build identity and measured reports, and update the README and
+current benchmark docs in that same PR. The README compares only the upcoming RC
+with the reference libraries; keep comparisons with older RCs in benchmark
+history. Do not wait for a PyPI download after
+publication or relabel an older report. Rerun if measured code or build inputs
+change; documentation-only follow-ups can retain the recorded measurement commit.
+Check that the built sdist/wheel
+metadata contains the approved README before uploading; edits on main after a
+build do not update PyPI. Follow the runbook's
+[documentation preflight](../../../docs/releasing.md#documentation-preflight).
+
 For preparation, verify metadata/changelog/docs, run local checks, inspect the
 actual portable-wheel CI and record the source commit, version, successful build
 run and manifest. Report missing account/environment access explicitly. This is
