@@ -45,13 +45,25 @@ class SelectionTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(set(), ci.select_groups([path]))
 
-    def test_benchmark_code_and_mixed_changes_still_run_builds(self):
-        reports = ['README.md', 'benchmarks/results/run.json']
-        for path in ('benchmarks/libraries.py', 'benchmarks/results/baseline/harness.py',
+    def test_all_benchmark_files_only_need_maintenance(self):
+        for path in ('benchmarks/libraries.py', 'benchmarks/storage.cpp',
+                     'benchmarks/results/baseline/harness.py',
                      'benchmarks/results/probe.cpp', 'benchmarks/results/report.json.py',
                      'benchmarks/results/new-format', 'benchmarks/fixture.json',
-                     'src/native/parser.cpp', 'pyproject.toml', 'tools/ci.py',
-                     'tests/test_ci.py'):
+                     'requirements/benchmarks.txt', 'tests/test_benchmarks.py'):
+            with self.subTest(path=path):
+                self.assertEqual(set(), ci.select_groups([path]))
+
+    def test_documentation_assets_and_selector_checks_only_need_maintenance(self):
+        self.assertEqual(set(), ci.select_groups([
+            'docs/figure.svg', 'docs/example.json5', 'docs/notes.txt',
+            '.agents/skills/example/template.json', 'tools/ci.py', 'tests/test_ci.py']))
+        self.assertEqual({'distributions'}, ci.select_groups(['docs/UNICODE-LICENSE.txt']))
+
+    def test_benchmark_changes_do_not_hide_build_changes(self):
+        reports = ['README.md', 'benchmarks/results/run.json']
+        for path in ('src/native/parser.cpp', 'pyproject.toml', 'tests/test_decoder.py',
+                     'tools/verify.py', 'requirements/dev.txt', 'new-build-config'):
             with self.subTest(path=path):
                 self.assertEqual(set(ci.GROUPS), ci.select_groups([*reports, path]))
         self.assertEqual({'verification'}, ci.select_groups([
@@ -63,7 +75,6 @@ class SelectionTests(unittest.TestCase):
         for path in ('src/native/parser.cpp', 'src/cjson5/__init__.py', 'tests/test_async.py',
                      'requirements/dev.txt', 'requirements/build.txt', 'pyproject.toml',
                      'setup.py', 'MANIFEST.in', 'CMakeLists.txt', 'LICENSE',
-                     'docs/UNICODE-LICENSE.txt', 'tools/ci.py', 'tests/test_ci.py',
                      'src/cjson5/packaged.md', 'new-build-config', 'README.md\nsetup.py'):
             with self.subTest(path=path):
                 self.assertEqual(set(ci.GROUPS), ci.select_groups(['README.md', path]))
@@ -148,14 +159,14 @@ class ChangeRangeTests(unittest.TestCase):
         head = self.commit()
         self.assertEqual(set(), ci.plan('push', self.push(head), cwd=self.root)[0])
 
-    def test_report_renames_to_or_from_code_run_builds(self):
+    def test_report_renames_to_or_from_library_code_run_builds(self):
         self.write('benchmarks/results/run.json', '{}\n')
         self.base = self.commit()
-        self.git('mv', 'benchmarks/results/run.json', 'benchmarks/results/harness.py')
+        self.git('mv', 'benchmarks/results/run.json', 'src/harness.py')
         head = self.commit()
         self.assertEqual(set(ci.GROUPS), ci.plan('push', self.push(head), cwd=self.root)[0])
         self.base = head
-        self.git('mv', 'benchmarks/results/harness.py', 'benchmarks/results/run.json')
+        self.git('mv', 'src/harness.py', 'benchmarks/results/run.json')
         head = self.commit()
         self.assertEqual(set(ci.GROUPS), ci.plan('push', self.push(head), cwd=self.root)[0])
 

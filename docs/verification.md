@@ -68,23 +68,27 @@ the full suite.
 
 | Change | Checks selected (in addition to maintenance) |
 | --- | --- |
-| Root Markdown, Markdown under `docs/`, `.agents/` or `.github/`, issue templates, CODEOWNERS or Dependabot configuration | None |
-| Recorded `.json`, `.jsonl`, `.csv`, `.txt` or `.md` files under `benchmarks/results/` | None |
+| Root Markdown, documentation and assets under `docs/` or `.agents/`, Markdown under `.github/`, issue templates, CODEOWNERS or Dependabot configuration | None |
+| All files under `benchmarks/`, `requirements/benchmarks.txt` or `tests/test_benchmarks.py` | None |
+| Selector `tools/ci.py` or its tests `tests/test_ci.py` | None; maintenance runs the selector and required-check tests. |
+| `docs/UNICODE-LICENSE.txt` | Distribution builds; this is wheel license metadata. |
 | `maintenance.yml` or `publish.yml` | None; publishing remains a separate manual operation. |
 | `verification.yml` | Library verification and sanitizers |
 | `distributions.yml` or `wheels.yml` | Source and portable-wheel builds, including manifest validation |
-| `ci.yml`, selector/tests, library code, tests, packaging, requirements, licenses or unclassified paths | Both groups |
+| `ci.yml`, library code/tests, packaging, build requirements, other licenses or unclassified paths | Both groups |
 | Weekly, manual and release-tag builds | Both groups, regardless of changed paths |
 
 Mixed changes take the union of their selected checks. Maintenance always checks
 Markdown links, actionlint and the selector/required-check regression tests.
 Changes to build/test workflows exercise their affected jobs even when the
 library source is unchanged. This policy skips rebuilding preview artifacts for
-documentation and recorded-result changes even though those files are included
-in the sdist; release builds always create and validate fresh artifacts from
-the release commit. Benchmark runners and executable archives, including
-`benchmarks/results/**/harness.py`, still select both build groups. Changes to
-the selector or its tests also run both groups to validate the routing change.
+documentation and benchmark changes even though those files are included in
+the sdist. Benchmark scripts, archived harnesses and the optional native storage
+tool do not compile into the installed library or wheels. Changes to these
+files use maintenance checks, including when combined with selector changes.
+Release builds always run the complete suite and validate fresh artifacts from
+the release commit. Ordinary documentation skips builds, while the Unicode
+license notice keeps distribution validation because it is included in wheels.
 
 External fork runs require maintainer approval under the
 [CI trust policy](workflow.md#ci-trust-and-resource-policy), including for returning
