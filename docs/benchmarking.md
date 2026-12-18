@@ -1,8 +1,10 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-The [published rc3 and rc4 comparison](#published-rc3-versus-rc4) measures
-speed, peak process memory and the size of the returned objects. Earlier
+The [upcoming rc5 measurements](#upcoming-rc5-development-build) measure the
+development branch before release, including speed, peak process memory and the
+size of returned objects. Historical
+[published rc3 and rc4](#published-rc3-versus-rc4) and
 [published rc2 and rc3 results](#published-rc2-versus-rc3) remain available.
 
 You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
@@ -67,6 +69,39 @@ measure an array of one-element lists. This case is opt-in so the default
 workloads still match earlier reports.
 Missing requested references fail with a hint; unselected packages are never
 required. Smoke results validate the tool, not development speed.
+
+## Benchmark the upcoming release
+
+Run release benchmarks on the development/release-preparation branch, with
+`project.version` already set to the upcoming version. For this candidate that
+is `0.1.0rc5`. Do this before merging the preparation PR or tagging the release;
+the updated README and benchmark docs must be included in the built package.
+
+After installing the pinned [reference libraries](../requirements/benchmarks.txt)
+and passing the [shared verifier](verification.md), force a local native rebuild
+and measure that checkout with the full default suite:
+
+```sh
+mkdir -p /tmp/cjson5-release-benchmark
+.venv/bin/python setup.py build_ext --inplace --force > /tmp/cjson5-release-benchmark/build.txt 2>&1
+.venv/bin/python benchmarks/libraries.py --machine-id m1-max-64g --label "development-$(.venv/bin/python tools/check_release.py --print-version)" --build-log /tmp/cjson5-release-benchmark/build.txt --output /tmp/cjson5-release-benchmark/candidate
+```
+
+Use your physical runner's machine label and a fresh output directory. Run
+timing sequentially without builds, tests or profiling. The report must identify
+the upcoming package version, measured commit, clean/dirty state, native hash,
+actual build-log digest and pinned reference versions. Keep raw reports outside
+the repository and [review/redact copies](#run-and-retain-a-baseline) before
+committing them. Update the README's current table, this guide's current results
+and history, and the performance overview in the same release PR.
+
+Use an already published wheel only as a labelled historical baseline. Never
+download the upcoming candidate from PyPI to obtain its pre-release measurements,
+or change old report labels to the new version. Documentation-only commits after
+timing can retain the measured source commit; rerun if library code, build inputs
+or the benchmark harness changes. Final release distributions are built after
+the reports and documentation are ready. Their later index checks establish
+publication/installation evidence separately from these local measurements.
 
 ## Compare a candidate
 
@@ -202,6 +237,7 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-18 | Decoder memory use | 3.12.8 | Local builds and all seven references | [Results and reports](#decoder-memory-use) |
 | 2026-12-18 | Retained result size | 3.12.8 | Published rc3, local builds and all seven references | [Results and reports](#memory-kept-by-the-result) |
 | 2026-12-18 | Published 0.1.0rc3 and 0.1.0rc4 wheels | 3.12.8 | All seven pinned references | [Published-wheel comparison](#published-rc3-versus-rc4), including retained size and one-element lists |
+| 2026-12-18 | Upcoming 0.1.0rc5, rebuilt candidate branch at `e21735f` | 3.12.8 | All seven pinned references | [Pre-release results and report](#upcoming-rc5-development-build) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links
@@ -492,6 +528,86 @@ allocations. The two releases include their respective published build settings,
 so this comparison measures the packages users install.
 
 
+## Upcoming rc5 development build
+
+The current release candidate is `0.1.0rc5`. These measurements run the rebuilt
+development checkout on `codex/prepare-rc5-readme-release`, before merge or PyPI
+publication. The measured source commit is
+`e21735fbe56865f73804f39839a9cec24f55e80f`. Later documentation commits retain
+that identity; library sources and the benchmark harness are unchanged.
+
+The [rc5 development report](../benchmarks/results/development-rc5-2026-12-18.json)
+retains all 368 rows across eight libraries, including each timing, peak memory
+and retained-size sample. The README's current table uses this report for all
+eight libraries, with only the current RC and the reference libraries in that
+table. Historical published-wheel comparisons remain in the sections
+below; they are not relabelled as rc5 results.
+
+### Decoder results
+
+UTF-8 bytes, default decoder options.
+
+| Workload | rc5, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.0045 | 31.1 | 0.0005 |
+| 100,000 integers | 4.42 | 41.3 | 3.4333 |
+| 100,000 floats | 5.50 | 41.2 | 3.0518 |
+| 100,000 small arrays | 18.40 | 65.0 | 11.0627 |
+| 100,000 object members | 16.05 | 65.3 | 10.9994 |
+| 100,000 Unicode strings | 9.36 | 76.0 | 11.0203 |
+| 10,000 nested records | 11.00 | 50.2 | 7.0341 |
+| One long string | 3.52 | 54.4 | 3.4335 |
+| Depth 100 | 0.0097 | 31.2 | 0.0061 |
+| JSON5 config | 0.0045 | 31.3 | 0.0005 |
+| 10,000 JSON5 records | 12.22 | 49.8 | 7.0341 |
+
+### Encoder results
+
+Compact UTF-8 bytes, including text-to-UTF-8 conversion.
+
+| Workload | rc5, ms | Peak, MiB | Retained, MiB |
+| --- | ---: | ---: | ---: |
+| Tiny config | 0.0045 | 31.5 | 0.0001 |
+| 100,000 integers | 2.55 | 37.8 | 0.5616 |
+| 100,000 floats | 2.64 | 39.1 | 0.8176 |
+| 100,000 small arrays | 8.76 | 53.8 | 1.7061 |
+| 100,000 object members | 5.52 | 54.1 | 1.6001 |
+| 100,000 Unicode strings | 8.47 | 69.8 | 1.8968 |
+| 10,000 nested records | 5.52 | 45.8 | 1.2078 |
+| One long string | 6.14 | 52.7 | 1.6213 |
+| Depth 100 | 0.0121 | 31.3 | 0.0002 |
+
+### Build and measurement details
+
+Measurements use the Apple M1 Max with 64 GiB RAM, macOS 27.2.1 arm64 and
+GIL-enabled CPython 3.12.8. References are unchanged: stdlib json 3.12.8,
+MeteorJSON 3.13.0, orjson 3.13.0, ujson 6.1.0, python-rapidjson 1.26,
+msgspec 0.23.0 and pyjson5 2.0.1. The default suite uses count 100,000,
+five fresh-process timing samples per row, 50 ms target batches and three
+independent memory probes. Records contain 10,000 nested records. Timings run
+sequentially without concurrent builds, tests or profiling.
+
+The report identifies a local checkout, not a downloaded wheel. It records the
+package version, source commit/state, package/native hashes, harness hash and
+the forced native build log's SHA-256. Each cjson5 subprocess verifies the same
+imported package hashes. Shared verification passed before measurement; final
+documentation/package checks follow after these results are incorporated.
+
+These are development-build observations on one host, not measurements of a
+published rc5 wheel or evidence of new platform support. Local compiler settings
+and extension bytes can differ from portable release wheels, including the
+historical rc4 build despite unchanged library source. Compare published and
+development builds only as an explicitly exploratory comparison. Peak memory
+includes the interpreter, inputs and temporary storage; retained size estimates
+the distinct Python objects kept in the result. Async, custom hooks and
+concurrent calls are outside this synchronous suite.
+
+Repeat with [the upcoming-release procedure](#benchmark-the-upcoming-release)
+on the candidate branch before merge. Retain the original report outside the
+repository, review/redact a copy, then update the README and current docs in
+that same preparation PR. A post-publication wheel run can add separately
+labelled evidence without being required to populate this candidate's docs.
+
 ## Published rc3 versus rc4
 
 rc4 makes the largest gains on encoding numbers, small arrays and records.
@@ -590,9 +706,10 @@ published compiler settings, so the comparison measures what users install.
 
 The seven references were unchanged in both environments. They were
 Python's `json` 3.12.8, MeteorJSON 3.13.0, orjson 3.13.0, ujson 6.1.0,
-python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. The
-[README comparison](../README.md#speed-and-memory) uses this rc4 run for
-every reference and the paired rc3 run for its baseline row.
+python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. The historical comparison
+below uses this rc4 run for every reference and the paired rc3 baseline.
+The [current README comparison](../README.md#speed-and-memory) uses the
+[upcoming rc5 development build](#upcoming-rc5-development-build).
 
 | Package | Wheel | SHA-256 |
 | --- | --- | --- |

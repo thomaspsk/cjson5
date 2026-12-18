@@ -76,21 +76,34 @@ there are no PyPI API-token secrets to store in this repository.
 
 ## Documentation preflight
 
-Complete this check in the release preparation PR **before tagging or building**:
+Complete this check in the release preparation PR **before tagging or building
+release distributions**:
 
 1. Choose a new version in `project.version` in `pyproject.toml`. Match its full
    spelling, including any `rcN` suffix, in the README's release status,
    PyPI link, PyPI and TestPyPI install commands, changelog entry and current
    release instructions. The tag/build name must be `v<project.version>`.
 2. Review current release references with
-   `rg -n '0[.]1[.]0|rc[0-9]+|v[0-9]+' README.md CHANGELOG.md docs/releasing.md pyproject.toml`.
+   `rg -n '0[.]1[.]0|rc[0-9]+|v[0-9]+' README.md CHANGELOG.md docs/releasing.md docs/benchmarking.md docs/performance.md pyproject.toml`.
    Check other changed docs for active install/version examples. Preserve older
    changelog entries, release evidence and benchmark build identifiers as history;
    do not relabel old measurements or passing runs as results for the new version.
-3. Describe the candidate being built without claiming unperformed checks or
+3. Follow [benchmarking the upcoming release](benchmarking.md#benchmark-the-upcoming-release)
+   on the development/release-preparation branch after setting its version.
+   Rebuild and verify that branch, run the measured suite with pinned references,
+   retain reviewed reports and the measured commit/build identity, and update
+   the README, benchmark guide and performance overview in the same release PR.
+   Label the current measurements with the upcoming version (rc5 for this PR),
+   with only that candidate and the reference libraries in the README table;
+   keep older RC comparisons in the benchmark guide/history. Do not wait until after merge
+   or publication to pull the candidate from PyPI. Rerun if library code, build
+   inputs or the benchmark harness changes; docs-only follow-ups can retain the
+   measured commit. This is release preparation, not a benchmark on every CI run.
+4. Describe the candidate being built without claiming unperformed checks or
    uploads. Mark its evidence pending, identify the latest published candidate
    separately, and link the README to the live release evidence for status.
-4. After local verification, inspect the retained sdist's `README.md` and
+5. After the benchmark reports and docs are ready, build the final preparation
+   distributions with the shared verifier. Inspect the retained sdist's `README.md` and
    `PKG-INFO`, and the wheel's `*.dist-info/METADATA`. Confirm their description
    matches the approved README and that version/install examples identify the
    candidate. Run strict `twine check` and the Markdown link/consistency checks.
@@ -228,8 +241,9 @@ retains its original inspection dates.
 ### Candidate in preparation — 0.1.0rc5
 
 This candidate packages README and documentation updates since rc4, with no
-library code changes. Local preparation evidence will be recorded in the release
-PR. The reviewed main commit, immutable tag, complete tagged build, artifact
+library code changes. Its development-branch benchmark reports and current
+performance docs are prepared before merge; local preparation evidence belongs
+in the release PR. The reviewed main commit, immutable tag, complete tagged build, artifact
 manifest, TestPyPI rehearsal, PyPI promotion and all five index-install results
 are pending. No rc4 run or artifact is an rc5 publication input.
 
