@@ -166,6 +166,8 @@ Historical milestone plans and their validation records are retained in
 M0–M4 complete the implementation plan. Public PyPI distribution is now an
 explicit project goal, tracked as R0–R4 in [the release runbook](docs/releasing.md):
 repository readiness, portable artifacts, TestPyPI rehearsal, a public candidate,
-then stable `0.1.0` after feedback. No additional runtime or API scope is implied.
+then a stable 0.1 release after feedback. The first production stable release is
+`0.1.1`; the `0.1.0` preparation remains TestPyPI-only after its rendered README
+links failed validation. No additional runtime or API scope is implied.
 `pyproject.toml` owns metadata/version; setuptools remains the build backend.
 The initial wheel matrix and actual evidence are tracked separately from targets.
