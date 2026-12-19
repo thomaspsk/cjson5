@@ -77,6 +77,10 @@ template<class Char> struct CompactDocument {
 };
 CompactDocument<char> parse_latin1(std::string&& source, std::size_t max_depth = 512,
                                     bool strict_json = false);
+// Borrow immutable, unescaped Latin-1 input for this scan. The returned source
+// is empty; entry spans refer to the caller's input, which must outlive conversion.
+CompactDocument<char> parse_unescaped(BasicTextView<char> source, std::size_t max_depth = 512,
+                                      bool strict_json = false);
 CompactDocument<char16_t> parse_bmp(std::u16string&& source, std::size_t max_depth = 512,
                                    bool strict_json = false);
 CompactDocument<char32_t> parse_compact(std::u32string&& source, std::size_t max_depth = 512, bool strict_json = false);

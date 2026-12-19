@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Avoid a full native source copy when synchronously decoding unescaped Latin-1
+  input. Preserve syntax, limits, duplicate order and caller-owned input; retain
+  [large-object measurements](docs/performance.md#large-object-input-copying).
+
 ## 0.1.2 — PyPI stable release
 
 - Keep supported synchronous graphs on the compact native path when `default`

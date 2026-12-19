@@ -342,14 +342,16 @@ PyObject* decode_impl(PyObject* input, Py_ssize_t depth, PyObject* policy_arg,
             const bool escaped = std::memchr(data, '\\', size) != nullptr;
             try {
                 cjson5::CompactDocument<char> compact;
-                {
+                if (!escaped) {
+                    Detached detached(size > 4096);
+                    compact = cjson5::parse_unescaped({data, size}, static_cast<std::size_t>(depth), strict);
+                } else {
                     std::string bytes(data, size);
                     Detached detached(size > 4096);
                     compact = cjson5::parse_latin1(std::move(bytes), static_cast<std::size_t>(depth), strict);
                 }
                 const bool unicode_values = !binary && !PyUnicode_IS_ASCII(source_input);
                 if (escaped) return convert_compact(compact, policy, {compact.source.data(), compact.source.size()}, unicode_values);
-                std::string().swap(compact.source);
                 return convert_compact(compact, policy, {data, size}, unicode_values);
             } catch (const cjson5::RequiresUnicode&) {
                 // A bounded representation hint avoids allocating a full BMP

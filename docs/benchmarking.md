@@ -242,6 +242,7 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-18 | Upcoming 0.1.0rc5, rebuilt candidate branch at `e21735f` | 3.12.8 | All seven pinned references | [Pre-release results and report](#upcoming-rc5-development-build) |
 | 2026-12-18 | Stable 0.1.2, initial preparation at `f154623` | 3.15.3 | All seven pinned references | [Initial preparation](#initial-012-preparation-build) |
 | 2026-12-18 | Stable 0.1.2, Unicode/call overhead at `ca327d9` | 3.15.3 | All seven pinned references | [Current results and report](#stable-012-development-build) |
+| 2026-12-19 | 0.1.2 at `8e2c7df`, plus local decoder changes | 3.15.3 | cjson5-only before/after; no reference-library rerun | [Large object input copying](performance.md#large-object-input-copying), including one-million-key objects |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links

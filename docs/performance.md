@@ -325,6 +325,59 @@ reported gains do not establish universal parity with reference libraries.
 The original hs-utils aiohttp benchmark remains unavailable/private, so HTTP
 throughput/p99 claims remain unverified.
 
+## Large object input copying
+
+Default synchronous decoding now borrows immutable, unescaped Latin-1 input
+during both parsing and Python conversion. Previously it copied the entire source
+into native storage and freed that copy before conversion. Escaped input retains
+owned storage for in-place unescaping; custom policies, wider input and async
+ownership rules retain their existing paths. Public options, syntax, insertion
+order, limits and result sizes are unchanged (SAFE-01/04, DEC-01/04/08).
+
+On macOS arm64, GIL-enabled CPython 3.15.3 and Apple Clang 21, the one-million-key
+object used about 17–19 MiB less median peak process memory (4.5–5.1%).
+These are fresh-process measurements including input construction and the result,
+not total-memory budgets or bounds for other documents.
+
+| Object members / input | Median time before → after (ms) | Median peak RSS before → after (MiB) |
+| --- | ---: | ---: |
+| 100,000 / str | 17.38 → 15.05 | 67.61 → 67.20 |
+| 100,000 / bytes | 17.37 → 15.24 | 67.48 → 66.72 |
+| 1,000,000 / str | 271.28 → 254.84 | 373.91 → 357.12 |
+| 1,000,000 / bytes | 277.83 → 272.08 | 374.97 → 355.92 |
+
+Baseline is commit `8e2c7df160652fc64c054d7ac5359cf982fb185b`; the candidate
+is the local source diff. Both optimized builds used
+`.venv/bin/python setup.py build_ext --force --inplace`. The scanner now reads
+through a pointer/length view on owned paths too. Across all eleven existing
+decode cases, median times fell 2.4–19.2%; retained result sizes were identical.
+Unicode-string RSS was slightly higher (under 0.4 MiB), so there is no uniform
+peak-memory reduction. No encoding or cross-platform improvement is claimed.
+
+Raw [before](../benchmarks/results/decoder-input-2026-12-19-before.json) and
+[after](../benchmarks/results/decoder-input-2026-12-19-after.json) reports retain
+every workload, five timing samples per row and three independent memory probes.
+The million-key [before](../benchmarks/results/decoder-input-million-2026-12-19-before.json)
+and [after](../benchmarks/results/decoder-input-million-2026-12-19-after.json)
+use the same protocol. Reports include extension and workload hashes; the
+[before build log](../benchmarks/results/decoder-input-2026-12-19-before-build.txt)
+and [after build log](../benchmarks/results/decoder-input-2026-12-19-after-build.txt)
+retain actual commands with local paths redacted. Benchmarks ran sequentially without concurrent
+builds or tests. To repeat after building each revision:
+
+```sh
+.venv/bin/python benchmarks/libraries.py --libraries cjson5 --operation loads_str --operation loads_bytes --repeat 5 --memory-repeat 3 --output /tmp/decoder-input
+.venv/bin/python benchmarks/libraries.py --libraries cjson5 --case objects --count 1000000 --operation loads_str --operation loads_bytes --repeat 5 --memory-repeat 3 --output /tmp/decoder-input-million
+```
+
+Local validation passed the shared verifier: 180 root-discovered tests, three
+native checks, archive validation and fresh wheel/source semantic tests. Native
+parser and encoder ASan/UBSan checks passed, including 80,000 parser seeded
+JSON5/JSON fuzz/mutation cases. A disposable instrumented binding passed all 127
+library/bootstrap tests, including async cleanup and surviving-worker checks.
+Benchmark tooling ran under the normal verifier; its nested macOS Python
+processes lose the ASan preload. Other platforms/runtimes remain remote checks.
+
 ## Unicode and synchronous call overhead
 
 The [current matched comparison](benchmarking.md#unicode-and-call-overhead-comparison)
