@@ -32,14 +32,16 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-This README describes stable version **0.1.2**. See the
+This README describes **0.1.3**, with planned release tag `v0.1.3`. Publication
+and package-index installation checks are pending. The latest published stable
+release is **0.1.2**. See the
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
 for publication status, artifact hashes and verification results.
 
-Install the exact release with:
+Once 0.1.3 is published, install the exact release with:
 
 ```sh
-python -m pip install cjson5==0.1.2
+python -m pip install cjson5==0.1.3
 ```
 
 For a source checkout, use Python 3.11+ and a C++14 compiler:
@@ -51,7 +53,7 @@ python -m pip install .
 After the TestPyPI rehearsal upload, install this version with:
 
 ```sh
-python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.2
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.3
 ```
 
 The wheel targets are GIL-enabled CPython 3.11–3.15 on:

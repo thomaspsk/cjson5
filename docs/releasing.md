@@ -1,5 +1,12 @@
 # PyPI rollout and release runbook
 
+The next intended release is **0.1.3**, with planned tag `v0.1.3` and
+`project.version = "0.1.3"`. Current documentation and benchmarks use this version
+instead of a generic "development" or "Unreleased" label. Set the version before
+building/measuring, and preserve historical report metadata rather than relabel it.
+Portable release artifacts, TestPyPI rehearsal and PyPI publication for 0.1.3
+are pending; the publication evidence below applies to earlier releases.
+
 Stable **0.1.2** is published on [PyPI](https://pypi.org/project/cjson5/0.1.2/)
 and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.2).
 It combines service serialization improvements, opt-in strict JSON/common-type
@@ -101,7 +108,7 @@ release distributions**:
    Rebuild and verify that branch, run the measured suite with pinned references,
    retain reviewed reports and the measured commit/build identity, and update
    the README, benchmark guide and performance overview in the same release PR.
-   Label the current measurements with the upcoming version (0.1.2 for this release),
+   Label the current measurements with the upcoming version (0.1.3 for this release),
    with only that candidate and the reference libraries in the README table;
    keep older RC comparisons in the benchmark guide/history. Do not wait until after merge
    or publication to pull the candidate from PyPI. Rerun if library code, build
@@ -135,19 +142,19 @@ The SPDX expression describes the existing CC0 project dedication and bundled
 Unicode License v3 data; both original license notices remain included.
 
 1. Complete the [documentation preflight](#documentation-preflight) for
-   `0.1.2`, then merge its preparation PR and any candidate fixes into `main`.
+   `0.1.3`, then merge its preparation PR and any candidate fixes into `main`.
    Published files cannot be replaced; later candidates must use a new version.
 2. Follow [verification setup](verification.md#setup), then retain the checked
    artifacts in a new or empty output directory:
 
    ```sh
-   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.2
+   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.3
    ```
 
 3. Review the green aggregate **CI** check, including its distribution builds.
    PR artifacts are previews and cannot be published. Build failures must be resolved rather
    than silently removing a platform or Python version from the advertised matrix.
-4. Create the new immutable tag `v0.1.2` on the reviewed main commit and push
+4. Create the new immutable tag `v0.1.3` on the reviewed main commit and push
    it. The tag, build-run head and artifact manifest must all identify that same
    commit. Do not move or reuse `v0.1.0rc1`; its current provenance mismatch is
    recorded below. Pushing the new tag starts
@@ -218,9 +225,9 @@ trusted publisher was missing; the maintainer configured it before retrying.
 Do not dispatch another upload of that published version.
 
 After the five production index-install jobs pass, publish GitHub release notes
-from the changelog, marking `0.1.2` as a stable release (candidates are prereleases). Record actual support
+from the changelog, marking `0.1.3` as a stable release (candidates are prereleases). Record actual support
 and publication evidence in this runbook and update the changelog status. Confirm
-the PyPI description matches the README approved before the build. For stable `0.1.2`, publish final release notes and record the completed gates.
+the PyPI description matches the README approved before the build. For stable `0.1.3`, publish final release notes and record the completed gates.
 For later candidates, request installation, compatibility and API feedback.
 
 For a stable release, select an unused version, update `project.version` and the

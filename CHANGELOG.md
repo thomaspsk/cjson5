@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 — planned release
 
 - Avoid a full native source copy when synchronously decoding unescaped Latin-1
   input. Preserve syntax, limits, duplicate order and caller-owned input; retain

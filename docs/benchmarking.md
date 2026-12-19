@@ -75,7 +75,10 @@ required. Smoke results validate the tool, not development speed.
 
 Run release benchmarks on the development/release-preparation branch, with
 `project.version` already set to the upcoming version. For this release that
-is `0.1.2`. Do this before merging the preparation PR or tagging the release;
+is `0.1.3`, with planned tag `v0.1.3`. Always identify current documentation,
+changelog entries, table rows and benchmark labels by that next version, rather
+than generic "development" or "Unreleased" labels. Keep publication pending
+until verified. Do this before merging the preparation PR or tagging the release;
 the updated README and benchmark docs must be included in the built package.
 
 After installing the pinned [reference libraries](../requirements/benchmarks.txt)
@@ -85,7 +88,7 @@ and measure that checkout with the full default suite:
 ```sh
 mkdir -p /tmp/cjson5-release-benchmark
 .venv/bin/python setup.py build_ext --inplace --force > /tmp/cjson5-release-benchmark/build.txt 2>&1
-.venv/bin/python benchmarks/libraries.py --machine-id m1-max-64g --label "development-$(.venv/bin/python tools/check_release.py --print-version)" --build-log /tmp/cjson5-release-benchmark/build.txt --output /tmp/cjson5-release-benchmark/candidate
+.venv/bin/python benchmarks/libraries.py --machine-id m1-max-64g --label "v$(.venv/bin/python tools/check_release.py --print-version)" --build-log /tmp/cjson5-release-benchmark/build.txt --output /tmp/cjson5-release-benchmark/candidate
 ```
 
 Use your physical runner's machine label and a fresh output directory. Run

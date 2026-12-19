@@ -10,6 +10,11 @@ for versioning, environments, artifact identity, index publication and recovery.
 Do not duplicate its commands with a second publishing path. Read
 [verification](../../../docs/verification.md) for current local setup/checks.
 
+Use the next intended release version for current docs and benchmark labels,
+including the planned `v<version>` tag; do not use a generic "development" or
+"Unreleased" label. Set `project.version` before measuring and rerun old-version
+benchmarks instead of changing their recorded version. Keep publication pending.
+
 Before tagging or building, update the README, changelog and current release docs
 to match `project.version`, including the build/tag name, RC designation and all
 PyPI/TestPyPI install examples. Preserve historical versioned evidence and mark
