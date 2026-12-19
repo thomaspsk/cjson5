@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2 — stable release preparation
+## 0.1.2 — PyPI stable release
 
 - Keep supported synchronous graphs on the compact native path when `default`
   is supplied, and traverse callback replacements with owned native state.
@@ -18,15 +18,20 @@
 - Reduce default call overhead with native vectorcall entries, lazy decode
   policies and bounded tiny-work GIL retention; retain larger native GIL release.
 - Add GIL-enabled CPython 3.15 to metadata, verification and the portable-wheel
-  matrix; pin local development to Python 3.15.3. Cross-platform 3.15 results
-  remain pending.
+  matrix; pin local development to Python 3.15.3. The complete tagged
+  verification and 25-wheel matrix passed.
 - Retain service benchmarks, refreshed eight-library measurements and local
   verification evidence for the combined preparation branch.
 
 Existing defaults remain compatible. Native-type conversion takes precedence over
-`default` only when explicitly enabled. Tagged release builds, cross-platform
-Python 3.15 validation, index rehearsal and publication are pending; this PR does
-not publish the package. See [release evidence](docs/releasing.md#release-evidence).
+`default` only when explicitly enabled. The tagged build, TestPyPI rehearsal,
+exact-artifact PyPI promotion and all five architecture installation suites
+passed. All 25 wheels and the sdist are published on
+[PyPI](https://pypi.org/project/cjson5/0.1.2/), with
+[stable GitHub notes](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.2).
+The maintainer waived unavailable Codex review and the CAPTCHA-blocked visual
+page check; metadata, hashes and installation checks passed.
+See [release evidence](docs/releasing.md#release-evidence).
 
 ## 0.1.1 — PyPI stable release
 
