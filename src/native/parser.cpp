@@ -9,9 +9,27 @@ namespace {
 enum class Phase { first, key, colon, value, comma };
 struct Frame { ParsedNode node; Phase phase; Key pending; std::size_t slot; };
 
+template<class Char> class InputView {
+    const Char* text = nullptr;
+    std::size_t length = 0;
+public:
+    InputView() = default;
+    InputView(const Char* data, std::size_t size) : text(data), length(size) {}
+    const Char* data() const { return text; }
+    const Char* begin() const { return text; }
+    const Char* end() const { return text + length; }
+    std::size_t size() const { return length; }
+    Char operator[](std::size_t index) const { return text[index]; }
+    Char at(std::size_t index) const {
+        if (index >= length) throw std::out_of_range("Invalid source index");
+        return text[index];
+    }
+};
+
 // General conversion consumes completed children in postorder. The compact
 // path reserves a container entry at open and fills its count at close.
-std::size_t record(ParsedDocument& doc, const ParsedNode& node) {
+template<class Char>
+std::size_t record(ParsedDocument& doc, const ParsedNode& node, InputView<Char>) {
     if (!node.container()) doc.nodes.push_back(node);
     return 0;
 }
@@ -19,14 +37,14 @@ void complete(ParsedDocument& doc, const Frame& frame) {
     doc.nodes.push_back(frame.node);
 }
 template<class Char>
-std::size_t record(CompactDocument<Char>& doc, const ParsedNode& node) {
+std::size_t record(CompactDocument<Char>& doc, const ParsedNode& node, InputView<Char> source) {
     static_assert(static_cast<unsigned>(Kind::null) < 8, "Too many compact node kinds");
     // Avoid growing large vectors one doubling at a time. Only speculate
     // after seeing a few hundred entries and cap the estimate at 4 MiB.
     if (doc.nodes.size() >= 255 && doc.nodes.capacity() <= 256)
-        doc.nodes.reserve(std::min<std::size_t>(doc.source.size() / 4, 512 * 1024));
+        doc.nodes.reserve(std::min<std::size_t>(source.size() / 4, 512 * 1024));
     if (node.key.pos != std::u32string::npos) {
-        const auto first = doc.source.at(node.key.pos);
+        const auto first = source.at(node.key.pos);
         const auto start = node.key.pos + (first == U'"' || first == U'\'');
         doc.nodes.push_back({static_cast<std::uint32_t>(start),
             static_cast<unsigned>(Kind::string), static_cast<unsigned>(node.key.length)});
@@ -57,7 +75,7 @@ template<class Document, bool Strict = false>
 class Parser {
     Document doc;
     using Source = decltype(doc.source);
-    const Source& source;
+    InputView<typename Source::value_type> source;
     const std::size_t max_depth;
     const std::atomic<bool>* cancel;
     static constexpr bool strict = Strict;
@@ -251,7 +269,7 @@ class Parser {
             }
             if ((sizeof(typename Source::value_type) == 1 && c > 0xff) ||
                 (sizeof(typename Source::value_type) == 2 && c > 0xffff)) throw RequiresUnicode();
-            if (write != at || static_cast<char32_t>(source[at]) != c)
+            if (write != at || unit(at) != c)
                 doc.source[write] = static_cast<typename Source::value_type>(c);
             ++write;
         }
@@ -334,7 +352,7 @@ class Parser {
             node.kind = number();
             node.size = pos - start;
         } else throw ParseError("Expected value", pos);
-        const auto slot = record(doc, node);
+        const auto slot = record(doc, node, source);
         if (container) stack.push_back({node, Phase::first, {}, slot});
     }
     void close() {
@@ -345,9 +363,14 @@ class Parser {
     }
 public:
     Parser(Source&& text, std::size_t depth, const std::atomic<bool>* token, bool /*strict_json*/, bool escapes = true)
-        : source(doc.source), max_depth(depth), cancel(token), source_escapes(escapes) { doc.source = std::move(text); }
+        : max_depth(depth), cancel(token), source_escapes(escapes) {
+        doc.source = std::move(text);
+        source = {doc.source.data(), doc.source.size()};
+    }
+    Parser(BasicTextView<typename Source::value_type> text, std::size_t depth)
+        : source(text.data, text.size), max_depth(depth), cancel(nullptr), source_escapes(false) {}
     Parser(const Source& text, const std::atomic<bool>* token)
-        : source(text), max_depth(0), cancel(token), source_escapes(false) {}
+        : source(text.data(), text.size()), max_depth(0), cancel(token), source_escapes(false) {}
     void literal() {
         check_cancel(cancel);
         const auto c = peek();
@@ -421,6 +444,14 @@ CompactDocument<char> parse_ascii(std::string&& source, std::size_t max_depth, b
         flags |= (c & 0x80) | (c == '\\');
     if (flags & 0x80) throw std::invalid_argument("Expected ASCII");
     return parse_owned<CompactDocument<char>>(std::move(source), max_depth, nullptr, strict_json, (flags & 1) != 0);
+}
+CompactDocument<char> parse_unescaped(BasicTextView<char> source, std::size_t max_depth, bool strict_json) {
+    if (source.size > CompactDocument<char>::max_length)
+        throw std::length_error("Input too long for compact representation");
+    if (source.size && std::memchr(source.data, '\\', source.size))
+        throw std::invalid_argument("Expected unescaped input");
+    if (strict_json) return Parser<CompactDocument<char>, true>(source, max_depth).run();
+    return Parser<CompactDocument<char>, false>(source, max_depth).run();
 }
 CompactDocument<char> parse_latin1(std::string&& source, std::size_t max_depth, bool strict_json) {
     if (source.size() > CompactDocument<char>::max_length)

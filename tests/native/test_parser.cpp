@@ -98,6 +98,17 @@ void attempt(const std::u32string& text, bool strict = false) {
     if (std::all_of(text.begin(), text.end(), [](char32_t c) { return c <= 0xff; })) {
         try { compare([&]{ return cjson5::parse_latin1(std::string(text.begin(), text.end()), 512, strict); }); }
         catch (const cjson5::RequiresUnicode&) {}
+        if (text.find(U'\\') == std::u32string::npos) {
+            const std::string input(text.begin(), text.end());
+            compare([&] {
+                auto borrowed = cjson5::parse_unescaped({input.data(), input.size()}, 512, strict);
+                require(borrowed.source.empty());
+                require(std::equal(input.begin(), input.end(), text.begin(),
+                    [](unsigned char a, char32_t b) { return a == b; }));
+                borrowed.source = input;  // Reuse the owned-span comparison below.
+                return borrowed;
+            });
+        }
     }
     if (std::all_of(text.begin(), text.end(), [](char32_t c) { return c <= 0xffff; })) {
         try { compare([&]{ return cjson5::parse_bmp(std::u16string(text.begin(), text.end()), 512, strict); }); }
@@ -111,6 +122,16 @@ void attempt(const std::u32string& text, bool strict = false) {
 }
 }  // namespace
 int main() {
+    // Borrowed input need not be NUL-terminated, and Latin-1 identifier scans
+    // must never write to it (including on hosts where plain char is signed).
+    const char input[] = {'{', static_cast<char>(0xe9), ':', '1', '}'};
+    const auto borrowed = cjson5::parse_unescaped({input, sizeof(input)});
+    require(borrowed.source.empty() && borrowed.nodes.at(0).size == 1);
+    const auto key = borrowed.text({input, sizeof(input)}, borrowed.nodes.at(1));
+    require(key.size == 1 && static_cast<unsigned char>(key.data[0]) == 0xe9);
+    const std::string escaped = "\"\\n\"";
+    try { cjson5::parse_unescaped({escaped.data(), escaped.size()}); require(false); }
+    catch (const std::invalid_argument&) {}
     // ASY-06/07: cancellation and fresh-call recovery share native error cleanup.
     std::atomic<bool> cancel{true};
     try { cjson5::parse(U"/* large scans use this same token */[1]", 512, &cancel); require(false); }

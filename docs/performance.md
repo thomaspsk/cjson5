@@ -5,9 +5,10 @@ build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
 adds opt-in service APIs documented in [API semantics](api.md).
 
 For a quick comparison across eight libraries, see the
-[README](../README.md#speed-and-memory). The
-[stable 0.1.2 results](benchmarking.md#stable-012-development-build) measure the
-development branch before release: speed, peak memory during the call and the
+[README](../README.md#speed-and-memory) and its
+[0.1.3 report](benchmarking.md#013-candidate).
+The [stable 0.1.2 results](benchmarking.md#stable-012-development-build) retain the
+preceding release-preparation measurements: speed, peak memory during the call and the
 size of the Python objects you keep afterward. Follow the
 [pre-release benchmark procedure](benchmarking.md#benchmark-the-upcoming-release)
 before merging release preparation, so the packaged docs describe that candidate.
@@ -324,6 +325,61 @@ General UTF-8 decoding and call overhead still leave room for optimization; the
 reported gains do not establish universal parity with reference libraries.
 The original hs-utils aiohttp benchmark remains unavailable/private, so HTTP
 throughput/p99 claims remain unverified.
+
+## Large object input copying
+
+Default synchronous decoding now borrows immutable, unescaped Latin-1 input
+during both parsing and Python conversion. Previously it copied the entire source
+into native storage and freed that copy before conversion. Escaped input retains
+owned storage for in-place unescaping; custom policies, wider input and async
+ownership rules retain their existing paths. Public options, syntax, insertion
+order, limits and result sizes are unchanged (SAFE-01/04, DEC-01/04/08).
+
+The current candidate is **0.1.3**, with planned tag `v0.1.3`. On macOS arm64,
+GIL-enabled CPython 3.15.3 and Apple Clang 21, the one-million-key object used
+4.9–5.1% less median peak RSS than the original 0.1.2 baseline.
+These fresh-process measurements include input construction and the result;
+they are not total-memory budgets or bounds for other documents.
+
+| Object members / input | Median time 0.1.2 → 0.1.3 (ms) | Median peak RSS 0.1.2 → 0.1.3 (MiB) |
+| --- | ---: | ---: |
+| 100,000 / str | 17.38 → 14.11 | 67.61 → 66.55 |
+| 100,000 / bytes | 17.37 → 14.13 | 67.48 → 66.61 |
+| 1,000,000 / str | 271.28 → 210.75 | 373.91 → 355.73 |
+| 1,000,000 / bytes | 277.83 → 212.16 | 374.97 → 355.70 |
+
+Baseline commit: `8e2c7df160652fc64c054d7ac5359cf982fb185b` (0.1.2).
+0.1.3 candidate commit: `0ce22f8cc052ea76db4f1099b9fca83494f0ce8b`. Both use optimized
+builds via `.venv/bin/python setup.py build_ext --force --inplace`. The scanner
+also uses a pointer/length view on owned paths. All 22 cjson5 decode rows in the
+full 0.1.3 report have compatible workload fingerprints and unchanged retained
+result sizes against the baseline. Runs were sequential, not interleaved;
+timing differences can include host drift. These results do not establish a
+uniform memory reduction, an encoding improvement or broader platform behavior.
+
+The [original baseline](../benchmarks/results/decoder-input-2026-12-19-before.json)
+and [million-key baseline](../benchmarks/results/decoder-input-million-2026-12-19-before.json)
+retain their actual 0.1.2 metadata. The fresh [0.1.3 full suite](../benchmarks/results/v0.1.3-2026-12-19.json)
+and [0.1.3 million-key report](../benchmarks/results/v0.1.3-million-2026-12-19.json)
+identify the measured package as 0.1.3, with five timing samples and three memory
+probes per row. [Candidate build commands](../benchmarks/results/v0.1.3-2026-12-19-build.txt)
+and the [baseline build log](../benchmarks/results/decoder-input-2026-12-19-before-build.txt)
+are retained after path redaction. Earlier investigation reports remain historical;
+their package versions have not been relabelled. No builds/tests overlapped timing.
+To repeat the candidate after building it:
+
+```sh
+.venv/bin/python benchmarks/libraries.py --label v0.1.3 --build-log /tmp/build.txt --output /tmp/v0.1.3
+.venv/bin/python benchmarks/libraries.py --libraries cjson5 --case objects --count 1000000 --operation loads_str --operation loads_bytes --repeat 5 --memory-repeat 3 --label v0.1.3-million --build-log /tmp/build.txt --output /tmp/v0.1.3-million
+```
+
+Local validation passed the shared verifier: 180 root-discovered tests, three
+native checks, archive validation and fresh wheel/source semantic tests. Native
+parser and encoder ASan/UBSan checks passed, including 80,000 parser seeded
+JSON5/JSON fuzz/mutation cases. A disposable instrumented binding passed all 127
+library/bootstrap tests, including async cleanup and surviving-worker checks.
+Benchmark tooling ran under the normal verifier; its nested macOS Python
+processes lose the ASan preload. Other platforms/runtimes remain remote checks.
 
 ## Unicode and synchronous call overhead
 

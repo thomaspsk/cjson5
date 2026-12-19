@@ -29,9 +29,9 @@ during development so imports cannot silently bypass the facade.
 The facade should own keyword validation, stream orchestration and asyncio.
 The core must still validate internal invariants at its boundary.
 
-The decoder moves its private input buffer into the parsed document. Numeric
-tokens and unescaped strings refer to ranges in that buffer. The scanner decodes
-escapes in place within each token, keeping its write cursor behind unread input.
+When decoding needs a private input buffer, it moves that buffer into the parsed
+document. Numeric tokens and unescaped strings refer to source ranges. The scanner
+decodes escapes in place within each token, keeping its write cursor behind unread input.
 Offsets stay valid across document moves. The Python source remains unchanged
 for diagnostics. When the scanner decodes escapes, the native buffer stays
 alive through conversion.
@@ -76,10 +76,11 @@ same BOM and leading-NUL precedence as `json.detect_encoding`. Ordinary ASCII
 UTF-8 needs no intermediate Python string or codec lookup. Other input is decoded
 strictly by CPython before parsing, preserving UnicodeDecodeError details and
 precedence. Mutable buffers are copied by the facade first. The compact parser
-scans an owned native copy. Unescaped Latin-1 documents can free that copy and
-borrow the original immutable input during conversion; escaped documents retain
-their mutated native source. Call arguments and owned normalized text keep the
-input alive, including on failure. Source offsets remain Python character indices.
+borrows immutable unescaped Latin-1 input during parsing and conversion, avoiding
+a full native source copy. The native entry checks that the source has no
+backslashes before using this read-only path. Escaped documents retain an owned
+native source for in-place unescaping. Call arguments and owned normalized text
+keep the input alive, including on failure. Source offsets remain Python character indices.
 Syntax, depth and integer limit errors still carry decoded text.
 
 The default synchronous entry points use vectorcall rather than packing/parsing

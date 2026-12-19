@@ -29,6 +29,10 @@ historical reports do not establish support for an untested runtime or platform.
 
 - Service benchmarks are synthetic serialization timings, not a rerun of the real
   hs-utils aiohttp workload; see [performance](performance.md#service-response-workloads).
+- Default sync decoding borrows unescaped Latin-1 input through parsing and
+  conversion; escaped and wider input retain owned native buffers. The
+  [large-object experiment](performance.md#large-object-input-copying) records
+  measured savings and scope.
 - Calls buffer complete documents. Input graphs, snapshots, native arenas and
   output can coexist; size caps are not total-memory budgets.
 - Sorting, hashing, scalar conversions, allocations, cleanup and synchronous

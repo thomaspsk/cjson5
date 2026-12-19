@@ -18,6 +18,42 @@ import cjson5
 
 
 class DecoderTests(unittest.TestCase):
+    def test_large_compact_objects_preserve_values_and_duplicate_order(self):
+        for marker in ('ascii', 'é', 'π', '😀'):
+            expected = {'marker': marker}
+            expected.update((f'key{i}', [i, marker, {}, []]) for i in range(5000))
+            plain_expected = expected.copy()
+            plain = json.dumps(expected, ensure_ascii=False)
+            # The escaped duplicate replaces the first value without moving it.
+            text = plain[:-1] + r',"\u006bey0":{"replacement":true}}'
+            expected['key0'] = {'replacement': True}
+            for document, reference in ((plain, plain_expected), (text, expected),
+                                        (json.dumps(expected), expected)):
+                for source in (document, document.encode(), bytearray(document.encode())):
+                    for strict in (False, True):
+                        with self.subTest(marker=marker, binary=not isinstance(source, str), strict=strict):
+                            decoded = cjson5.loads(source, strict_json=strict)
+                            self.assertEqual(decoded, reference)
+                            self.assertEqual(list(decoded), list(reference))
+                            self.assertIsNot(decoded['key1'][2], decoded['key2'][2])
+                            self.assertEqual(source, document if isinstance(source, str) else document.encode())
+
+    def test_large_compact_object_failure_cleanup(self):
+        prefix = '{' + ','.join(f'"key{i}":[{i},"repeat"]' for i in range(10000))
+        invalid = prefix + ',"broken":}'
+        with self.assertRaises(cjson5.JSON5DecodeError) as caught:
+            cjson5.loads(invalid)
+        self.assertEqual(caught.exception.pos, len(invalid) - 1)
+        previous = sys.get_int_max_str_digits()
+        try:
+            sys.set_int_max_str_digits(640)
+            # Fail during conversion after a large prefix has been constructed.
+            with self.assertRaises(cjson5.JSON5LimitError):
+                cjson5.loads(prefix + ',"large":' + '9' * 641 + '}')
+        finally:
+            sys.set_int_max_str_digits(previous)
+        self.assertEqual({'ok': [1, 2]}, cjson5.loads('{ok:[1,2]}'))
+
     def test_compact_arrays_keep_only_their_required_slots(self):
         # Compare against exact-length lists on this interpreter, without
         # assuming a particular pointer width or CPython list header size.
