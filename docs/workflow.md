@@ -93,7 +93,7 @@ The repository uses these additional controls:
 - Protect `main` with the required **CI** check from GitHub Actions and strict
   up-to-date checks. Pull requests remain required, with zero required approving
   reviews and no mandatory code-owner approval, so the maintainer can merge their
-  own PRs after CI passes and they have checked the latest Codex review. The
+  own PRs after CI passes. Codex review is optional and is not a merge gate. The
   [CODEOWNERS file](../.github/CODEOWNERS) still requests maintainer review across
   the repository. Dismiss stale approvals when voluntary reviews are submitted.
   Admin bypass remains a maintainer responsibility; CI approval is not merge
@@ -137,23 +137,24 @@ disabled. This policy applies to all PRs targeting `main`; external contributors
 still have no merge permission, and the maintainer reviews their changes before
 merging.
 
-## Codex review before merging
+## Merge requirements
 
-Codex GitHub reviews use the maintainer's ChatGPT subscription allowance and run
-separately from Actions. In `cjson5`, automatic review follows the maintainer's
-personal preference and runs on every push to their PRs. For a selected external
-PR, the maintainer requests a review with `@codex review`. Approving its CI run
-does not request a Codex review. See the
-[Codex GitHub review guide](https://learn.chatgpt.com/docs/third-party/github).
+Before merging, require a successful **CI** result for the current PR head and
+review the diff and any actionable feedback. Keep GitHub Actions **CI** (app ID
+15368) required on `main`, with strict up-to-date checks and the pull-request
+requirement. A failed or pending CI result blocks merging.
 
-Before merging, check the current PR head's successful **CI** result, read the
-Codex review for that revision, and resolve or assess its findings against the
-diff. Request another review if feedback covers an older revision. If a review
-cannot run, leave the PR unmerged until it is available. Checking Codex feedback
-is a maintainer procedure; GitHub does not enforce it as an approval or required
-status check. A comment, reaction or absence of findings is not code-owner
-approval and does not replace the maintainer's review. Automatic reviews are off
-for the other six connected repositories; extra-credit usage for reviews is off.
+Codex GitHub review is optional. The maintainer has disabled automatic review
+in the Codex dashboard. Do not request or wait for a Codex review as a condition
+of merging, and do not require a waiver when that review is unavailable, fails,
+or has exhausted its quota. If a Codex review is voluntarily requested, assess
+its findings like other review feedback; its completion is not a merge gate.
+A bot comment or reaction does not replace review of the changes.
+
+A GitHub API readback on 2026-12-19 confirmed that `main` requires only **CI**
+from GitHub Actions, with `strict: true`, zero required approving reviews and
+no mandatory code-owner approval. No additional branch rules require Codex.
+This policy update leaves those protections unchanged.
 
 ## Package acceptance
 
