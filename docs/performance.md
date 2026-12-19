@@ -5,9 +5,10 @@ build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
 adds opt-in service APIs documented in [API semantics](api.md).
 
 For a quick comparison across eight libraries, see the
-[README](../README.md#speed-and-memory). The
-[stable 0.1.2 results](benchmarking.md#stable-012-development-build) measure the
-development branch before release: speed, peak memory during the call and the
+[README](../README.md#speed-and-memory) and its
+[current development report](benchmarking.md#large-input-development-build).
+The [stable 0.1.2 results](benchmarking.md#stable-012-development-build) retain the
+preceding release-preparation measurements: speed, peak memory during the call and the
 size of the Python objects you keep afterward. Follow the
 [pre-release benchmark procedure](benchmarking.md#benchmark-the-upcoming-release)
 before merging release preparation, so the packaged docs describe that candidate.

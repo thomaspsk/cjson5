@@ -1,9 +1,10 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-The [0.1.2 measurements](#stable-012-development-build) measure the current
-preparation branch before release, including speed, peak memory and retained
-result size. Historical [stable 0.1.1](#stable-011-development-build),
+The [current development comparison](#large-input-development-build) measures
+the unreleased input-copying optimization against seven references for nested
+records. The [0.1.2 preparation measurements](#stable-012-development-build)
+retain the preceding full-suite results. Historical [stable 0.1.1](#stable-011-development-build),
 [published rc3/rc4](#published-rc3-versus-rc4) and earlier measurements remain
 separately labelled.
 
@@ -243,6 +244,7 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-18 | Stable 0.1.2, initial preparation at `f154623` | 3.15.3 | All seven pinned references | [Initial preparation](#initial-012-preparation-build) |
 | 2026-12-18 | Stable 0.1.2, Unicode/call overhead at `ca327d9` | 3.15.3 | All seven pinned references | [Current results and report](#stable-012-development-build) |
 | 2026-12-19 | 0.1.2 at `8e2c7df`, plus local decoder changes | 3.15.3 | cjson5-only before/after; no reference-library rerun | [Large object input copying](performance.md#large-object-input-copying), including one-million-key objects |
+| 2026-12-19 | Unreleased development at `be33740` (metadata 0.1.2) | 3.15.3 | All seven pinned references; README nested records only | [Current README comparison](#large-input-development-build) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links
@@ -533,11 +535,43 @@ allocations. The two releases include their respective published build settings,
 so this comparison measures the packages users install.
 
 
+## Large-input development build
+
+The README uses a fresh [eight-library nested-record report](../benchmarks/results/decoder-input-readme-2026-12-19.json)
+from clean commit `be3374004715dc63f647e40debf24078ce6d868a`, with
+[actual build commands](../benchmarks/results/decoder-input-readme-2026-12-19-build.txt)
+retained after path redaction. Package metadata remains 0.1.2; the decoder changes
+are unreleased and are not measurements of the published 0.1.2 wheel.
+
+On macOS 27.2.1 arm64 / GIL-enabled CPython 3.15.3 / Apple Clang 21, all eight
+libraries decoded UTF-8 JSON and encoded compact UTF-8 bytes for the same 10,000
+nested records. All 16 rows come from this run, with five timing rounds, three
+independent memory probes, count 100,000 and 50 ms target batches. The existing
+protocol and text-to-UTF-8 adapter for cjson5 encoding are unchanged. No build,
+test or profiling work overlapped timing.
+
+Reference versions: stdlib json 3.15.3, MeteorJSON/orjson 3.13.0, ujson 6.1.0,
+python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. cjson5 decoded these
+records in 10.07 ms, with 51.2 MiB median process peak and 7.03 MiB retained;
+encoding took 5.83 ms with 47.2 MiB peak. The README table carries every library's
+results. These observations do not establish a general speed or memory guarantee.
+
+The separate [matched decoder experiment](performance.md#large-object-input-copying)
+retains all eleven decode workloads and the one-million-key object. This fresh
+cross-library run covers the README's records only; earlier full-suite results
+remain historical below. Repeat it after forcing a native rebuild:
+
+```sh
+.venv/bin/python setup.py build_ext --force --inplace > /tmp/build.txt 2>&1
+.venv/bin/python benchmarks/libraries.py --case records --operation loads_bytes --operation dumps_bytes --count 100000 --repeat 5 --memory-repeat 3 --machine-id local-macos-arm64 --label readme-records --build-log /tmp/build.txt --output /tmp/readme-records
+```
+
 ## Stable 0.1.2 development build
 
-The current [Unicode/call-overhead report](../benchmarks/results/development-0.1.2-unicode-calls-2026-12-18.json)
-measures clean source commit `ca327d977cdd6dc9d821440ede29c058f54b420f`. The README table uses
-this run. Earlier service and initial preparation results remain historical below.
+The [Unicode/call-overhead report](../benchmarks/results/development-0.1.2-unicode-calls-2026-12-18.json)
+measures clean source commit `ca327d977cdd6dc9d821440ede29c058f54b420f`. The 0.1.2
+preparation README used this run; the current development comparison is above.
+Earlier service and initial preparation results remain historical below.
 Later report/documentation commits do not change the measured library or harness.
 
 Host: Apple M1 Max, 64 GiB RAM, macOS 27.2.1 arm64, GIL-enabled CPython 3.15.3.
