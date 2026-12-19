@@ -74,8 +74,9 @@ required. Smoke results validate the tool, not development speed.
 ## Benchmark the upcoming release
 
 Run release benchmarks on the development/release-preparation branch, with
-`project.version` already set to the upcoming version. For this release that
-is `0.1.3`, with planned tag `v0.1.3`. Always identify current documentation,
+`project.version` already set to the upcoming version. The recorded 0.1.3
+preparation used tag `v0.1.3`; future releases must choose the next unused version
+first. Always identify current documentation,
 changelog entries, table rows and benchmark labels by that next version, rather
 than generic "development" or "Unreleased" labels. Keep publication pending
 until verified. Do this before merging the preparation PR or tagging the release;
@@ -543,8 +544,9 @@ so this comparison measures the packages users install.
 
 The README uses the [0.1.3 report](../benchmarks/results/v0.1.3-2026-12-19.json),
 measured after setting `project.version` to `0.1.3` and rebuilding source commit
-`0ce22f8cc052ea76db4f1099b9fca83494f0ce8b`. The planned tag is `v0.1.3`; publication and
-portable release artifact checks remain pending. [Actual build commands](../benchmarks/results/v0.1.3-2026-12-19-build.txt)
+`0ce22f8cc052ea76db4f1099b9fca83494f0ce8b`. Version 0.1.3 is now published from
+tag `v0.1.3`; [release evidence](releasing.md#published-stable-release--013)
+records the separate tagged build and index checks. [Actual benchmark build commands](../benchmarks/results/v0.1.3-2026-12-19-build.txt)
 are retained with local paths redacted. Earlier reports retain their original
 measured versions and are historical below.
 
