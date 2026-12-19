@@ -1,9 +1,13 @@
-# 0.1.2 preparation validation
+# 0.1.2 preparation and release validation
 
 The requested draft PR combines all local library, documentation, benchmark and
 Python 3.15 changes on `codex/prepare-0.1.2`, targeting `main`. Package version
-is 0.1.2 (stable), not an RC. No tag or package publication is authorized by this
-PR request. Remote CI, portable wheels and index publication remain pending.
+is 0.1.2 (stable), not an RC. The original draft request did not authorize
+tagging/publication. The maintainer subsequently authorized both; the tagged
+build, TestPyPI rehearsal and exact-artifact PyPI promotion passed. See the
+[published acceptance record](releasing.md#published-stable-release--012) for
+actual run/artifact identities, platform coverage and explicit review/visual-check
+waivers. The preparation records below retain their original scope and identities.
 
 ## Earlier service-change evidence
 
