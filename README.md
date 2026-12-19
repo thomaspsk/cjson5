@@ -32,13 +32,13 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-This README describes **0.1.3**, with planned release tag `v0.1.3`. Publication
-and package-index installation checks are pending. The latest published stable
-release is **0.1.2**. See the
+Stable **0.1.3** is published on [PyPI](https://pypi.org/project/cjson5/0.1.3/)
+and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.3).
+The tagged build and all five architecture installation suites passed. See the
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
 for publication status, artifact hashes and verification results.
 
-Once 0.1.3 is published, install the exact release with:
+Install the exact release with:
 
 ```sh
 python -m pip install cjson5==0.1.3
@@ -50,7 +50,7 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-After the TestPyPI rehearsal upload, install this version with:
+The same rehearsed files are also available on TestPyPI:
 
 ```sh
 python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.3
@@ -166,7 +166,7 @@ role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/a
 
 ## Speed and memory
 
-For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.3** (planned tag `v0.1.3`)
+For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.3** (tag `v0.1.3`)
 was measured from source commit `0ce22f8` alongside seven reference
 libraries, before publication. Each encode produces compact UTF-8 bytes. This
 cross-library harness retains its text-to-UTF-8 adapter for cjson5;

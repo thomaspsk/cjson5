@@ -335,7 +335,7 @@ owned storage for in-place unescaping; custom policies, wider input and async
 ownership rules retain their existing paths. Public options, syntax, insertion
 order, limits and result sizes are unchanged (SAFE-01/04, DEC-01/04/08).
 
-The current candidate is **0.1.3**, with planned tag `v0.1.3`. On macOS arm64,
+The measured version is **0.1.3**, now released as tag `v0.1.3`. On macOS arm64,
 GIL-enabled CPython 3.15.3 and Apple Clang 21, the one-million-key object used
 4.9–5.1% less median peak RSS than the original 0.1.2 baseline.
 These fresh-process measurements include input construction and the result;
