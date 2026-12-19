@@ -21,8 +21,8 @@ changes and explain the tradeoff. Deferred decisions do not block unrelated work
 Do not add an approval gate merely because a follow-up design is still a draft.
 
 Label current documentation, changelog entries and benchmarks with the next
-intended release version from `project.version` (planned tag `v<version>`), rather than a
-generic "development" or "Unreleased" label. Set `project.version` before building
+intended, unpublished release version (planned tag `v<version>`), rather than a
+generic "development" or "Unreleased" label. Record it in `project.version` before building
 and measuring that candidate. Preserve historical reports with their actual
 measured versions; rerun rather than relabel them. Keep publication status
 explicit and pending until release evidence exists. See

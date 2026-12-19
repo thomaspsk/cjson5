@@ -1,0 +1,329 @@
+{
+  "schema": 1,
+  "corpus_version": 1,
+  "protocol_version": 1,
+  "started_utc": "2026-12-19T18:21:26.398712+00:00",
+  "python": "3.15.3 (main, Dec 18 2026, 15:38:09) [Clang 21.0.0 (clang-2100.5.3.3)]",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "machine_id": null,
+  "cpu": null,
+  "ram_bytes": null,
+  "compiler": "Apple clang version 21.0.0 (clang-2100.5.3.3)\nTarget: arm64-apple-darwin27.2.0\nThread model: posix",
+  "build_config": {
+    "CC": "clang",
+    "CXX": "/usr/bin/clang++",
+    "CFLAGS": "-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk"
+  },
+  "build_environment": {
+    "CC": null,
+    "CXX": null,
+    "CFLAGS": null,
+    "CXXFLAGS": null,
+    "LDFLAGS": "sha256:935af387d41c07a6e7ce36e78f34fb30336cea843b8c4812ccf87194cff115f4"
+  },
+  "build_log": null,
+  "build_log_sha256": "7668c12e39ed183bb3a3949b785a44199567957ab8c6c9552d568ab4b37f5ead",
+  "git_commit": "0ce22f8cc052ea76db4f1099b9fca83494f0ce8b",
+  "git_status": "dirty",
+  "label": "v0.1.3-million",
+  "versions": {
+    "cjson5": "0.1.3"
+  },
+  "imports": {
+    "cjson5": "src/cjson5/__init__.py"
+  },
+  "package_mode": "checkout",
+  "package_artifact": null,
+  "package_hashes": {
+    "cjson5/__init__.py": "a219789534b14d5f47a348be5413a125b4ce1701c5fda8f3d7e181fcd4af23ee",
+    "cjson5/_encoder.py": "ebb568d87bc68ed57418926fe537fd1f5ef91eddd62165415347fb8b67e655b3",
+    "cjson5/_async.py": "2c8ba9e16a1e2abf8c08f851a6df75dbc26530002bbec925fcb4ded415353f69",
+    "cjson5/_core.cpython-315-darwin.so": "66911b668f2305c9719929b170c23548f55d714f728899c5fcddaf1214a6f548"
+  },
+  "retained_size_version": 1,
+  "cjson5_extension": "src/cjson5/_core.cpython-315-darwin.so",
+  "extension_sha256": "66911b668f2305c9719929b170c23548f55d714f728899c5fcddaf1214a6f548",
+  "harness_sha256": "7000cb48c449cd9a9cec77b4714361d832b8c71be8f18a0e3486c023587e2e05",
+  "count": 1000000,
+  "repeat": 5,
+  "warmup_calls": 1,
+  "memory_repeat": 3,
+  "target_ms": 50,
+  "gc_enabled": true,
+  "seed": 20261216,
+  "semantics": {
+    "cjson5": {
+      "comments": {
+        "accepted": true,
+        "value_repr": "{'x': 1}",
+        "inner_type": "int"
+      },
+      "unquoted_keys": {
+        "accepted": true,
+        "value_repr": "{'x': 1}",
+        "inner_type": "int"
+      },
+      "single_quotes": {
+        "accepted": true,
+        "value_repr": "{'x': 'value'}",
+        "inner_type": "str"
+      },
+      "trailing_comma": {
+        "accepted": true,
+        "value_repr": "{'x': 1}",
+        "inner_type": "int"
+      },
+      "hex_integer": {
+        "accepted": true,
+        "value_repr": "{'x': 255}",
+        "inner_type": "int"
+      },
+      "leading_plus": {
+        "accepted": true,
+        "value_repr": "{'x': 1}",
+        "inner_type": "int"
+      },
+      "infinity": {
+        "accepted": true,
+        "value_repr": "{'x': inf}",
+        "inner_type": "float"
+      },
+      "large_integer_2pow80_plus1": {
+        "accepted": true,
+        "value_repr": "{'x': 1208925819614629174706177}",
+        "inner_type": "int"
+      },
+      "isolated_surrogate": {
+        "accepted": true,
+        "value_repr": "{'x': '\\ud800'}",
+        "inner_type": "str"
+      },
+      "duplicate_keys": {
+        "accepted": true,
+        "value_repr": "{'x': 2}",
+        "inner_type": "int"
+      },
+      "invalid_trailing_text": {
+        "accepted": false,
+        "exception": "JSON5DecodeError"
+      },
+      "encode_large_integer": {
+        "accepted": true,
+        "value_repr": "'{\"x\": 1208925819614629174706176}'"
+      },
+      "encode_nonfinite": {
+        "accepted": true,
+        "value_repr": "'{\"x\": Infinity}'"
+      }
+    }
+  },
+  "results": [
+    {
+      "case": "objects",
+      "operation": "loads_str",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.210653708,
+          "iterations": 1,
+          "calibration_calls": 0,
+          "batch_seconds": 0.210653708,
+          "warmup_seconds": 0.1944975,
+          "source_chars": 18777781,
+          "source_bytes": 18777781,
+          "source_sha256": "7f28443b3865f4a026d99813fdb1e0959e99a33ec14b4987004e7d090a4a842c",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.213613625,
+          "iterations": 1,
+          "calibration_calls": 0,
+          "batch_seconds": 0.213613625,
+          "warmup_seconds": 0.198080833,
+          "source_chars": 18777781,
+          "source_bytes": 18777781,
+          "source_sha256": "7f28443b3865f4a026d99813fdb1e0959e99a33ec14b4987004e7d090a4a842c",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.210745917,
+          "iterations": 1,
+          "calibration_calls": 0,
+          "batch_seconds": 0.210745917,
+          "warmup_seconds": 0.195757334,
+          "source_chars": 18777781,
+          "source_bytes": 18777781,
+          "source_sha256": "7f28443b3865f4a026d99813fdb1e0959e99a33ec14b4987004e7d090a4a842c",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.209707334,
+          "iterations": 1,
+          "calibration_calls": 0,
+          "batch_seconds": 0.209707334,
+          "warmup_seconds": 0.195572375,
+          "source_chars": 18777781,
+          "source_bytes": 18777781,
+          "source_sha256": "7f28443b3865f4a026d99813fdb1e0959e99a33ec14b4987004e7d090a4a842c",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.219482625,
+          "iterations": 1,
+          "calibration_calls": 0,
+          "batch_seconds": 0.219482625,
+          "warmup_seconds": 0.196839,
+          "source_chars": 18777781,
+          "source_bytes": 18777781,
+          "source_sha256": "7f28443b3865f4a026d99813fdb1e0959e99a33ec14b4987004e7d090a4a842c",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        }
+      ],
+      "median_seconds": 0.210745917,
+      "min_seconds": 0.209707334,
+      "max_seconds": 0.219482625,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 226508800,
+          "peak_rss_bytes": 373014528,
+          "additional_peak_bytes": 146505728,
+          "retained_bytes": 108647210,
+          "source_bytes": 18777781
+        },
+        {
+          "baseline_peak_rss_bytes": 226443264,
+          "peak_rss_bytes": 372948992,
+          "additional_peak_bytes": 146505728,
+          "retained_bytes": 108647210,
+          "source_bytes": 18777781
+        },
+        {
+          "baseline_peak_rss_bytes": 226525184,
+          "peak_rss_bytes": 373030912,
+          "additional_peak_bytes": 146505728,
+          "retained_bytes": 108647210,
+          "source_bytes": 18777781
+        }
+      ],
+      "median_retained_bytes": 108647210,
+      "median_peak_rss_bytes": 373014528,
+      "median_additional_peak_bytes": 146505728
+    },
+    {
+      "case": "objects",
+      "operation": "loads_bytes",
+      "library": "cjson5",
+      "samples": [
+        {
+          "seconds": 0.211643125,
+          "iterations": 1,
+          "calibration_calls": 0,
+          "batch_seconds": 0.211643125,
+          "warmup_seconds": 0.197856833,
+          "source_chars": 18777781,
+          "source_bytes": 18777781,
+          "source_sha256": "7f28443b3865f4a026d99813fdb1e0959e99a33ec14b4987004e7d090a4a842c",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.211445958,
+          "iterations": 1,
+          "calibration_calls": 0,
+          "batch_seconds": 0.211445958,
+          "warmup_seconds": 0.196825208,
+          "source_chars": 18777781,
+          "source_bytes": 18777781,
+          "source_sha256": "7f28443b3865f4a026d99813fdb1e0959e99a33ec14b4987004e7d090a4a842c",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.2125235,
+          "iterations": 1,
+          "calibration_calls": 0,
+          "batch_seconds": 0.2125235,
+          "warmup_seconds": 0.197194125,
+          "source_chars": 18777781,
+          "source_bytes": 18777781,
+          "source_sha256": "7f28443b3865f4a026d99813fdb1e0959e99a33ec14b4987004e7d090a4a842c",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.212164834,
+          "iterations": 1,
+          "calibration_calls": 0,
+          "batch_seconds": 0.212164834,
+          "warmup_seconds": 0.198099125,
+          "source_chars": 18777781,
+          "source_bytes": 18777781,
+          "source_sha256": "7f28443b3865f4a026d99813fdb1e0959e99a33ec14b4987004e7d090a4a842c",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        },
+        {
+          "seconds": 0.229952083,
+          "iterations": 1,
+          "calibration_calls": 0,
+          "batch_seconds": 0.229952083,
+          "warmup_seconds": 0.210845792,
+          "source_chars": 18777781,
+          "source_bytes": 18777781,
+          "source_sha256": "7f28443b3865f4a026d99813fdb1e0959e99a33ec14b4987004e7d090a4a842c",
+          "output_bytes": null,
+          "output_sha256": null,
+          "result_type": "dict"
+        }
+      ],
+      "median_seconds": 0.212164834,
+      "min_seconds": 0.211445958,
+      "max_seconds": 0.229952083,
+      "memory_samples": [
+        {
+          "baseline_peak_rss_bytes": 226459648,
+          "peak_rss_bytes": 372981760,
+          "additional_peak_bytes": 146522112,
+          "retained_bytes": 108647210,
+          "source_bytes": 18777781
+        },
+        {
+          "baseline_peak_rss_bytes": 226623488,
+          "peak_rss_bytes": 373112832,
+          "additional_peak_bytes": 146489344,
+          "retained_bytes": 108647210,
+          "source_bytes": 18777781
+        },
+        {
+          "baseline_peak_rss_bytes": 226459648,
+          "peak_rss_bytes": 372965376,
+          "additional_peak_bytes": 146505728,
+          "retained_bytes": 108647210,
+          "source_bytes": 18777781
+        }
+      ],
+      "median_retained_bytes": 108647210,
+      "median_peak_rss_bytes": 372981760,
+      "median_additional_peak_bytes": 146505728
+    }
+  ],
+  "finished_utc": "2026-12-19T18:21:47.479013+00:00",
+  "build_log_redacted_path": "v0.1.3-2026-12-19-build.txt",
+  "build_log_redacted_sha256": "1ad47610b5ad063c9d5ae9e45d728622613b182f9d38e4ea65b53becc9488e70",
+  "metadata_redacted": true
+}

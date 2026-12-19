@@ -166,42 +166,40 @@ role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/a
 
 ## Speed and memory
 
-For 10,000 nested records as UTF-8 JSON, the **unreleased development build**
-at `be33740` (package metadata: 0.1.2) was measured alongside seven reference
-libraries. These results include the input-copying optimization after the
-published 0.1.2 release. Each encode
-produces compact UTF-8 bytes. This cross-library harness retains its existing
-text-to-UTF-8 adapter for cjson5; direct `dumps_bytes` is measured separately in
-the service workload.
+For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.3** (planned tag `v0.1.3`)
+was measured from source commit `0ce22f8` alongside seven reference
+libraries, before publication. Each encode produces compact UTF-8 bytes. This
+cross-library harness retains its text-to-UTF-8 adapter for cjson5;
+direct `dumps_bytes` is measured separately in the service workload.
 
 | Library | Decode | Decode peak | Decoded size | Encode | Encode peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| orjson | 5.93 ms | 49.4 MiB | 7.39 MiB | 1.45 ms | 38.6 MiB |
-| msgspec | 6.47 ms | 45.5 MiB | 7.55 MiB | 1.86 ms | 39.5 MiB |
-| MeteorJSON | 6.65 ms | 49.3 MiB | 7.39 MiB | 2.16 ms | 39.1 MiB |
-| ujson | 8.91 ms | 48.8 MiB | 11.08 MiB | 6.90 ms | 39.9 MiB |
-| **cjson5 (development)** | 10.07 ms | 51.2 MiB | 7.03 MiB | 5.83 ms | 47.2 MiB |
-| python-rapidjson | 12.17 ms | 47.7 MiB | 7.55 MiB | 6.21 ms | 40.5 MiB |
-| Python’s `json` | 12.34 ms | 46.1 MiB | 7.55 MiB | 8.87 ms | 40.1 MiB |
-| pyjson5 | 13.62 ms | 49.1 MiB | 11.08 MiB | 11.52 ms | 38.6 MiB |
+| orjson | 5.61 ms | 49.3 MiB | 7.39 MiB | 1.41 ms | 38.6 MiB |
+| msgspec | 6.09 ms | 45.5 MiB | 7.55 MiB | 1.77 ms | 39.4 MiB |
+| MeteorJSON | 6.33 ms | 49.2 MiB | 7.39 MiB | 2.11 ms | 39.0 MiB |
+| ujson | 8.43 ms | 48.7 MiB | 11.08 MiB | 6.74 ms | 39.9 MiB |
+| **cjson5 (0.1.3)** | 9.64 ms | 50.9 MiB | 7.03 MiB | 5.63 ms | 47.3 MiB |
+| python-rapidjson | 11.55 ms | 47.6 MiB | 7.55 MiB | 6.05 ms | 40.6 MiB |
+| Python’s `json` | 11.85 ms | 46.0 MiB | 7.55 MiB | 8.61 ms | 40.0 MiB |
+| pyjson5 | 12.86 ms | 49.0 MiB | 11.08 MiB | 11.06 ms | 39.3 MiB |
 
 **Peak** includes the whole Python process. **Decoded size** estimates distinct
 returned objects, counting shared strings once. All rows come from the same
 2026-12-19 run on macOS arm64 with CPython 3.15.3: five timing rounds and three
 memory probes per row. These are workload-specific medians, not a general speed
-guarantee. [See the report, build identity and measurement limits.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#large-input-development-build)
+guarantee. [See all workloads, build identity and measurement limits.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#013-candidate)
 
-Separate matched measurements of a **one-million-key object** showed about
-**5% less peak memory** after avoiding a native copy of unescaped Latin-1 input:
+Separate measurements of a **one-million-key object** against the 0.1.2 baseline
+showed **4.9–5.1% less peak memory** for 0.1.3:
 
-| Input | Decode before → after | Peak memory before → after |
+| Input | Decode before → 0.1.3 | Peak memory before → 0.1.3 |
 | --- | ---: | ---: |
-| str | 271.28 → 254.84 ms | 373.91 → 357.12 MiB |
-| UTF-8 bytes | 277.83 → 272.08 ms | 374.97 → 355.92 MiB |
+| str | 271.28 → 210.75 ms | 373.91 → 355.73 MiB |
+| UTF-8 bytes | 277.83 → 212.16 ms | 374.97 → 355.70 MiB |
 
-These compare the unchanged baseline with the development optimization on the
-same host/Python. Escaped and wider inputs retain owned native buffers; calls
-still buffer complete documents. [See the before/after reports and scope.](https://github.com/thomaspsk/cjson5/blob/main/docs/performance.md#large-object-input-copying)
+These compare the unchanged baseline with 0.1.3 on the same host/Python.
+Escaped and wider inputs retain owned native buffers; calls still buffer complete
+documents. [See the before/after reports and scope.](https://github.com/thomaspsk/cjson5/blob/main/docs/performance.md#large-object-input-copying)
 
 ## Contributing and development
 

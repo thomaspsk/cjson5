@@ -5,6 +5,8 @@
 - Avoid a full native source copy when synchronously decoding unescaped Latin-1
   input. Preserve syntax, limits, duplicate order and caller-owned input; retain
   [large-object measurements](docs/performance.md#large-object-input-copying).
+- Refresh the README and full eight-library benchmark suite for 0.1.3, with
+  the planned tag `v0.1.3` and separate publication status.
 
 ## 0.1.2 — PyPI stable release
 

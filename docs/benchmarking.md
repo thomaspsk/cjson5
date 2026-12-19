@@ -1,9 +1,9 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-The [current development comparison](#large-input-development-build) measures
-the unreleased input-copying optimization against seven references for nested
-records. The [0.1.2 preparation measurements](#stable-012-development-build)
+The [0.1.3 comparison](#013-candidate) measures the next release candidate
+against seven references across the full benchmark suite. The
+[0.1.2 preparation measurements](#stable-012-development-build)
 retain the preceding full-suite results. Historical [stable 0.1.1](#stable-011-development-build),
 [published rc3/rc4](#published-rc3-versus-rc4) and earlier measurements remain
 separately labelled.
@@ -247,7 +247,8 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-18 | Stable 0.1.2, initial preparation at `f154623` | 3.15.3 | All seven pinned references | [Initial preparation](#initial-012-preparation-build) |
 | 2026-12-18 | Stable 0.1.2, Unicode/call overhead at `ca327d9` | 3.15.3 | All seven pinned references | [Current results and report](#stable-012-development-build) |
 | 2026-12-19 | 0.1.2 at `8e2c7df`, plus local decoder changes | 3.15.3 | cjson5-only before/after; no reference-library rerun | [Large object input copying](performance.md#large-object-input-copying), including one-million-key objects |
-| 2026-12-19 | Unreleased development at `be33740` (metadata 0.1.2) | 3.15.3 | All seven pinned references; README nested records only | [Current README comparison](#large-input-development-build) |
+| 2026-12-19 | Initial input-copying snapshot at `be33740` (measured as 0.1.2) | 3.15.3 | All seven pinned references; README nested records only | [Historical README comparison](#initial-input-copying-measurements-with-012-metadata) |
+| 2026-12-19 | 0.1.3 candidate at `0ce22f8`, planned tag `v0.1.3` | 3.15.3 | All seven pinned references; full 368-row suite | [Current 0.1.3 results](#013-candidate) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links
@@ -538,13 +539,55 @@ allocations. The two releases include their respective published build settings,
 so this comparison measures the packages users install.
 
 
-## Large-input development build
+## 0.1.3 candidate
 
-The README uses a fresh [eight-library nested-record report](../benchmarks/results/decoder-input-readme-2026-12-19.json)
+The README uses the [0.1.3 report](../benchmarks/results/v0.1.3-2026-12-19.json),
+measured after setting `project.version` to `0.1.3` and rebuilding source commit
+`0ce22f8cc052ea76db4f1099b9fca83494f0ce8b`. The planned tag is `v0.1.3`; publication and
+portable release artifact checks remain pending. [Actual build commands](../benchmarks/results/v0.1.3-2026-12-19-build.txt)
+are retained with local paths redacted. Earlier reports retain their original
+measured versions and are historical below.
+
+All 368 rows use the unchanged eight-library protocol on macOS 27.2.1 arm64,
+GIL-enabled CPython 3.15.3 and Apple Clang 21: count 100,000, five timing rounds,
+50 ms target batches and three independent memory probes. Reference versions
+are stdlib json 3.15.3, MeteorJSON/orjson 3.13.0, ujson 6.1.0,
+python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. Builds, tests and profiling
+did not overlap timing. The cjson5 compact-bytes adapter still encodes returned
+text as UTF-8, preserving comparison with earlier protocols.
+
+Default decode from UTF-8 bytes; compact encode through that adapter.
+Latency is milliseconds, peak/retained memory is MiB.
+
+| Workload | Decode ms | Decode peak | Retained | Encode ms | Encode peak |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tiny config | 0.0009 | 33.2 | 0.0005 | 0.0015 | 33.4 |
+| 100,000 integers | 3.80 | 42.7 | 3.4333 | 2.47 | 39.7 |
+| 100,000 floats | 4.71 | 43.3 | 3.0518 | 2.57 | 41.4 |
+| 100,000 small arrays | 16.60 | 66.0 | 11.0627 | 8.63 | 56.3 |
+| 100,000 object members | 14.13 | 66.6 | 10.9994 | 5.46 | 56.1 |
+| 100,000 Unicode strings | 8.63 | 78.4 | 11.0203 | 8.30 | 70.6 |
+| 10,000 nested records | 9.64 | 50.9 | 7.0341 | 5.63 | 47.3 |
+| One long string | 3.19 | 56.5 | 3.4335 | 6.02 | 54.6 |
+| Depth 100 | 0.0065 | 33.4 | 0.0061 | 0.0087 | 33.5 |
+| JSON5 config | 0.0010 | 33.3 | 0.0005 | — | — |
+| 10,000 JSON5 records | 10.77 | 50.9 | 7.0341 | — | — |
+
+The [one-million-key 0.1.3 report](../benchmarks/results/v0.1.3-million-2026-12-19.json)
+uses the same five timing rounds and three memory probes. The
+[input-copying comparison](performance.md#large-object-input-copying) pairs it
+with the original 0.1.2 baseline. Measurements are workload-specific observations,
+not cross-platform or universal speed/memory guarantees. Repeat the full suite
+with the [next-version procedure](#benchmark-the-upcoming-release).
+
+## Initial input-copying measurements with 0.1.2 metadata
+
+The earlier README used an [eight-library nested-record report](../benchmarks/results/decoder-input-readme-2026-12-19.json)
 from clean commit `be3374004715dc63f647e40debf24078ce6d868a`, with
 [actual build commands](../benchmarks/results/decoder-input-readme-2026-12-19-build.txt)
-retained after path redaction. Package metadata remains 0.1.2; the decoder changes
-are unreleased and are not measurements of the published 0.1.2 wheel.
+retained after path redaction. That report measured 0.1.2 metadata before the
+0.1.3 version was selected. It does not measure the published 0.1.2 wheel or
+replace the fresh 0.1.3 report above.
 
 On macOS 27.2.1 arm64 / GIL-enabled CPython 3.15.3 / Apple Clang 21, all eight
 libraries decoded UTF-8 JSON and encoded compact UTF-8 bytes for the same 10,000
@@ -556,24 +599,20 @@ test or profiling work overlapped timing.
 Reference versions: stdlib json 3.15.3, MeteorJSON/orjson 3.13.0, ujson 6.1.0,
 python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. cjson5 decoded these
 records in 10.07 ms, with 51.2 MiB median process peak and 7.03 MiB retained;
-encoding took 5.83 ms with 47.2 MiB peak. The README table carries every library's
-results. These observations do not establish a general speed or memory guarantee.
+encoding took 5.83 ms with 47.2 MiB peak. The archived report carries every library's
+results for that historical build. These observations do not establish a general
+speed or memory guarantee.
 
-The separate [matched decoder experiment](performance.md#large-object-input-copying)
-retains all eleven decode workloads and the one-million-key object. This fresh
-cross-library run covers the README's records only; earlier full-suite results
-remain historical below. Repeat it after forcing a native rebuild:
-
-```sh
-.venv/bin/python setup.py build_ext --force --inplace > /tmp/build.txt 2>&1
-.venv/bin/python benchmarks/libraries.py --case records --operation loads_bytes --operation dumps_bytes --count 100000 --repeat 5 --memory-repeat 3 --machine-id local-macos-arm64 --label readme-records --build-log /tmp/build.txt --output /tmp/readme-records
-```
+This historical run covers nested records only. The current
+[input-copying comparison](performance.md#large-object-input-copying) uses the
+fresh 0.1.3 full suite and one-million-key report. New measurements follow the
+[next-version procedure](#benchmark-the-upcoming-release).
 
 ## Stable 0.1.2 development build
 
 The [Unicode/call-overhead report](../benchmarks/results/development-0.1.2-unicode-calls-2026-12-18.json)
 measures clean source commit `ca327d977cdd6dc9d821440ede29c058f54b420f`. The 0.1.2
-preparation README used this run; the current development comparison is above.
+preparation README used this run; the current 0.1.3 comparison is above.
 Earlier service and initial preparation results remain historical below.
 Later report/documentation commits do not change the measured library or harness.
 

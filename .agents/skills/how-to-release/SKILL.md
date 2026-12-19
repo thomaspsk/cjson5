@@ -21,7 +21,7 @@ PyPI/TestPyPI install examples. Preserve historical versioned evidence and mark
 new validation/publication results pending. Benchmark the upcoming version from
 the development/release-preparation branch before merging: rebuild locally,
 retain its commit/build identity and measured reports, and update the README and
-current benchmark docs in that same PR. The README compares only the upcoming RC
+current benchmark docs in that same PR. The README compares only the upcoming release version
 with the reference libraries; keep comparisons with older RCs in benchmark
 history. Do not wait for a PyPI download after
 publication or relabel an older report. Rerun if measured code or build inputs
