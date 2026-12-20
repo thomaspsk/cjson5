@@ -32,19 +32,18 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-Stable **0.1.3** is published on [PyPI](https://pypi.org/project/cjson5/0.1.3/)
-and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.3).
-The tagged build and all five architecture installation suites passed. See the
+Stable **0.1.4** is being prepared for tag `v0.1.4`. Tagged build, TestPyPI
+rehearsal and PyPI publication are pending. The latest published stable release
+is [0.1.3](https://pypi.org/project/cjson5/0.1.3/). See the
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
 for publication status, artifact hashes and verification results.
 
-The source checkout is preparing **0.1.4** (planned tag `v0.1.4`, unpublished),
-with [response-encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-response-encoding).
+Version 0.1.4 includes [response-encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-response-encoding).
 
-Install the exact release with:
+After publication is confirmed in the release evidence, install the exact release:
 
 ```sh
-python -m pip install cjson5==0.1.3
+python -m pip install cjson5==0.1.4
 ```
 
 For a source checkout, use Python 3.11+ and a C++14 compiler:
@@ -53,10 +52,10 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-The same rehearsed files are also available on TestPyPI:
+After the TestPyPI rehearsal passes, its exact files can be installed with:
 
 ```sh
-python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.3
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.4
 ```
 
 The wheel targets are GIL-enabled CPython 3.11–3.15 on:
@@ -187,42 +186,30 @@ encoding also took about one-third of its baseline time; Unicode gains were
 small. These local serialization measurements do not establish hs-utils HTTP
 throughput or MeteorJSON parity. [See the reports, profiling and verification evidence.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-response-encoding)
 
-### Published 0.1.3 comparison
+### 0.1.4 candidate comparison
 
-For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.3** (tag `v0.1.3`)
-was measured from source commit `0ce22f8` alongside seven reference
+For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.4** (planned tag `v0.1.4`)
+was measured from source commit `15ff5c0` alongside seven reference
 libraries, before publication. Each encode produces compact UTF-8 bytes. This
 cross-library harness retains its text-to-UTF-8 adapter for cjson5;
 direct `dumps_bytes` is measured separately in the service workload.
 
 | Library | Decode | Decode peak | Decoded size | Encode | Encode peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| orjson | 5.61 ms | 49.3 MiB | 7.39 MiB | 1.41 ms | 38.6 MiB |
-| msgspec | 6.09 ms | 45.5 MiB | 7.55 MiB | 1.77 ms | 39.4 MiB |
-| MeteorJSON | 6.33 ms | 49.2 MiB | 7.39 MiB | 2.11 ms | 39.0 MiB |
-| ujson | 8.43 ms | 48.7 MiB | 11.08 MiB | 6.74 ms | 39.9 MiB |
-| **cjson5 (0.1.3)** | 9.64 ms | 50.9 MiB | 7.03 MiB | 5.63 ms | 47.3 MiB |
-| python-rapidjson | 11.55 ms | 47.6 MiB | 7.55 MiB | 6.05 ms | 40.6 MiB |
-| Python’s `json` | 11.85 ms | 46.0 MiB | 7.55 MiB | 8.61 ms | 40.0 MiB |
-| pyjson5 | 12.86 ms | 49.0 MiB | 11.08 MiB | 11.06 ms | 39.3 MiB |
+| orjson | 5.96 ms | 49.3 MiB | 7.39 MiB | 1.43 ms | 38.7 MiB |
+| msgspec | 6.47 ms | 45.7 MiB | 7.55 MiB | 1.84 ms | 39.5 MiB |
+| MeteorJSON | 6.56 ms | 49.5 MiB | 7.39 MiB | 2.16 ms | 38.8 MiB |
+| ujson | 8.92 ms | 49.0 MiB | 11.08 MiB | 6.90 ms | 40.0 MiB |
+| **cjson5 (0.1.4)** | 10.12 ms | 51.2 MiB | 7.03 MiB | 5.93 ms | 48.8 MiB |
+| python-rapidjson | 12.24 ms | 47.7 MiB | 7.55 MiB | 6.22 ms | 40.6 MiB |
+| Python’s `json` | 12.36 ms | 46.1 MiB | 7.55 MiB | 8.91 ms | 40.3 MiB |
+| pyjson5 | 13.63 ms | 49.1 MiB | 11.08 MiB | 11.38 ms | 38.9 MiB |
 
 **Peak** includes the whole Python process. **Decoded size** estimates distinct
 returned objects, counting shared strings once. All rows come from the same
-2026-12-19 run on macOS arm64 with CPython 3.15.3: five timing rounds and three
+2026-12-20 run on macOS arm64 with CPython 3.15.3: five timing rounds and three
 memory probes per row. These are workload-specific medians, not a general speed
-guarantee. [See all workloads, build identity and measurement limits.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#013-candidate)
-
-Separate measurements of a **one-million-key object** against the 0.1.2 baseline
-showed **4.9–5.1% less peak memory** for 0.1.3:
-
-| Input | Decode before → 0.1.3 | Peak memory before → 0.1.3 |
-| --- | ---: | ---: |
-| str | 271.28 → 210.75 ms | 373.91 → 355.73 MiB |
-| UTF-8 bytes | 277.83 → 212.16 ms | 374.97 → 355.70 MiB |
-
-These compare the unchanged baseline with 0.1.3 on the same host/Python.
-Escaped and wider inputs retain owned native buffers; calls still buffer complete
-documents. [See the before/after reports and scope.](https://github.com/thomaspsk/cjson5/blob/main/docs/performance.md#large-object-input-copying)
+guarantee. [See all workloads, build identity and measurement limits.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-candidate)
 
 ## Contributing and development
 

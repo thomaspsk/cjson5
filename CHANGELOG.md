@@ -8,6 +8,9 @@
   avoiding UTF-32 expansion and UTF-8 conversion for long response strings.
 - Retain [response benchmarks and profiling evidence](docs/benchmarking.md#014-response-encoding)
   with unchanged formatting, callbacks, limits and async behavior.
+- Refresh the full eight-library suite and README for 0.1.4; keep historical
+  reports with their measured versions. Synchronize the native GIL-isolation
+  test's helper startup and give it a larger bounded execution window.
 
 Publication and portable-wheel validation are pending.
 
