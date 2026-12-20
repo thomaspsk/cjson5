@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.4 — planned, unpublished (tag v0.1.4)
+
+- Keep plain synchronous graphs on the callback-free native traversal when
+  `native_types` or `non_str_keys` is enabled but unused.
+- Keep all ASCII fields in byte storage and scan/copy unescaped runs in bulk,
+  avoiding UTF-32 expansion and UTF-8 conversion for long response strings.
+- Retain [response benchmarks and profiling evidence](docs/benchmarking.md#014-response-encoding)
+  with unchanged formatting, callbacks, limits and async behavior.
+
+Publication and portable-wheel validation are pending.
+
 ## 0.1.3 — PyPI stable release
 
 - Avoid a full native source copy when synchronously decoding unescaped Latin-1

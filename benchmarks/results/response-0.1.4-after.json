@@ -1,0 +1,336 @@
+{
+  "label": "v0.1.4-ascii",
+  "package_version": "0.1.4",
+  "python": "3.15.3 (main, Dec 18 2026, 15:38:09) [Clang 21.0.0 (clang-2100.5.3.3)]",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "metadata_redacted": true,
+  "git_commit": "328a8b0fbf10537003b173f02af4be172770028b",
+  "git_dirty": true,
+  "facade": "src/cjson5/__init__.py",
+  "extension": "_core.cpython-315-darwin.so",
+  "extension_sha256": "36dad14e1b3bfc7e2122f074af48a4dd06fd175a6f8f7cc68726fb47d967a0be",
+  "harness_sha256": "2af5553115aa279b100412d900b383a93f0bec86ae3e2ef854c244f2c9271e43",
+  "source_hashes": {
+    "src/cjson5/__init__.py": "a219789534b14d5f47a348be5413a125b4ce1701c5fda8f3d7e181fcd4af23ee",
+    "src/cjson5/__init__.pyi": "d188c17dfc90199ca5ad2225b0d279131ecfc2b3562d14d1ba2c889597fc8cbd",
+    "src/cjson5/_async.py": "2c8ba9e16a1e2abf8c08f851a6df75dbc26530002bbec925fcb4ded415353f69",
+    "src/cjson5/_encoder.py": "b018214904c18f9eea0eb7942c66414b39a8cf618cfeb264b8284a106258be05",
+    "src/native/async.cpp": "452703f20e36d71c77c918ad0f6829f5c41662567d2f50bc3b4e407b6b423a14",
+    "src/native/encoder.cpp": "9beca459cf2a6c296c5e8ac4648c56e93cdfbf0774d393fa80e4b65d5742d1ae",
+    "src/native/encoder.hpp": "3f7a4b2c7e1f10a69990ab82bbb5c3b9178a49df9c4dd50b6634cbd681f60a50",
+    "src/native/parser.cpp": "cd0f5785c12c229a18bf6d600040bd6a0f9ea301e7124a29f89b4c7bd8d0ceae",
+    "src/native/parser.hpp": "2a0d6bda41c2dd28155a1501d84f2691523c2e8f2d898461995ce6469cf9061e",
+    "src/native/python.cpp": "be0fef8435f68110f63b031afd83aa0a8757287cacaa19ca83c935768af133e7",
+    "src/native/unicode.hpp": "472d23e22e3627a0946a661321253680dcf7b2ccab172891b158d9173d350c25"
+  },
+  "fingerprints": {
+    "small": {
+      "chars": 20,
+      "bytes": 20,
+      "sha256": "2bc34c605b60a4c7a44e93b7f7e984303c49a716feef0cf6e4656a1fe1055957"
+    },
+    "page": {
+      "chars": 84291,
+      "bytes": 84291,
+      "sha256": "298e391a65f1f326d00d45c6cf2fb2cbd49deff65703d95e4d2b3d3c62d09d87"
+    },
+    "large": {
+      "chars": 843891,
+      "bytes": 843891,
+      "sha256": "3cd26e3a85e6ea84e053ef47943151459e59ca92f3c4678e43d5794039b43ce6"
+    },
+    "native_page": {
+      "chars": 84291,
+      "bytes": 84291,
+      "sha256": "1b7071b777878ea043ac2c7f2376f24f7cdb0990e44747a2e1ce6f2a2192be64"
+    },
+    "escaped_page": {
+      "chars": 100291,
+      "bytes": 100291,
+      "sha256": "820717f4551802ff57eee9d1db39aa7d034905545dca5a4d64130a6a8adfffdd"
+    },
+    "unicode_page": {
+      "chars": 79291,
+      "bytes": 179291,
+      "sha256": "6d99982ea8729ba709554d92eb03b5f6c3593d391fe777e4aa413a35f79f98cf"
+    }
+  },
+  "loops": {
+    "small/str/base": 39919,
+    "small/str/native_types": 39607,
+    "small/str/non_str_keys": 39387,
+    "small/str/both": 38072,
+    "small/bytes/base": 40616,
+    "small/bytes/native_types": 40149,
+    "small/bytes/non_str_keys": 40632,
+    "small/bytes/both": 38840,
+    "page/str/base": 584,
+    "page/str/native_types": 565,
+    "page/str/non_str_keys": 591,
+    "page/str/both": 570,
+    "page/bytes/base": 601,
+    "page/bytes/native_types": 590,
+    "page/bytes/non_str_keys": 598,
+    "page/bytes/both": 589,
+    "large/str/base": 58,
+    "large/str/native_types": 60,
+    "large/str/non_str_keys": 59,
+    "large/str/both": 59,
+    "large/bytes/base": 62,
+    "large/bytes/native_types": 63,
+    "large/bytes/non_str_keys": 64,
+    "large/bytes/both": 63,
+    "native_page/str/base": 244,
+    "native_page/bytes/base": 253,
+    "escaped_page/str/base": 220,
+    "escaped_page/bytes/base": 224,
+    "unicode_page/str/base": 133,
+    "unicode_page/bytes/base": 179
+  },
+  "samples_us": {
+    "small/str/base": [
+      1.2328465141912373,
+      1.2365122873819485,
+      1.2408439590170095,
+      1.2388440842706478,
+      1.2422478519000977
+    ],
+    "small/str/native_types": [
+      1.2688697704951146,
+      1.2821944353270887,
+      1.2753174943823062,
+      1.2785250587017447,
+      1.2663386522584392
+    ],
+    "small/str/non_str_keys": [
+      1.2650282326656004,
+      1.2830883286363521,
+      1.289968771422043,
+      1.2787139919262702,
+      1.271739406403128
+    ],
+    "small/str/both": [
+      1.2982047173776003,
+      1.3117503414582896,
+      1.3022770540029418,
+      1.3009353067871403,
+      1.2959731823912586
+    ],
+    "small/bytes/base": [
+      1.2251288654717352,
+      1.2417263639944849,
+      1.2356327309434705,
+      1.2406912792987985,
+      1.2303761571794367
+    ],
+    "small/bytes/native_types": [
+      1.2663329099105831,
+      1.2845037485367008,
+      1.265278487633565,
+      1.2792006027547387,
+      1.260314702732322
+    ],
+    "small/bytes/non_str_keys": [
+      1.2647769492025989,
+      1.286583456389053,
+      1.3145037655050207,
+      1.2893439899586534,
+      1.2656977997637329
+    ],
+    "small/bytes/both": [
+      1.2925388259526263,
+      1.3137304840370752,
+      1.2868477600411945,
+      2.001121060762101,
+      1.2989368949536562
+    ],
+    "page/str/base": [
+      85.08140582191781,
+      86.56456849315069,
+      84.81906335616438,
+      104.24179452054794,
+      85.29694691780823
+    ],
+    "page/str/native_types": [
+      86.57138584070796,
+      86.58333274336283,
+      84.77536814159292,
+      86.0679203539823,
+      85.51290619469026
+    ],
+    "page/str/non_str_keys": [
+      85.76600338409476,
+      85.65453976311336,
+      86.21905076142131,
+      85.65707952622674,
+      85.19881556683586
+    ],
+    "page/str/both": [
+      86.08187192982456,
+      85.53406315789474,
+      85.68201754385964,
+      85.78845087719299,
+      86.175
+    ],
+    "page/bytes/base": [
+      82.30192678868552,
+      82.74070881863561,
+      81.92547254575707,
+      81.52426455906823,
+      82.4925823627288
+    ],
+    "page/bytes/native_types": [
+      82.66433559322034,
+      82.08206101694915,
+      82.00607457627119,
+      82.22146949152543,
+      82.68785254237288
+    ],
+    "page/bytes/non_str_keys": [
+      83.48376588628763,
+      82.12973913043479,
+      81.66464715719063,
+      82.69042642140468,
+      83.04062207357859
+    ],
+    "page/bytes/both": [
+      85.90916808149406,
+      81.46201188455008,
+      81.6752258064516,
+      82.2951324278438,
+      81.75523599320883
+    ],
+    "large/str/base": [
+      830.9375,
+      815.1214137931034,
+      825.7334827586207,
+      818.8175344827586,
+      827.3548965517242
+    ],
+    "large/str/native_types": [
+      826.8729166666666,
+      825.7819333333333,
+      823.29375,
+      825.44375,
+      827.5826500000001
+    ],
+    "large/str/non_str_keys": [
+      822.3488644067796,
+      818.0381355932203,
+      817.9244406779661,
+      824.3764237288135,
+      824.8474576271187
+    ],
+    "large/str/both": [
+      827.5861525423729,
+      824.0649830508474,
+      816.7153898305085,
+      822.3771186440678,
+      822.9519830508474
+    ],
+    "large/bytes/base": [
+      793.4395161290322,
+      790.6297096774194,
+      785.1707096774194,
+      791.0376290322581,
+      799.3844032258064
+    ],
+    "large/bytes/native_types": [
+      791.4669365079365,
+      792.8201111111111,
+      785.2367619047619,
+      789.6005396825396,
+      789.0416666666666
+    ],
+    "large/bytes/non_str_keys": [
+      791.64128125,
+      786.47265625,
+      788.853515625,
+      789.90884375,
+      798.044921875
+    ],
+    "large/bytes/both": [
+      788.9160158730159,
+      795.0621746031745,
+      791.8055555555555,
+      790.2619047619047,
+      791.1388888888889
+    ],
+    "native_page/str/base": [
+      199.7884221311475,
+      198.5216844262295,
+      198.34460655737706,
+      197.04303278688525,
+      199.81420491803277
+    ],
+    "native_page/bytes/base": [
+      195.30813438735177,
+      197.42374703557311,
+      195.75066007905139,
+      195.4690395256917,
+      195.46640316205531
+    ],
+    "escaped_page/str/base": [
+      225.30606363636363,
+      226.24280454545453,
+      225.0340909090909,
+      225.78257727272728,
+      225.49337272727274
+    ],
+    "escaped_page/bytes/base": [
+      220.51376339285713,
+      224.33500892857143,
+      220.6136517857143,
+      222.29594642857143,
+      221.46037946428572
+    ],
+    "unicode_page/str/base": [
+      364.1453609022556,
+      367.7838345864661,
+      362.18609022556393,
+      368.48653383458645,
+      365.5090827067669
+    ],
+    "unicode_page/bytes/base": [
+      273.5286312849162,
+      278.0893854748603,
+      274.44250279329606,
+      280.0074469273743,
+      273.05190502793295
+    ]
+  },
+  "median_us": {
+    "small/str/base": 1.2388440842706478,
+    "small/str/native_types": 1.2753174943823062,
+    "small/str/non_str_keys": 1.2787139919262702,
+    "small/str/both": 1.3009353067871403,
+    "small/bytes/base": 1.2356327309434705,
+    "small/bytes/native_types": 1.2663329099105831,
+    "small/bytes/non_str_keys": 1.286583456389053,
+    "small/bytes/both": 1.2989368949536562,
+    "page/str/base": 85.29694691780823,
+    "page/str/native_types": 86.0679203539823,
+    "page/str/non_str_keys": 85.65707952622674,
+    "page/str/both": 85.78845087719299,
+    "page/bytes/base": 82.30192678868552,
+    "page/bytes/native_types": 82.22146949152543,
+    "page/bytes/non_str_keys": 82.69042642140468,
+    "page/bytes/both": 81.75523599320883,
+    "large/str/base": 825.7334827586207,
+    "large/str/native_types": 825.7819333333333,
+    "large/str/non_str_keys": 822.3488644067796,
+    "large/str/both": 822.9519830508474,
+    "large/bytes/base": 791.0376290322581,
+    "large/bytes/native_types": 789.6005396825396,
+    "large/bytes/non_str_keys": 789.90884375,
+    "large/bytes/both": 791.1388888888889,
+    "native_page/str/base": 198.5216844262295,
+    "native_page/bytes/base": 195.4690395256917,
+    "escaped_page/str/base": 225.49337272727274,
+    "escaped_page/bytes/base": 221.46037946428572,
+    "unicode_page/str/base": 365.5090827067669,
+    "unicode_page/bytes/base": 274.44250279329606
+  },
+  "build_log_sha256": "7668c12e39ed183bb3a3949b785a44199567957ab8c6c9552d568ab4b37f5ead",
+  "build_command": "python setup.py build_ext --inplace --force"
+}

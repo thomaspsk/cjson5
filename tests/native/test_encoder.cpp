@@ -103,6 +103,24 @@ int main() {
     mixed.ascii.resize(4);
     mixed.ascii[0] = static_cast<char>(0xff);
     fails<std::invalid_argument>([&]{ render_utf8(mixed, options); });
+    for (const auto size : {33, 65535, 65536, 65537}) {
+        Builtins ascii;
+        ascii.append({Builtins::ascii_tag, size});
+        ascii.ascii.assign(size, 'a');
+        for (const auto invalid : {0x80, 0xff}) {
+            ascii.ascii.back() = static_cast<char>(invalid);
+            fails<std::invalid_argument>([&]{ render_utf8(ascii, options); });
+            fails<std::invalid_argument>([&]{ render(ascii, options); });
+        }
+        ascii.ascii.back() = '\n';
+        const auto escaped = "\"" + std::string(size - 1, 'a') + "\\n\"";
+        check(render_utf8(ascii, options) == escaped);
+        check(render(ascii, options) == std::u32string(escaped.begin(), escaped.end()));
+        options.max_size = escaped.size() - 1;
+        fails<OutputSizeError>([&]{ render_utf8(ascii, options); });
+        fails<OutputSizeError>([&]{ render(ascii, options); });
+        options = EncodeOptions{};
+    }
     auto deep = snapshot(parse(std::u32string(10000, U'[') + U"null" + std::u32string(10000, U']'), 10000));
     check(render(deep, options).size() == 20004);
     auto bad = original;
@@ -126,9 +144,10 @@ int main() {
         doc.nodes.push_back({Kind::object, {}, {1}, {U""}});
         doc.nodes.push_back({Kind::string, {}, {}, {}});
         for (int j = 0, n = rng() % 40; j < n; ++j) {
-            doc.nodes[0].keys[0].push_back(static_cast<char32_t>(rng() % 0x110000));
+            const auto alphabet = iteration % 4 ? 0x110000 : 128;
+            doc.nodes[0].keys[0].push_back(static_cast<char32_t>(rng() % alphabet));
             // Exclude surrogate pairs here; isolated escaped pairs intentionally combine.
-            auto c = static_cast<char32_t>(rng() % 0x110000);
+            auto c = static_cast<char32_t>(rng() % alphabet);
             if (c >= 0xd800 && c <= 0xdfff) c = U'\0';
             doc.nodes[1].text.push_back(c);
         }
@@ -142,6 +161,20 @@ int main() {
                          {Kind::string, static_cast<long long>(value.size())}}, key + value};
         check(render(fields, options) == text);
         check(render_utf8(fields, options) == render_utf8(doc, options));
+        if (iteration % 4 == 0) {
+            Builtins ascii;
+            ascii.append({Kind::object, 1});
+            ascii.append({Builtins::ascii_tag, static_cast<long long>(key.size())});
+            ascii.append({Builtins::ascii_tag, static_cast<long long>(value.size())});
+            ascii.ascii.assign(key.begin(), key.end());
+            ascii.ascii.append(value.begin(), value.end());
+            check(render(ascii, options) == text);
+            check(render_utf8(ascii, options) == render_utf8(doc, options));
+            options.max_size = text.size() - 1;
+            fails<OutputSizeError>([&]{ render_utf8(ascii, options); });
+            fails<OutputSizeError>([&]{ render(ascii, options); });
+            options.max_size = static_cast<std::size_t>(-1);
+        }
         const auto decoded = snapshot(parse(text));
         check(decoded.nodes[1].text == doc.nodes[1].text);
         options.max_size = text.size() - 1;

@@ -38,6 +38,9 @@ The tagged build and all five architecture installation suites passed. See the
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
 for publication status, artifact hashes and verification results.
 
+The source checkout is preparing **0.1.4** (planned tag `v0.1.4`, unpublished),
+with [response-encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-response-encoding).
+
 Install the exact release with:
 
 ```sh
@@ -165,6 +168,26 @@ your wire contract. Without opt-in conversion, `default` retains its customizati
 role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md).
 
 ## Speed and memory
+
+Planned **0.1.4** (tag `v0.1.4`, unpublished) removes the extra conversion
+traversal when `native_types` or `non_str_keys` is enabled on plain data, and
+avoids UTF-32 expansion for long ASCII response fields. A focused before/after
+benchmark with both flags enabled measured:
+
+| Synthetic response | Baseline | 0.1.4 candidate |
+| --- | ---: | ---: |
+| Small response | 2.29 µs | 1.30 µs |
+| 84 KB page | 290 µs | 86 µs |
+| 844 KB response | 2.89 ms | 0.82 ms |
+
+These are medians of five samples on macOS arm64 with CPython 3.15.3, using
+`dumps`, compact separators, `ensure_ascii=False` and `allow_nan=False`.
+The baseline and candidate have identical output hashes. Flag-free large
+encoding also took about one-third of its baseline time; Unicode gains were
+small. These local serialization measurements do not establish hs-utils HTTP
+throughput or MeteorJSON parity. [See the reports, profiling and verification evidence.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-response-encoding)
+
+### Published 0.1.3 comparison
 
 For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.3** (tag `v0.1.3`)
 was measured from source commit `0ce22f8` alongside seven reference

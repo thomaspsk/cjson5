@@ -119,8 +119,8 @@ holds its kind and one value, such as a container's child count or a string's
 length. The encoder packs a tag and a signed 24-bit value into each entry.
 The lowest 24-bit value marks the next full-width value in a separate array.
 This preserves large integers, decimal coefficients, counts and lengths.
-Keys immediately precede their values. ASCII keys and strings up to 32
-characters share a byte buffer. Other strings and fallback float spellings
+Keys immediately precede their values. ASCII keys and strings of any length
+share a byte buffer. Other strings and fallback float spellings
 share a UTF-32 buffer. All buffers belong to the call. Signed integers
 stay numeric until rendering, which converts their unsigned magnitudes to
 decimal, including the minimum signed value. The call arguments
@@ -144,7 +144,9 @@ float keys and the async encoder, keeps Python's numeric policy.
 
 Sorting, duplicate rejection, max_size or max_int_digits select the general
 snapshot from the start. A default callback no longer disables compact storage.
-Common service options can enter the binding directly; other eligible graphs
+Common service options first try callback-free traversal even when native-type
+or extended-key conversion is enabled; plain graphs need no conversion policy.
+Other eligible graphs
 can start with a callback-free attempt. Unsupported graphs use an owned native
 task stack when sorting, skipping and explicit limits do not require the general
 policy. Dict/list/tuple parents are shallow-copied before child callbacks;
@@ -204,7 +206,10 @@ The async worker retains UTF-32 output for its existing
 bounded character transfers. Both instantiate the same formatting logic,
 including surrogate escaping, cancellation checks and character-based size
 limits. Quoted ASCII fields up to 32 characters are checked and copied in
-one pass when no escaping is needed. Other fields use the full escape rules.
+one pass when no escaping is needed. Longer ASCII fields use bounded,
+vectorizable escape checks and bulk byte copies for unescaped runs, with
+scalar escaping for chunks containing special characters. Bare ASCII keys
+share the Unicode identifier rules. Other fields use the full escape rules.
 Unescaped string runs and Unicode escapes are appended in batches.
 On the general path the Python snapshot and native arena coexist during rendering.
 Graph traversal, number conversions, copying and Python str construction retain the GIL.

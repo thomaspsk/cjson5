@@ -14,6 +14,35 @@ import cjson5
 
 
 class RemainingServiceTests(unittest.TestCase):
+    def test_unused_native_options_keep_callback_free_traversal(self):
+        options = dict(ensure_ascii=False, allow_nan=False, separators=(',', ':'))
+        shared = {'long': 'π😀' * 40, 'values': [None, True, -0.0, 123]}
+        value = [shared, shared, {'short': 'text'}]
+        for encode in (cjson5.dumps, cjson5.dumps_bytes):
+            expected = encode(value, **options)
+            for flags in ({'native_types': True}, {'non_str_keys': True},
+                          {'native_types': True, 'non_str_keys': True}):
+                # The conversion configuration is unnecessary for a graph
+                # whose values and keys are all exact builtins.
+                with patch('cjson5._encoder._native_config', side_effect=AssertionError('conversion')):
+                    self.assertEqual(expected, encode(value, default=self.fail, **options, **flags))
+
+    def test_late_native_fallback_preserves_callbacks_and_parent_snapshots(self):
+        sentinel = object()
+        uid = UUID(int=123)
+        for encode in (cjson5.dumps, cjson5.dumps_bytes):
+            value = [{'prefix': 'π😀' * 40}] * 20 + [sentinel, {uid: uid}]
+            calls = []
+            def default(obj):
+                self.assertIs(obj, sentinel)
+                calls.append(obj)
+                value.clear()
+                return 'replacement'
+            output = encode(value, native_types=True, non_str_keys=True, default=default)
+            expected = [{'prefix': 'π😀' * 40}] * 20 + ['replacement', {str(uid): str(uid)}]
+            self.assertEqual(expected, json.loads(output))
+            self.assertEqual([sentinel], calls)
+
     def test_configured_calls_bypass_python_snapshot(self):
         options=dict(ensure_ascii=False,allow_nan=False,separators=(',',':'))
         for encode in (cjson5.dumps,cjson5.dumps_bytes):

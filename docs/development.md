@@ -27,6 +27,10 @@ historical reports do not establish support for an untested runtime or platform.
 
 ## Known limits and follow-up work
 
+- Planned **0.1.4** (tag `v0.1.4`, unpublished) removes unused native-option
+  traversal overhead and accelerates long ASCII response fields. See
+  [response encoding](benchmarking.md#014-response-encoding) for local
+  correctness, sanitizer and benchmark evidence; portable validation is pending.
 - Service benchmarks are synthetic serialization timings, not a rerun of the real
   hs-utils aiohttp workload; see [performance](performance.md#service-response-workloads).
 - Default sync decoding borrows unescaped Latin-1 input through parsing and

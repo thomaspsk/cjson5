@@ -25,6 +25,15 @@ bool identifier(TextView text, bool ascii, const std::atomic<bool>* cancel) {
 void append_range(std::u32string& text, const char32_t* data, std::size_t count) {
     text.append(data, count);
 }
+void append_ascii(std::string& text, const char* data, std::size_t count) {
+    text.append(data, count);
+}
+void append_ascii(std::u32string& text, const char* data, std::size_t count) {
+    const auto start = text.size();
+    text.resize(start + count);
+    // The caller has validated every byte as ASCII.
+    std::copy_n(data, count, text.begin() + start);
+}
 void append_range(std::string& text, const char32_t* data, std::size_t count) {
     char bytes[4096];
     std::size_t used = 0;
@@ -137,6 +146,49 @@ public:
         field[size + 1] = field[0];
         ascii(field, size + 2);
         return true;
+    }
+    void quoted_ascii(const char* data, std::size_t size) {
+        const auto quote = opts.single_quotes ? '\'' : '"';
+        if (short_ascii(data, size, quote)) return;
+        ascii(quote);
+        auto run = [&](const char* start, std::size_t count) {
+            poll(count); room(count);
+            append_ascii(text, start, count);
+            characters += count;
+        };
+        for (std::size_t base = 0; base < size;) {
+            check_cancel(cancel);
+            const auto count = std::min<std::size_t>(65536, size - base);
+            const auto* chunk = data + base;
+            // No early exits: compilers can vectorize this validation. Most
+            // response text needs only one scan and a bulk byte copy.
+            unsigned special = 0;
+            for (std::size_t i = 0; i < count; ++i) {
+                const auto c = static_cast<unsigned char>(chunk[i]);
+                special |= (c < 0x20) | (c > 0x7f) | (c == quote) | (c == '\\');
+            }
+            if (!special) run(chunk, count);
+            else {
+                std::size_t start = 0;
+                for (std::size_t i = 0; i < count; ++i) {
+                    const auto c = static_cast<unsigned char>(chunk[i]);
+                    if (c > 0x7f) throw std::invalid_argument("Invalid ASCII field");
+                    if (c >= 0x20 && c != quote && c != '\\') continue;
+                    if (i != start) run(chunk + start, i - start);
+                    if (c == quote || c == '\\') { ascii('\\'); ascii(c); }
+                    else if (c == '\b') add(U"\\b");
+                    else if (c == '\f') add(U"\\f");
+                    else if (c == '\n') add(U"\\n");
+                    else if (c == '\r') add(U"\\r");
+                    else if (c == '\t') add(U"\\t");
+                    else hex(c);
+                    start = i + 1;
+                }
+                if (start != count) run(chunk + start, count - start);
+            }
+            base += count;
+        }
+        ascii(quote);
     }
     void quoted(TextView s, bool bare = false) {
         const auto quote = opts.single_quotes ? U'\'' : U'"';
@@ -421,24 +473,28 @@ Text render_builtins(const Builtins& doc, const EncodeOptions& opts) {
             else out.quoted(view);
             return;
         }
-        if (token.value < 0 || token.value > static_cast<long long>(Builtins::short_limit) ||
-            static_cast<std::size_t>(token.value) > doc.ascii.size() - narrow)
+        if (token.value < 0 ||
+            static_cast<unsigned long long>(token.value) > doc.ascii.size() - narrow)
             throw std::invalid_argument("Invalid ASCII field");
         const auto count = static_cast<std::size_t>(token.value);
         const auto* data = doc.ascii.data() + narrow;
         narrow += count;
-        const auto quote = opts.single_quotes ? U'\'' : U'"';
-        if ((!key || opts.quote_keys) && out.short_ascii(data, count, quote)) {
+        if (!key || opts.quote_keys) {
+            out.quoted_ascii(data, count);
             if (key) out.separator(opts.key_separator);
             return;
         }
-        char32_t field[Builtins::short_limit];
+        // Bare-key formatting shares the Unicode identifier policy. Keep
+        // common short keys on the stack, with bounded heap storage otherwise.
+        char32_t short_field[Builtins::short_limit];
+        std::u32string long_field;
+        if (count > Builtins::short_limit) long_field.resize(count);
+        auto* field = count <= Builtins::short_limit ? short_field : &long_field[0];
         for (std::size_t i = 0; i < count; ++i) {
             field[i] = static_cast<unsigned char>(data[i]);
             if (field[i] > 0x7f) throw std::invalid_argument("Invalid ASCII field");
         }
-        if (key) out.key({field, count});
-        else out.quoted({field, count});
+        out.key({field, count});
     };
     std::u32string literal;
     do {

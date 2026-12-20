@@ -1,0 +1,336 @@
+{
+  "label": "v0.1.4-flags",
+  "package_version": "0.1.4",
+  "python": "3.15.3 (main, Dec 18 2026, 15:38:09) [Clang 21.0.0 (clang-2100.5.3.3)]",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "metadata_redacted": true,
+  "git_commit": "328a8b0fbf10537003b173f02af4be172770028b",
+  "git_dirty": true,
+  "facade": "src/cjson5/__init__.py",
+  "extension": "_core.cpython-315-darwin.so",
+  "extension_sha256": "6b83fd436d2788199db2340e9b211812337aac4e662b01a04536673b099fc0d9",
+  "harness_sha256": "2af5553115aa279b100412d900b383a93f0bec86ae3e2ef854c244f2c9271e43",
+  "source_hashes": {
+    "src/cjson5/__init__.py": "a219789534b14d5f47a348be5413a125b4ce1701c5fda8f3d7e181fcd4af23ee",
+    "src/cjson5/__init__.pyi": "d188c17dfc90199ca5ad2225b0d279131ecfc2b3562d14d1ba2c889597fc8cbd",
+    "src/cjson5/_async.py": "2c8ba9e16a1e2abf8c08f851a6df75dbc26530002bbec925fcb4ded415353f69",
+    "src/cjson5/_encoder.py": "b018214904c18f9eea0eb7942c66414b39a8cf618cfeb264b8284a106258be05",
+    "src/native/async.cpp": "452703f20e36d71c77c918ad0f6829f5c41662567d2f50bc3b4e407b6b423a14",
+    "src/native/encoder.cpp": "54e11c8910bfa8b95d802395f583c39a756e29afedd16bcb48de9a47d3ed3056",
+    "src/native/encoder.hpp": "7b2a0d37b47bfb2cc56a027cbb7ce2c4092a4a4f693374d61c75bec34033fab5",
+    "src/native/parser.cpp": "cd0f5785c12c229a18bf6d600040bd6a0f9ea301e7124a29f89b4c7bd8d0ceae",
+    "src/native/parser.hpp": "2a0d6bda41c2dd28155a1501d84f2691523c2e8f2d898461995ce6469cf9061e",
+    "src/native/python.cpp": "4c9126e10e88394db342de76dd6956eed3974c6fe621bca7c5cb5b858a317236",
+    "src/native/unicode.hpp": "472d23e22e3627a0946a661321253680dcf7b2ccab172891b158d9173d350c25"
+  },
+  "fingerprints": {
+    "small": {
+      "chars": 20,
+      "bytes": 20,
+      "sha256": "2bc34c605b60a4c7a44e93b7f7e984303c49a716feef0cf6e4656a1fe1055957"
+    },
+    "page": {
+      "chars": 84291,
+      "bytes": 84291,
+      "sha256": "298e391a65f1f326d00d45c6cf2fb2cbd49deff65703d95e4d2b3d3c62d09d87"
+    },
+    "large": {
+      "chars": 843891,
+      "bytes": 843891,
+      "sha256": "3cd26e3a85e6ea84e053ef47943151459e59ca92f3c4678e43d5794039b43ce6"
+    },
+    "native_page": {
+      "chars": 84291,
+      "bytes": 84291,
+      "sha256": "1b7071b777878ea043ac2c7f2376f24f7cdb0990e44747a2e1ce6f2a2192be64"
+    },
+    "escaped_page": {
+      "chars": 100291,
+      "bytes": 100291,
+      "sha256": "820717f4551802ff57eee9d1db39aa7d034905545dca5a4d64130a6a8adfffdd"
+    },
+    "unicode_page": {
+      "chars": 79291,
+      "bytes": 179291,
+      "sha256": "6d99982ea8729ba709554d92eb03b5f6c3593d391fe777e4aa413a35f79f98cf"
+    }
+  },
+  "loops": {
+    "small/str/base": 40775,
+    "small/str/native_types": 39968,
+    "small/str/non_str_keys": 40103,
+    "small/str/both": 38850,
+    "small/bytes/base": 40406,
+    "small/bytes/native_types": 40042,
+    "small/bytes/non_str_keys": 40151,
+    "small/bytes/both": 39684,
+    "page/str/base": 197,
+    "page/str/native_types": 201,
+    "page/str/non_str_keys": 200,
+    "page/str/both": 203,
+    "page/bytes/base": 203,
+    "page/bytes/native_types": 202,
+    "page/bytes/non_str_keys": 203,
+    "page/bytes/both": 204,
+    "large/str/base": 20,
+    "large/str/native_types": 20,
+    "large/str/non_str_keys": 19,
+    "large/str/both": 20,
+    "large/bytes/base": 20,
+    "large/bytes/native_types": 20,
+    "large/bytes/non_str_keys": 20,
+    "large/bytes/both": 20,
+    "native_page/str/base": 137,
+    "native_page/bytes/base": 137,
+    "escaped_page/str/base": 122,
+    "escaped_page/bytes/base": 123,
+    "unicode_page/str/base": 130,
+    "unicode_page/bytes/base": 174
+  },
+  "samples_us": {
+    "small/str/base": [
+      1.2308992519926425,
+      1.2346873083997547,
+      1.2319671122011036,
+      1.2367290006131209,
+      1.2330931943592889
+    ],
+    "small/str/native_types": [
+      1.2639611689351482,
+      1.2595607736188952,
+      1.2860726080864693,
+      1.2673044685748598,
+      1.281310448358687
+    ],
+    "small/str/non_str_keys": [
+      1.281848215844201,
+      1.2521860209959355,
+      1.2664337082013815,
+      1.275645413061367,
+      1.2672410293494252
+    ],
+    "small/str/both": [
+      1.2932614671814673,
+      1.2847458172458173,
+      1.296354568854569,
+      1.2994294208494208,
+      1.2956671042471042
+    ],
+    "small/bytes/base": [
+      1.2178244815126467,
+      1.2069948522496659,
+      1.233308988764045,
+      1.215348586843538,
+      1.2163447260307876
+    ],
+    "small/bytes/native_types": [
+      1.2617876229958545,
+      1.2562871484940812,
+      1.284933120223765,
+      1.2774690824634134,
+      1.2534744767993606
+    ],
+    "small/bytes/non_str_keys": [
+      1.249471793977734,
+      1.2577499190555652,
+      1.2837216507683495,
+      1.271204328659311,
+      1.2678451346168216
+    ],
+    "small/bytes/both": [
+      1.2781883126700937,
+      1.2811523535933877,
+      1.2954780264086283,
+      1.2948564408829755,
+      1.2846455750428383
+    ],
+    "page/str/base": [
+      248.77115228426396,
+      248.25676649746194,
+      251.37288324873097,
+      253.84475634517764,
+      248.68379695431472
+    ],
+    "page/str/native_types": [
+      247.11691542288557,
+      249.3934527363184,
+      251.28710447761196,
+      253.91480099502488,
+      249.2309303482587
+    ],
+    "page/str/non_str_keys": [
+      247.81229000000002,
+      249.40395999999998,
+      251.73729,
+      496.05021,
+      249.408335
+    ],
+    "page/str/both": [
+      247.41379310344828,
+      249.7411724137931,
+      249.45977339901478,
+      254.214078817734,
+      249.75143842364534
+    ],
+    "page/bytes/base": [
+      245.30069950738917,
+      248.85672906403943,
+      247.85652709359607,
+      246.40989162561576,
+      247.33128078817734
+    ],
+    "page/bytes/native_types": [
+      244.81580198019802,
+      246.66584158415841,
+      248.32508415841585,
+      246.24525742574258,
+      245.57446534653465
+    ],
+    "page/bytes/non_str_keys": [
+      243.2288620689655,
+      246.8485221674877,
+      245.9310344827586,
+      250.9786551724138,
+      245.32450738916256
+    ],
+    "page/bytes/both": [
+      243.6546176470588,
+      248.32475490196077,
+      245.96936274509804,
+      248.01654411764704,
+      245.14583333333334
+    ],
+    "large/str/base": [
+      2470.3625,
+      2490.7832999999996,
+      2437.01045,
+      2555.2770499999997,
+      2448.78125
+    ],
+    "large/str/native_types": [
+      2447.2875,
+      2494.08125,
+      2439.3083500000002,
+      2470.2853999999998,
+      2442.14585
+    ],
+    "large/str/non_str_keys": [
+      2447.6644736842104,
+      2467.6403684210527,
+      2443.64252631579,
+      2480.9868421052633,
+      2495.6600526315788
+    ],
+    "large/str/both": [
+      2480.27915,
+      2497.0978999999998,
+      2475.35835,
+      2483.46875,
+      2494.24375
+    ],
+    "large/bytes/base": [
+      2427.94375,
+      2464.43125,
+      2434.21875,
+      2440.125,
+      2439.45835
+    ],
+    "large/bytes/native_types": [
+      2438.45835,
+      2441.21875,
+      2435.6208500000002,
+      2452.1042,
+      2427.675
+    ],
+    "large/bytes/non_str_keys": [
+      2447.05625,
+      2448.425,
+      2448.40415,
+      2442.21875,
+      2451.44375
+    ],
+    "large/bytes/both": [
+      2441.05,
+      2439.85415,
+      2454.15,
+      2429.15415,
+      2412.34375
+    ],
+    "native_page/str/base": [
+      352.71229197080294,
+      359.3695255474452,
+      361.27828467153284,
+      362.29774452554744,
+      354.5769489051095
+    ],
+    "native_page/bytes/base": [
+      351.84093430656935,
+      356.8625328467153,
+      350.1432481751825,
+      357.42974452554745,
+      350.6864306569343
+    ],
+    "escaped_page/str/base": [
+      395.922131147541,
+      394.7086721311475,
+      395.2441967213115,
+      395.8569016393443,
+      393.48668032786884
+    ],
+    "escaped_page/bytes/base": [
+      394.8560325203252,
+      392.7259512195122,
+      389.6493902439025,
+      393.17039024390243,
+      391.91598373983743
+    ],
+    "unicode_page/str/base": [
+      381.2929461538462,
+      380.20544615384614,
+      379.07211538461536,
+      374.9701923076923,
+      377.1262846153846
+    ],
+    "unicode_page/bytes/base": [
+      287.177683908046,
+      284.6621206896552,
+      289.2162356321839,
+      286.1067988505747,
+      290.48611494252873
+    ]
+  },
+  "median_us": {
+    "small/str/base": 1.2330931943592889,
+    "small/str/native_types": 1.2673044685748598,
+    "small/str/non_str_keys": 1.2672410293494252,
+    "small/str/both": 1.2956671042471042,
+    "small/bytes/base": 1.2163447260307876,
+    "small/bytes/native_types": 1.2617876229958545,
+    "small/bytes/non_str_keys": 1.2678451346168216,
+    "small/bytes/both": 1.2846455750428383,
+    "page/str/base": 248.77115228426396,
+    "page/str/native_types": 249.3934527363184,
+    "page/str/non_str_keys": 249.408335,
+    "page/str/both": 249.7411724137931,
+    "page/bytes/base": 247.33128078817734,
+    "page/bytes/native_types": 246.24525742574258,
+    "page/bytes/non_str_keys": 245.9310344827586,
+    "page/bytes/both": 245.96936274509804,
+    "large/str/base": 2470.3625,
+    "large/str/native_types": 2447.2875,
+    "large/str/non_str_keys": 2467.6403684210527,
+    "large/str/both": 2483.46875,
+    "large/bytes/base": 2439.45835,
+    "large/bytes/native_types": 2438.45835,
+    "large/bytes/non_str_keys": 2448.40415,
+    "large/bytes/both": 2439.85415,
+    "native_page/str/base": 359.3695255474452,
+    "native_page/bytes/base": 351.84093430656935,
+    "escaped_page/str/base": 395.2441967213115,
+    "escaped_page/bytes/base": 392.7259512195122,
+    "unicode_page/str/base": 379.07211538461536,
+    "unicode_page/bytes/base": 287.177683908046
+  },
+  "build_log_sha256": "b701fdcd96457fc7cee0c3a3b60de63603e415a4e49f4299cbddc70daa6a1e83",
+  "build_command": "python -m pip install --no-build-isolation --no-deps -e ."
+}
