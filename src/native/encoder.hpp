@@ -22,7 +22,7 @@ struct Document {
 // Exact builtins arrive in preorder. Object keys are string tokens immediately
 // before their values. Text is concatenated in token order, without terminators.
 struct Builtins {
-    // Ordinary tags are Kind values. Short ASCII strings have their own
+    // Ordinary tags are Kind values. ASCII strings have their own
     // tag. Fixed decimal tags include their sign and number of places.
     enum : unsigned { ascii_tag = 8, positive_decimal = 32, negative_decimal = 64 };
     static_assert(static_cast<unsigned>(Kind::null) < ascii_tag, "Overlapping builtin tags");

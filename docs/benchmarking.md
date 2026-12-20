@@ -1,8 +1,10 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-The [0.1.3 comparison](#013-candidate) measures the next release candidate
-against seven references across the full benchmark suite. The
+The planned, unpublished [0.1.4 response comparison](#014-response-encoding)
+measures the encoder changes against their baseline. The
+[0.1.4 candidate comparison](#014-candidate) records the full benchmark suite
+against seven references; [0.1.3](#013-candidate) remains historical. The
 [0.1.2 preparation measurements](#stable-012-development-build)
 retain the preceding full-suite results. Historical [stable 0.1.1](#stable-011-development-build),
 [published rc3/rc4](#published-rc3-versus-rc4) and earlier measurements remain
@@ -11,6 +13,99 @@ separately labelled.
 You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
 also covers async calls and how to choose limits for your own data.
+
+## 0.1.4 response encoding
+
+**Planned tag `v0.1.4`; unpublished.** These focused measurements cover
+synchronous response encoding, not HTTP throughput or a comparison with
+MeteorJSON. The current full eight-library run is the
+[0.1.4 candidate report](#014-candidate).
+
+The frozen [response harness](../benchmarks/response_encoding.py) uses public
+synthetic graphs, `ensure_ascii=False`, `allow_nan=False` and compact separators.
+The plain page is 84,291 UTF-8 bytes; the large response is 843,891 bytes.
+It also covers native datetime/UUID values, escaped ASCII and Unicode text.
+Every output is checked against stdlib JSON before timing. String and bytes
+outputs have the same expected UTF-8 hash across all three builds.
+
+Measurements ran sequentially on macOS arm64, CPython 3.15.3 and AppleClang 21,
+with normal extension builds. Payload construction, validation, imports and
+calibration are excluded. Five samples alternate case order, using calibrated
+50 ms batches. Medians below are microseconds for `dumps`; reports retain
+the corresponding `dumps_bytes` cases, raw samples, loop counts, workload,
+harness/source/native hashes, version, source commit and dirty state.
+
+| Operation | Baseline µs | Flag fix only µs | Complete change µs |
+| --- | ---: | ---: | ---: |
+| Small, flags off | 1.25 | 1.23 | 1.24 |
+| Small, native_types | 2.27 | 1.27 | 1.28 |
+| Small, non_str_keys | 2.28 | 1.27 | 1.28 |
+| Plain page, flags off | 250.13 | 248.77 | 85.30 |
+| Plain page, native_types | 293.86 | 249.39 | 86.07 |
+| Plain page, non_str_keys | 291.24 | 249.41 | 85.66 |
+| Large response, flags off | 2478.34 | 2470.36 | 825.73 |
+| Large response, both flags | 2885.25 | 2483.47 | 822.95 |
+| Native datetime/UUID page | 357.11 | 359.37 | 198.52 |
+| Escaped ASCII page | 398.57 | 395.24 | 225.49 |
+| Unicode page | 379.35 | 379.07 | 365.51 |
+
+The first change tries callback-free exact-builtins traversal before preparing
+native conversion policy, even when either option is enabled. Plain pages now
+have essentially the same cost with or without those options; tiny calls retain
+a small option-dispatch difference. The trial cannot invoke user callbacks.
+A graph needing conversion still uses owned parent snapshots, and never
+restarts traversal after a callback has run.
+
+A five-second native `sample` profile after the flag fix found wide-string
+quoting and its UTF-8 copying children in roughly two-thirds of 3,824 sampled
+stacks. Long ASCII fields were expanded to UTF-32, scanned for escaping, then
+narrowed back to UTF-8. The second change keeps all ASCII fields in byte
+storage and checks bounded chunks with a vectorizable scan. Unescaped runs
+use bulk copies; chunks containing controls, quotes or backslashes retain
+scalar escaping. The resulting plain page and large response take about
+one-third of their flag-free baseline time. This is workload-specific: the
+Unicode page improves little, and peak/retained memory was not measured.
+
+The [redacted profile summary](../benchmarks/results/response-0.1.4-profile.json)
+retains top self-sample counts and raw profile digests, without process addresses
+or host paths. In the second five-second profile, the original wide-string
+quoting/copying functions no longer appear among the top self-samples; string
+token dispatch and copying remain significant. Sample distributions are not
+used as elapsed-time speedup measurements.
+
+The [baseline](../benchmarks/results/response-0.1.4-before.json),
+[flag-only](../benchmarks/results/response-0.1.4-flags.json) and
+[complete](../benchmarks/results/response-0.1.4-after.json) reports all identify
+the actual locally built version as 0.1.4. They are dirty variants of source
+commit `328a8b0`, with per-file hashes identifying the measured implementation.
+The baseline uses that commit's library code with the version advanced;
+the intermediate changes only `_configured_encode`, and the complete build
+also changes native ASCII storage/rendering. Build commands and log digests
+are retained; raw logs remain outside the repository. The baseline/flag-only
+extension was built by editable installation; the native change used a forced
+`setup.py build_ext --inplace --force` build with the same backend defaults.
+
+To repeat each variant, select a fresh report path after building that variant:
+
+```sh
+.venv/bin/python -m pip install --no-build-isolation --no-deps -e .
+.venv/bin/python benchmarks/response_encoding.py --label v0.1.4-before --output /tmp/response-before.json
+# Apply the change, rebuild native code, and use a new output filename.
+.venv/bin/python setup.py build_ext --inplace --force
+.venv/bin/python benchmarks/response_encoding.py --label v0.1.4-after --output /tmp/response-after.json
+```
+
+On macOS, run the harness with `--profile 30` instead of `--output`, then use
+`sample PID 5 1 -file /tmp/response-profile.txt` with the printed PID. Run
+profiling separately from timing, builds and tests.
+
+Local correctness checks cover long ASCII keys/values, all controls, DEL, both
+quote styles, bare keys, formatting, chunk boundaries, output limits, malformed
+native ASCII data, callbacks that mutate parents, shared graphs and sync/async
+parity. The 184-test Python suite and native seeded checks passed. Native
+parser/encoder and disposable Python bindings also passed ASan/UBSan; binding
+tests re-exported the macOS ASan runtime for nested subprocesses. Publication,
+portable-wheel validation and a real hs-utils rerun remain pending.
 
 ## Run and retain a baseline
 
@@ -540,9 +635,53 @@ allocations. The two releases include their respective published build settings,
 so this comparison measures the packages users install.
 
 
+## 0.1.4 candidate
+
+**Planned tag `v0.1.4`; publication pending.** The README uses the fresh
+[full 0.1.4 report](../benchmarks/results/v0.1.4-2026-12-20.json), measured
+from clean source commit `15ff5c02f97b853f0835bc084ac6de8c4dbfd56f` after a
+forced native rebuild. [Actual build commands](../benchmarks/results/v0.1.4-2026-12-20-build.txt)
+are retained with local paths redacted. Later test-synchronization and release
+documentation changes do not alter the library, build inputs or benchmark
+harness. Tagged build and publication have separate [release evidence](releasing.md#planned-stable-release--014).
+
+All 368 rows use count 100,000, five timing samples, 50 ms target batches and
+three independent memory probes on macOS 27.2.1 arm64, GIL-enabled CPython
+3.15.3 and AppleClang 21. The runner is an Apple M1 Max with 64 GiB RAM,
+checked separately using `sysctl`; automatic sandboxed CPU/RAM probes remain
+null in the raw report. Reference versions are stdlib json 3.15.3,
+MeteorJSON/orjson 3.13.0, ujson 6.1.0, python-rapidjson 1.26, msgspec 0.23.0
+and pyjson5 2.0.1. Builds, tests and profiling did not overlap measurement.
+All 368 workload/output fingerprints match the preceding 0.1.3 suite; the
+comparison context differs only by the explicit runner label. Historical
+reports retain their actual versions and measured sources.
+
+Default decode from UTF-8 bytes; compact encode retains the existing
+text-to-UTF-8 adapter, including for cjson5. Direct `dumps_bytes` and native
+options are measured in the separate [response workload](#014-response-encoding).
+Latency is milliseconds; process peak and retained result memory are MiB.
+
+| Workload | Decode ms | Decode peak | Retained | Encode ms | Encode peak |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tiny config | 0.0010 | 33.6 | 0.0005 | 0.0015 | 33.6 |
+| 100,000 integers | 4.02 | 42.7 | 3.4333 | 2.56 | 40.0 |
+| 100,000 floats | 4.87 | 43.4 | 3.0518 | 2.68 | 41.6 |
+| 100,000 small arrays | 17.14 | 65.7 | 11.0627 | 8.99 | 57.6 |
+| 100,000 object members | 15.19 | 66.7 | 10.9994 | 5.83 | 56.5 |
+| 100,000 Unicode strings | 9.21 | 77.9 | 11.0203 | 8.66 | 70.5 |
+| 10,000 nested records | 10.12 | 51.2 | 7.0341 | 5.93 | 48.8 |
+| One long string | 3.36 | 56.7 | 3.4335 | 6.25 | 54.7 |
+| Depth 100 | 0.0067 | 33.7 | 0.0061 | 0.0090 | 33.5 |
+| JSON5 config | 0.0010 | 33.6 | 0.0005 | — | — |
+| 10,000 JSON5 records | 11.36 | 50.9 | 7.0341 | — | — |
+
+The standard nested-record and Unicode/escaped-field cases differ from the
+long-ASCII response workload; their results do not establish the same speedup.
+No universal latency/memory guarantee or HTTP/MeteorJSON parity is claimed.
+
 ## 0.1.3 candidate
 
-The README uses the [0.1.3 report](../benchmarks/results/v0.1.3-2026-12-19.json),
+The preceding README used the [0.1.3 report](../benchmarks/results/v0.1.3-2026-12-19.json),
 measured after setting `project.version` to `0.1.3` and rebuilding source commit
 `0ce22f8cc052ea76db4f1099b9fca83494f0ce8b`. Version 0.1.3 is now published from
 tag `v0.1.3`; [release evidence](releasing.md#published-stable-release--013)

@@ -487,8 +487,7 @@ bool copy_builtins(PyObject* value, std::size_t max_depth, cjson5::Builtins& doc
     auto add_text = [&](PyObject* obj, Kind kind) {
         const auto length = PyUnicode_GetLength(obj);
         if (length < 0) return false;
-        if (kind == Kind::string && PyUnicode_IS_ASCII(obj) &&
-            static_cast<std::size_t>(length) <= cjson5::Builtins::short_limit) {
+        if (kind == Kind::string && PyUnicode_IS_ASCII(obj)) {
             if (static_cast<std::size_t>(length) > doc.ascii.max_size() - doc.ascii.size())
                 throw std::bad_alloc();
             doc.ascii.append(reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(obj)),
@@ -724,8 +723,7 @@ bool copy_converted(PyObject* root, std::size_t max_depth, cjson5::Builtins& doc
             PyErr_SetString(PyExc_TypeError, "Conversion must return text"); return false;
         }
         const auto length = PyUnicode_GetLength(value);
-        if (tag == static_cast<unsigned>(Kind::string) && PyUnicode_IS_ASCII(value) &&
-            static_cast<std::size_t>(length) <= cjson5::Builtins::short_limit) {
+        if (tag == static_cast<unsigned>(Kind::string) && PyUnicode_IS_ASCII(value)) {
             doc.ascii.append(reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(value)), length);
             doc.append({cjson5::Builtins::ascii_tag, length});
         } else {

@@ -142,10 +142,11 @@ def _configured_encode(obj, binary, skipkeys, ensure_ascii, check_circular, allo
         return None
     _validate_default(default)
     render = (ensure_ascii, True, False, False, None, *separators, sys.maxsize, JSON5LimitError)
-    if not native_types and not non_str_keys:
-        result = _core.try_encode(obj, 512, *render, None, None, check_circular, binary)
-        if result is not None:
-            return result
+    # Enabling conversions must not penalize graphs that need none. This
+    # attempt visits exact builtins only and cannot invoke user callbacks.
+    result = _core.try_encode(obj, 512, *render, None, None, check_circular, binary)
+    if result is not None:
+        return result
     policy = _FastPolicy(default, allow_nan, non_str_keys, omit_microseconds, utc_z)
     return _core.try_encode(obj, 512, *render, policy,
                             _native_config(native_types, non_str_keys, omit_microseconds, utc_z),

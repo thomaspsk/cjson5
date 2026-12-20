@@ -417,17 +417,18 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
         for operation in ('parse', 'render'):
             job = _core.job('new')
             if operation == 'parse':
-                source = '/*' + 'x' * 4000000 + '*/1'
+                source = '/*' + 'x' * 16000000 + '*/1'
                 for at in range(0, len(source), 65536):
                     _core.job('source', job, source[at:at+65536])
                 args = (512,)
             else:
                 _core.job('node_add', job, 's')
-                for _ in range(64): _core.job('text_add', job, 0, -1, 'x' * 65536)
+                for _ in range(256): _core.job('text_add', job, 0, -1, 'x' * 65536)
                 args = (True, True, False, False, None, ', ', ': ', sys.maxsize)
-            start, ran = threading.Event(), threading.Event()
+            ready, start, ran = threading.Event(), threading.Event(), threading.Event()
             errors = []
             def probe():
+                ready.set()
                 start.wait()
                 try:
                     _core.job('summary', job)
@@ -438,6 +439,10 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
             helper.start()
             interval = sys.getswitchinterval()
             try:
+                # Starting a Thread does not mean its target has begun. Wait
+                # for the probe before opening the native-only window, and
+                # give loaded CI hosts enough native work to schedule it.
+                self.assertTrue(ready.wait(5), 'probe thread did not start')
                 sys.setswitchinterval(10)
                 start.set()
                 _core.job(operation, job, *args)

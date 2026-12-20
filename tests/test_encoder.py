@@ -46,6 +46,33 @@ class EncoderTests(unittest.TestCase):
                 expected = cjson5.dumps(graph, default=self.fail, max_size=sys.maxsize, **options)
                 self.assertEqual(expected, cjson5.dumps(graph, **options))
 
+    def test_long_ascii_fields_match_general_and_async_rendering(self):
+        for length in (31, 32, 33, 255, 65535, 65536, 65537):
+            # Escapes straddle the bulk-scan boundary; include all ASCII
+            # controls, DEL, both quote styles, and valid/invalid bare keys.
+            field = 'a' * length + ''.join(map(chr, range(32))) + '\x7f"\'\\'
+            graph = {'valid_' + 'k' * length: field, field: 'x' * length, 'π': '😀\ud800'}
+            for options in ({}, {'ensure_ascii': False, 'separators': (',', ':')},
+                            {'quote_style': 'single', 'quote_keys': False},
+                            {'indent': 1, 'trailing_commas': True}):
+                with self.subTest(length=length, options=options):
+                    expected = cjson5.dumps(graph, max_size=sys.maxsize, **options)
+                    self.assertEqual(expected, cjson5.dumps(graph, **options))
+                    self.assertEqual(expected.encode(), cjson5.dumps_bytes(graph, **options))
+                    self.assertEqual(expected, asyncio.run(cjson5.adumps(graph, **options)))
+
+    def test_long_ascii_native_output_caps(self):
+        value = 'a' * 65535 + '\n' + 'b' * 33
+        expected = json.dumps(value)
+        def render(cap):
+            return _core.try_encode(value, 512, True, True, False, False, None,
+                                    ', ', ': ', cap, cjson5.JSON5LimitError)
+        self.assertEqual(expected, render(len(expected)))
+        for cap in (0, 1, 65535, 65536, len(expected) - 1):
+            with self.subTest(cap=cap), self.assertRaises(cjson5.JSON5LimitError):
+                render(cap)
+        self.assertEqual(expected, render(len(expected)))
+
     def test_builtin_deep_shared_children_and_cycles(self):
         nodes = [[] for _ in range(40)]
         for parent, child in zip(nodes, nodes[1:]):
