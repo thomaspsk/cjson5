@@ -1,5 +1,11 @@
 # PyPI rollout and release runbook
 
+The source candidate is **0.1.6, planned and unpublished** (planned tag `v0.1.6`).
+Its [local benchmark and verification evidence](benchmarking.md#016-mixed-graph-encoding)
+prepares a draft PR only. Maintainer merge/release authorization, an immutable
+release tag, tagged matrix, TestPyPI rehearsal and PyPI publication remain pending.
+The completed 0.1.5 gates below are historical evidence, not 0.1.6 release results.
+
 Stable **0.1.5** is published on [PyPI](https://pypi.org/project/cjson5/0.1.5/)
 and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.5), with bounded
 datetime/date formatting, checked UUID byte export and per-call fixed-offset

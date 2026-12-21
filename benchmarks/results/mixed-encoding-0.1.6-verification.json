@@ -1,0 +1,104 @@
+{
+  "package_version": "0.1.6",
+  "planned_tag": "v0.1.6",
+  "publication": "pending",
+  "metadata_redacted": true,
+  "platform": "macOS 27.2.1 arm64",
+  "python_versions": [
+    "3.15.3",
+    "3.12.8"
+  ],
+  "compiler": "AppleClang 21.0.0",
+  "based_on_commit": "7ac862bbfe6e4f3325136b2b49e4985cbc5b8871",
+  "working_diff": true,
+  "source_hashes": {
+    "benchmarks/libraries.py": "7000cb48c449cd9a9cec77b4714361d832b8c71be8f18a0e3486c023587e2e05",
+    "pyproject.toml": "0eabc65fe7908f775bbf60442d64ec507f70f4469c4be88b577dff5f66ee7bb1",
+    "requirements/benchmarks.txt": "56a34299d037fcd56a96d765454c40c943e9592be29ec0fa8b5fc26ea934ad24",
+    "requirements/build.txt": "6e1be31c3b7bb517f8482ccf35ebc070537bea705a9f347f0323587cd5668b70",
+    "setup.py": "6b25ad4e074c470671f7aa64cd9196e68922563439a49a0881693883e137d323",
+    "src/cjson5/__init__.py": "a219789534b14d5f47a348be5413a125b4ce1701c5fda8f3d7e181fcd4af23ee",
+    "src/cjson5/__init__.pyi": "d188c17dfc90199ca5ad2225b0d279131ecfc2b3562d14d1ba2c889597fc8cbd",
+    "src/cjson5/_async.py": "2c8ba9e16a1e2abf8c08f851a6df75dbc26530002bbec925fcb4ded415353f69",
+    "src/cjson5/_encoder.py": "c12c7f410591a50a63b240ccd99307128c20ebd3cffeec79d925f091940fffb4",
+    "src/native/async.cpp": "452703f20e36d71c77c918ad0f6829f5c41662567d2f50bc3b4e407b6b423a14",
+    "src/native/encoder.cpp": "9beca459cf2a6c296c5e8ac4648c56e93cdfbf0774d393fa80e4b65d5742d1ae",
+    "src/native/encoder.hpp": "3f7a4b2c7e1f10a69990ab82bbb5c3b9178a49df9c4dd50b6634cbd681f60a50",
+    "src/native/parser.cpp": "cd0f5785c12c229a18bf6d600040bd6a0f9ea301e7124a29f89b4c7bd8d0ceae",
+    "src/native/parser.hpp": "2a0d6bda41c2dd28155a1501d84f2691523c2e8f2d898461995ce6469cf9061e",
+    "src/native/python.cpp": "187d9042fe1f4ecbd925394c97e14643df8b181f2daa921393c78e2b35ca2851",
+    "src/native/unicode.hpp": "472d23e22e3627a0946a661321253680dcf7b2ccab172891b158d9173d350c25"
+  },
+  "checks": {
+    "shared_verifier": {
+      "exit_code": 0,
+      "tests": 217,
+      "raw_log_sha256": "84c4d29fd5aa0daaa9d1f4f75b4b5c8a17f0fb91ff991a646dc00e634893ef86",
+      "includes": [
+        "checkout facade/core identity",
+        "root unittest discovery",
+        "benchmark smoke",
+        "C++14 core build/tests",
+        "sdist and wheel-from-sdist",
+        "archive and strict metadata checks",
+        "fresh wheel/source installation suites",
+        "git diff --check"
+      ]
+    },
+    "python312_root": {
+      "exit_code": 0,
+      "tests": 217,
+      "raw_log_sha256": "0294cea66b7b7b478fe11b19a9ed8f19e5f049ee4b7e8a71f76104e13db3da26"
+    },
+    "asan_ubsan_binding_root": {
+      "exit_code": 0,
+      "tests": 217,
+      "raw_log_sha256": "83b1036b1e18b0e5da941f0177ad058f73f3c1698054034426c830c34f0d3e4a",
+      "leak_detection": "disabled for unsanitized host Python",
+      "runtime_propagation": "external sitecustomize helper re-exports DYLD_INSERT_LIBRARIES for subprocess tests"
+    },
+    "asan_ubsan_parser": {
+      "exit_code": 0,
+      "tests": null,
+      "raw_log_sha256": "6aa0b167f3fb48168a8a1463060d0b9fadd4c216fa79704514550c300d54cbe2",
+      "seeded_cases": 80000
+    },
+    "asan_ubsan_encoder": {
+      "exit_code": 0,
+      "tests": null,
+      "raw_log_sha256": "10372475c59d5dddd36dd759f07927d539458d002ed8dd791ac5205985821278"
+    },
+    "offline_links": {
+      "exit_code": 0,
+      "tests": null,
+      "raw_log_sha256": "7743faab788abaee732b55f22705b30b1e4166ce7d7c7619f050a6e055241f73",
+      "mode": "offline repository links/fragments; external URLs excluded"
+    },
+    "actionlint": {
+      "exit_code": 0,
+      "tests": null,
+      "raw_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "local_artifact_sha256": {
+    "cjson5-0.1.6-cp315-cp315-macosx_27_0_arm64.whl": "2fe573c1882f7818e140ef762789c50c0ff4b64fe508b9212c13b2b72ba233a2",
+    "cjson5-0.1.6.tar.gz": "cae7a578babeb6da49f71d183d46738d7d13e71382d721b6c9c8da82be648bd1"
+  },
+  "readme_matches_sdist_and_wheel": true,
+  "limits": [
+    "Local checks only; PR CI and tagged cross-platform release checks are separate",
+    "Bounded fuzzing/sanitizers are not an exhaustive allocation-failure or security audit",
+    "Focused benchmarks do not measure native-callback snapshot memory or HTTP throughput"
+  ],
+  "commands": [
+    "PIP_NO_INDEX=1 PIP_FIND_LINKS=<wheelhouse> .venv/bin/python tools/verify.py --output-dir <artifacts>",
+    "<python312> -m unittest discover -s tests -v",
+    "<asan/ubsan Python with runtime preload> -m unittest discover -s tests -v",
+    "clang++ -std=c++14 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc/native src/native/parser.cpp src/native/encoder.cpp tests/native/test_parser.cpp -o <parser-asan>",
+    "clang++ -std=c++14 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc/native src/native/parser.cpp src/native/encoder.cpp tests/native/test_encoder.cpp -o <encoder-asan>",
+    "python tools/update_readme.py --check",
+    "actionlint -color",
+    "lychee --offline --include-fragments <repository Markdown>",
+    "git diff --check"
+  ]
+}

@@ -144,16 +144,28 @@ float keys and the async encoder, keeps Python's numeric policy.
 
 Sorting, duplicate rejection, max_size or max_int_digits select the general
 snapshot from the start. A default callback no longer disables compact storage.
-Common service options first try callback-free traversal even when native-type
-or extended-key conversion is enabled; plain graphs need no conversion policy.
-Other eligible graphs
-can start with a callback-free attempt. Unsupported graphs use an owned native
-task stack when sorting, skipping and explicit limits do not require the general
-policy. Dict/list/tuple parents are shallow-copied before child callbacks;
-dataclass field reads retain owned partial state across descriptors. Pending
-values have strong references before traversal continues. Converted keys are checked before child
-callbacks. Default replacements stay in the same traversal, with active-ancestor,
-depth and replacement-chain checks; traversal never restarts after a callback.
+The planned, unpublished **0.1.6** (tag `v0.1.6`) uses one compact frame
+traversal for eligible synchronous configurations. Conversion policy and native
+type configuration are created lazily at the first value/key needing them;
+the existing token prefix is retained. Plain graphs need no conversion policy.
+Dictionary keys are checked before children. Before any policy setup, descriptor,
+custom attribute access, timezone method or default callback, the walk owns the
+current value and all active containers, then copies their remaining slots into
+C++ vectors using base container APIs. This protection performs no Python
+allocations or decrefs. Borrowed dictionary cursors are replaced with owned
+pending slots, preserving sparse-table iteration positions.
+
+Only pending ancestors need snapshots; future containers keep the compact
+traversal until a callback requires protection. Exact date and naive/UTC datetime
+formatting uses fields without callbacks. Normal UUID member access also stays
+on that path, but the binding checks the actual type's attribute-dispatch slot
+and member descriptor on every value. Properties and changed attribute dispatch
+still execute normally with pending values protected. Owned snapshots and
+replacement inputs remain alive until the whole graph is copied, so finalizers
+cannot invalidate later borrowed frames. Rendering receives only owned native
+buffers. Default replacements retain active-ancestor, depth and replacement-chain
+checks without restarting traversal. Sorting, skipping, duplicate rejection and
+explicit output/digit limits retain the general policy where needed.
 Opt-in exact datetime/date formatting reads CPython fields in the binding and
 uses a bounded, minimum-width decimal writer. Custom tzinfo methods run with
 the GIL held for each visited datetime. One strongly owned, last-used exact
@@ -173,11 +185,11 @@ Extended datetime/date/UUID keys use the native string conversion before child
 callbacks. The native walk owns shallow parent snapshots before any descriptor
 or custom tzinfo method can reenter Python. Datetime C API layout validation
 uses a per-call capsule
-pointer, without initializing process-global binding state. A cycle, depth
-violation, large integer, nonfinite float, subclass or unsupported
-value discards the initial callback-free copy and selects the conversion policy.
-Allocation and Python API errors propagate immediately. A late fallback can
-therefore cost an extra traversal of the supported prefix.
+pointer, without initializing process-global binding state. Allocation and
+Python API errors propagate immediately; conversion errors never replay callbacks.
+The default no-option exact-builtins entry remains a separate callback-free
+optimization. Its unsupported values fall through to the configured traversal.
+
 
 The general snapshot uses a shared resumable generator, an explicit task stack, strong
 references for active ancestry, and per-container shallow copies collected with

@@ -1,11 +1,14 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
+The planned, unpublished **0.1.6** (tag `v0.1.6`) has
+[mixed-graph encoding evidence](#016-mixed-graph-encoding) and a
+[fresh full comparison](#016-candidate) supplying the README's current table.
 Released [0.1.5 native-type measurements](#015-native-type-encoding)
 profile datetime/date/UUID encoding and compare the same frozen harness on
 CPython 3.15 and the CPython 3.12 integer-export fallback.
 The [0.1.5 candidate comparison](#015-candidate) records the fresh full benchmark
-suite against seven references and supplies the README's current table.
+suite against seven references and remains historical.
 The [0.1.4 response comparison](#014-response-encoding) and
 [full suite](#014-candidate) remain historical, as does [0.1.3](#013-candidate). The
 [0.1.2 preparation measurements](#stable-012-development-build)
@@ -16,6 +19,154 @@ separately labelled.
 You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
 also covers async calls and how to choose limits for your own data.
+
+## 0.1.6 mixed-graph encoding
+
+**Planned, unpublished; planned tag `v0.1.6`.** The
+[frozen harness](../benchmarks/mixed_encoding.py) measures otherwise identical
+100/1,000-entity graphs with no native values, one UUID first or last, a wrapper
+datetime after all rows, or UUID + two UTC datetimes + date in every row. Each
+entity has a 650-character ASCII description and ordinary scalar/list fields.
+Fixed native values keep the first/last/control wire output identical; this is a
+traversal experiment, not a new per-value formatting workload. A separate log
+fixture contains one UTC datetime. Payload construction and oracle formatting
+are outside the timings. Five calibrated 50 ms samples alternate case order.
+Every `dumps` and `dumps_bytes` result matches stdlib JSON over Python ISO/UUID
+strings. All 14 fixtures also match the pinned MeteorJSON 3.13.0 byte output
+with compatible flags before reference timing is enabled.
+
+The baseline is the published 0.1.5 implementation copied from commit `7ac862b`,
+with `project.version` advanced to 0.1.6 before building. The after build measures
+this candidate's working diff on the same commit; retained per-file and extension
+hashes distinguish them. Both use CPython 3.15.3 on the same macOS arm64 / M1 Max
+64 GB host. The immutable baseline source copy and final candidate run separately,
+without simultaneous builds, tests, profiles or other benchmark processes. No old
+report has been relabelled.
+
+Matched `dumps` medians in microseconds on macOS arm64 / CPython 3.15.3:
+
+| Payload | 0.1.5 code baseline | 0.1.6 candidate |
+| --- | ---: | ---: |
+| 100 entities, plain | 103.18 | 105.78 |
+| One UUID, first entity | 151.81 | 106.69 |
+| One UUID, last entity | 184.40 | 107.27 |
+| One datetime after the page | 186.04 | 107.44 |
+| 100 entities, 400 native values | 163.08 | 122.92 |
+| 1,000 entities, UUID last | 1761.82 | 1029.69 |
+| 1,000 entities, 4,000 native values | 1603.03 | 1189.94 |
+| Native UTC log line | 3.06 | 2.49 |
+
+Five alternating samples; all outputs match the Python oracle and the pinned
+MeteorJSON byte reference. Plain configured pages measured about 3–4% slower;
+mixed pages improved by 25–42% depending on native-value count and placement.
+The native log line improved by 19%. The baseline uses 0.1.5 code with version
+metadata advanced to 0.1.6 before building; historical reports are unchanged.
+
+The 100-entity plain page contains 90091 UTF-8 bytes. Its one-UUID variants
+now take approximately the same time regardless of placement, about 1–2% above
+the new plain baseline. At 1,000 entities they are also within 2%. A wrapper
+datetime adds no material full-graph penalty. Fully typed graphs retain real
+per-value work: 123 / 1,190 µs for 100 / 1,000 entities, versus 106 / 1,038 µs
+for their plain controls. The configured plain page itself measured 3–4% slower
+than before; key prevalidation and the continuation-capable frame state have a
+cost, even though enabling unused flags still creates no conversion policy.
+The log's preformatted control measured 1.57 µs, so native setup still matters
+on tiny calls. These are encoding-time reductions, not HTTP throughput claims.
+
+The [before](../benchmarks/results/mixed-encoding-0.1.6-before.json) and
+[after](../benchmarks/results/mixed-encoding-0.1.6-after.json) reports retain
+all 70 timed variants, five raw samples each, calibration counts, fixture/harness
+hashes, source/native hashes and raw build-log digests. Companion
+[baseline](../benchmarks/results/mixed-encoding-0.1.6-before-build.txt) and
+[candidate](../benchmarks/results/mixed-encoding-0.1.6-after-build.txt) build logs
+redact local paths; their raw digests refer to the unredacted originals.
+
+Four-second native profiles at one millisecond intervals show both
+`copy_builtins` and `copy_converted`, plus `PyDict_Items` allocation, in the old
+last-UUID path. The final profile contains the single `copy_mixed` traversal,
+with neither old traversal nor `PyDict_Items`/`PyList_AsTuple` in its sampled
+call graph. Rendering and string copying now lead the self samples.
+[Redacted stack summaries](../benchmarks/results/mixed-encoding-0.1.6-profile.json)
+retain raw profile digests, thread sample counts and measured extension identity.
+Sampling distributions diagnose work; they are not elapsed-time speedup ratios.
+
+The fix keeps the native token prefix and resolves conversion policy lazily.
+Before a callback can execute, active parents/current values and their remaining
+slots become strongly owned without Python allocations. Future containers stay
+on the ordinary traversal. Exact date/naive/UTC formatting and ordinary UUID
+member lookup need no additional protection; mutable UUID dispatch/descriptor
+checks are repeated per value. Custom UUID properties/attribute access, timezone
+methods, dataclass descriptors and default hooks retain their callbacks and
+exception identity. Dictionary keys are validated/converted before children.
+Owned conversion values remain alive until copying completes, preventing
+finalizers from invalidating borrowed frames. Sorting, skipped keys, explicit
+limits and cooperative async conversion keep the general policy.
+
+On macOS arm64, the shared verifier passed all **217 root tests**, benchmark
+smoke, independent C++14 builds/tests, sdist/wheel and strict metadata checks,
+and fresh wheel/source installation suites. Imports resolved to the intended
+checkout facade and extension. The built sdist README and wheel METADATA exactly
+match the approved README after line-ending normalization. A separate CPython
+3.12.8 tree passed all 217 root tests, exercising the older public UUID integer
+export path. Fourteen new mixed-graph regressions cover one traversal/lazy setup,
+early/late natives, key-first validation, sparse dictionary cursors, GC/reentry,
+parent mutation, mutable UUID dispatch, error identity, finalizers, numeric
+policies, cycle/depth/replacement guards and the existing skipped-key shortcut.
+
+Clang ASan/UBSan parser/encoder checks passed, including 80,000 seeded parser
+fuzz/mutation cases. A disposable instrumented binding build passed all 217 root
+tests with its facade/native import paths checked. LeakSanitizer was disabled
+for the unsanitized host Python; an external sitecustomize helper re-exported
+the ASan runtime for subprocess tests without altering measured source inputs.
+No sanitizer diagnostics occurred. README freshness, actionlint, repository
+offline links/fragments and `git diff --check` passed. The
+[verification record](../benchmarks/results/mixed-encoding-0.1.6-verification.json)
+retains tested source hashes, raw log digests and local artifact hashes. These
+local checks do not establish cross-platform CI or release publication; the
+planned tag and index gates remain pending.
+
+Matched byte medians still show significant gaps: the plain page is 102.44 µs
+against MeteorJSON's 33.49 µs; the fully typed page is 120.88 / 56.99 µs; the
+native log line is 2.50 / 0.32 µs. Date/time/UUID formatting, baseline traversal
+and output construction still cost time. This change does not optimize non-ASCII
+strings or decoding, add time/Enum support, or change nonfinite/large-integer
+policies. The focused experiment does not measure peak/retained memory, HTTP
+capacity or other-runtime performance. The full suite below independently
+measures process peak and retained results for its ordinary-data workloads.
+
+To reproduce after a forced build, use a new output for each variant:
+
+```sh
+.venv/bin/python setup.py build_ext --inplace --force > /tmp/mixed-build.txt 2>&1
+.venv/bin/python benchmarks/mixed_encoding.py --label v0.1.6-after --build-log /tmp/mixed-build.txt --meteorjson --output /tmp/mixed-after.json
+```
+
+Use the same frozen harness and flags on the baseline source copy. For a separate
+native profile, use `--profile 1000/last_uuid --seconds 120` in place of `--output`,
+then `sample PID 4 1 -file /tmp/mixed-profile.txt`. Omit `--meteorjson` if only
+cjson5 is installed. hs-utils should rerun the early/late/wrapper probes, typed
+100/1,000-entity endpoints and native log case with their existing saturated and
+single-client protocol; this repository has not rerun their HTTP workload.
+
+## 0.1.6 candidate
+
+**Planned, unpublished; planned tag `v0.1.6`.** The fresh full default suite
+uses the pinned eight libraries, 100,000-value large fixtures, five timing rounds,
+50 ms target batches and three isolated memory probes per row. All 368 rows
+supply the [current README comparison](../README.md#016-comparison).
+The [reviewed report](../benchmarks/results/v0.1.6-2026-12-21.json) records
+21:40–21:47 UTC on 2026-12-21, CPython 3.15.3 / macOS arm64 and the dirty
+candidate based on `7ac862b`. A source/build/reference/harness hash snapshot was
+captured before timing and checked unchanged afterward; the report retains it.
+[Actual native build commands](../benchmarks/results/mixed-encoding-0.1.6-after-build.txt)
+retain the forced build with local paths redacted. The extension hash matches
+the focused after report. All 368 source/output fingerprints match the historical
+0.1.5 suite across every timing sample; this is not a cross-run speed comparison.
+References remain stdlib json 3.15.3, MeteorJSON/orjson 3.13.0, ujson 6.1.0,
+python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. The full report includes
+peak-process and retained-result measurements under its existing protocol;
+these ordinary-data cases do not measure native-callback snapshot memory.
+The generated README table and its version/input freshness check pass.
 
 ## 0.1.5 native-type encoding
 
@@ -139,7 +290,7 @@ then `sample PID 4 1 -file /tmp/native-profile.txt` with the printed PID.
 
 **Released as tag `v0.1.4`.** These focused measurements cover
 synchronous response encoding, not HTTP throughput or a comparison with
-MeteorJSON. The current full eight-library run is the
+MeteorJSON. That release's full eight-library run is the
 [0.1.4 candidate report](#014-candidate).
 
 The frozen [response harness](../benchmarks/response_encoding.py) uses public
@@ -494,7 +645,8 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-19 | Initial input-copying snapshot at `be33740` (measured as 0.1.2) | 3.15.3 | All seven pinned references; README nested records only | [Historical README comparison](#initial-input-copying-measurements-with-012-metadata) |
 | 2026-12-19 | 0.1.3 candidate at `0ce22f8`, planned tag `v0.1.3` | 3.15.3 | All seven pinned references; full 368-row suite | [Current 0.1.3 results](#013-candidate) |
 | 2026-12-20 | 0.1.4 at `15ff5c0`, tag `v0.1.4` | 3.15.3 | All seven pinned references; full 368-row suite | [Historical 0.1.4 results](#014-candidate) |
-| 2026-12-21 | 0.1.5 preparation at `c63df55`, released as tag `v0.1.5` | 3.15.3 | All seven pinned references; full 368-row suite | [Current 0.1.5 results](#015-candidate) |
+| 2026-12-21 | 0.1.5 preparation at `c63df55`, released as tag `v0.1.5` | 3.15.3 | All seven pinned references; full 368-row suite | [Historical 0.1.5 results](#015-candidate) |
+| 2026-12-21 | 0.1.6 candidate working diff on `7ac862b`, planned tag `v0.1.6` | 3.15.3 | All seven pinned references; full 368-row suite and mixed-graph cases | [Current 0.1.6 results](#016-candidate) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links
@@ -787,7 +939,7 @@ so this comparison measures the packages users install.
 
 ## 0.1.5 candidate
 
-**Released as tag `v0.1.5`.** The README's current full comparison
+**Released as tag `v0.1.5`.** The historical README comparison
 uses the [fresh 0.1.5 report](../benchmarks/results/v0.1.5-2026-12-21.json),
 measured from clean source commit `c63df5509ecf3285992d9261c64e29cb01b3bec6`
 after a forced rebuild. [Actual build commands](../benchmarks/results/v0.1.5-2026-12-21-build.txt)

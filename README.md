@@ -32,19 +32,31 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-Version **0.1.5** (tag `v0.1.5`) includes
+The source checkout is **0.1.6, planned and unpublished** (planned tag `v0.1.6`).
+It removes the native-value restart and whole-graph conversion penalty; the
+[measurements below](#speed-and-memory) and full eight-library comparison measure
+that candidate. Publication and tagged release checks remain pending.
+
+Published version **0.1.5** (tag `v0.1.5`) includes
 [datetime/UUID encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-native-type-encoding)
-and a [fresh eight-library benchmark comparison](#015-comparison).
+and its [historical benchmark comparison](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-candidate).
 Package and release pages: [PyPI](https://pypi.org/project/cjson5/0.1.5/)
 and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.5).
 The [live release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
 records publication status, artifact hashes and completed verification results;
 release gates remain pending until their results are recorded there.
 
-Install the exact version:
+Install the published version:
 
 ```sh
 python -m pip install cjson5==0.1.5
+```
+
+If `uv` reports that a newly published version is unavailable, refresh its
+cached package metadata:
+
+```sh
+uv pip install --refresh-package cjson5 cjson5==0.1.5
 ```
 
 For a source checkout, use Python 3.11+ and a C++14 compiler:
@@ -169,32 +181,47 @@ role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/a
 
 ## Speed and memory
 
-### 0.1.5 native-type encoding (source measurements)
+### 0.1.6 mixed-graph encoding (planned, unpublished)
 
-Matched local `dumps` measurements for 2,000 distinct values, using native
-types, compact separators and fractional seconds:
+Eligible synchronous calls now continue the compact traversal when a datetime
+or UUID appears, retaining the work already done. Pending ancestors are protected
+before callbacks; ordinary descendants keep the fast traversal. Custom UUID
+attributes, timezone methods, dataclass descriptors and `default` still run safely.
 
-| Values | Baseline | 0.1.5 candidate |
+Matched `dumps` medians in microseconds on macOS arm64 / CPython 3.15.3:
+
+| Payload | 0.1.5 code baseline | 0.1.6 candidate |
 | --- | ---: | ---: |
-| Naive datetimes | 605 µs | 190 µs |
-| UTC datetimes | 779 µs | 215 µs |
-| Shared fixed-offset datetimes | 1189 µs | 211 µs |
-| UUIDs | 900 µs | 207 µs |
+| 100 entities, plain | 103.18 | 105.78 |
+| One UUID, first entity | 151.81 | 106.69 |
+| One UUID, last entity | 184.40 | 107.27 |
+| One datetime after the page | 186.04 | 107.44 |
+| 100 entities, 400 native values | 163.08 | 122.92 |
+| 1,000 entities, UUID last | 1761.82 | 1029.69 |
+| 1,000 entities, 4,000 native values | 1603.03 | 1189.94 |
+| Native UTC log line | 3.06 | 2.49 |
 
-A 100-record datetime/UUID response fell from 180 to 92 µs. These are medians
-of five samples on macOS arm64 / CPython 3.15.3; all output hashes match the
-baseline and Python ISO/UUID formatting. CPython 3.12's public-integer fallback
-also improved substantially. Custom timezone callbacks still execute per value;
-tiny calls, dates and UUIDs retain gaps against MeteorJSON. These measurements
-do not establish HTTP throughput or universal parity. [See the profiles, both runtime reports and limits.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-native-type-encoding)
+Five alternating samples; all outputs match the Python oracle and the pinned
+MeteorJSON byte reference. Plain configured pages measured about 3–4% slower;
+mixed pages improved by 25–42% depending on native-value count and placement.
+The native log line improved by 19%. The baseline uses 0.1.5 code with version
+metadata advanced to 0.1.6 before building; historical reports are unchanged.
+
+These are local serialization timings, not hs-utils HTTP measurements. Native
+values no longer impose a position-dependent, whole-graph penalty. Per-value
+formatting, Unicode, baseline encoding/decoding and tiny-call costs still leave
+gaps against MeteorJSON. `datetime.time`, plain Enum and nonfinite-number policies
+are unchanged. See the [raw samples, verification and limits](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#016-mixed-graph-encoding).
+The [0.1.5 native-formatting results](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-native-type-encoding)
+remain historical under their measured version.
 
 <!-- BEGIN GENERATED BENCHMARK COMPARISON -->
-<!-- benchmark-report: benchmarks/results/v0.1.5-2026-12-21.json -->
+<!-- benchmark-report: benchmarks/results/v0.1.6-2026-12-21.json -->
 
-### 0.1.5 comparison
+### 0.1.6 comparison
 
-For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.5**
-(tag name `v0.1.5`) was measured from source commit `c63df55`.
+For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.6**
+(tag name `v0.1.6`) was measured from source commit `7ac862b`.
 Publication status is recorded in [installation and release status](#installation-and-release-status).
 Each encode produces compact UTF-8 bytes. This cross-library harness
 retains its text-to-UTF-8 adapter for cjson5; direct `dumps_bytes`
@@ -202,22 +229,22 @@ and native types are measured separately above.
 
 | Library | Decode | Decode peak | Decoded size | Encode | Encode peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| orjson | 5.96 ms | 49.42 MiB | 7.39 MiB | 1.45 ms | 38.77 MiB |
-| msgspec | 6.45 ms | 45.62 MiB | 7.55 MiB | 1.84 ms | 38.95 MiB |
-| MeteorJSON | 6.70 ms | 49.50 MiB | 7.39 MiB | 2.16 ms | 39.22 MiB |
-| ujson | 8.88 ms | 48.81 MiB | 11.08 MiB | 7.05 ms | 40.77 MiB |
-| **cjson5 (0.1.5)** | 10.10 ms | 51.16 MiB | 7.03 MiB | 5.99 ms | 47.27 MiB |
-| python-rapidjson | 12.30 ms | 47.83 MiB | 7.55 MiB | 6.40 ms | 40.45 MiB |
-| Python’s `json` | 12.43 ms | 46.03 MiB | 7.55 MiB | 8.95 ms | 39.70 MiB |
-| pyjson5 | 13.72 ms | 49.12 MiB | 11.08 MiB | 11.50 ms | 39.12 MiB |
+| orjson | 5.76 ms | 49.19 MiB | 7.39 MiB | 1.45 ms | 38.48 MiB |
+| msgspec | 6.49 ms | 45.67 MiB | 7.55 MiB | 1.83 ms | 39.70 MiB |
+| MeteorJSON | 6.50 ms | 49.31 MiB | 7.39 MiB | 2.16 ms | 38.73 MiB |
+| ujson | 8.95 ms | 48.72 MiB | 11.08 MiB | 6.96 ms | 39.88 MiB |
+| **cjson5 (0.1.6)** | 9.88 ms | 51.16 MiB | 7.03 MiB | 6.57 ms | 47.95 MiB |
+| Python’s `json` | 12.09 ms | 46.02 MiB | 7.55 MiB | 8.85 ms | 39.97 MiB |
+| python-rapidjson | 12.19 ms | 47.61 MiB | 7.55 MiB | 6.27 ms | 40.61 MiB |
+| pyjson5 | 13.38 ms | 49.19 MiB | 11.08 MiB | 11.31 ms | 39.48 MiB |
 
 **Peak** includes the whole Python process. **Decoded size** estimates distinct
 returned objects, counting shared strings once. All rows come from the same
 2026-12-21 run on macOS arm64 with CPython 3.15.3:
 five timing rounds and three memory probes per row. These are workload-specific
 medians, not a general speed guarantee.
-[Measured versions, samples and build identity](https://github.com/thomaspsk/cjson5/blob/main/benchmarks/results/v0.1.5-2026-12-21.json) ·
-[All workloads and measurement limits](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-candidate).
+[Measured versions, samples and build identity](https://github.com/thomaspsk/cjson5/blob/main/benchmarks/results/v0.1.6-2026-12-21.json) ·
+[All workloads and measurement limits](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#016-candidate).
 
 <!-- END GENERATED BENCHMARK COMPARISON -->
 

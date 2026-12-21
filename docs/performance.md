@@ -4,13 +4,17 @@ M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
 build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
 adds opt-in service APIs documented in [API semantics](api.md).
 
+Planned, unpublished **0.1.6** (tag `v0.1.6`) targets the restart and
+whole-graph conversion penalty. See the [mixed-graph results](benchmarking.md#016-mixed-graph-encoding)
+and [fresh eight-library comparison](benchmarking.md#016-candidate).
+
 Released **0.1.5** (tag `v0.1.5`) has matched
 [native datetime/UUID benchmarks and profiles](benchmarking.md#015-native-type-encoding)
 on CPython 3.15 and 3.12, plus a fresh full-suite comparison.
 
 For a quick comparison across eight libraries, see the
 [README](../README.md#speed-and-memory) and its
-[0.1.5 candidate report](benchmarking.md#015-candidate).
+[0.1.6 candidate report](benchmarking.md#016-candidate).
 Released **0.1.4** (tag `v0.1.4`) has a focused
 [response-encoding comparison](benchmarking.md#014-response-encoding),
 including the unused-option overhead fix and the measured ASCII bottleneck.
