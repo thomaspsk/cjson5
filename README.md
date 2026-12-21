@@ -40,6 +40,9 @@ for publication status, artifact hashes and verification results.
 
 Version 0.1.4 includes [response-encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-response-encoding).
 
+The source checkout is preparing **0.1.5** (planned tag `v0.1.5`, unpublished),
+with [datetime/UUID encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-native-type-encoding).
+
 Install the exact release:
 
 ```sh
@@ -167,6 +170,27 @@ your wire contract. Without opt-in conversion, `default` retains its customizati
 role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/api.md).
 
 ## Speed and memory
+
+### 0.1.5 native-type encoding (unpublished)
+
+Matched local `dumps` measurements for 2,000 distinct values, using native
+types, compact separators and fractional seconds:
+
+| Values | Baseline | 0.1.5 candidate |
+| --- | ---: | ---: |
+| Naive datetimes | 605 µs | 190 µs |
+| UTC datetimes | 779 µs | 215 µs |
+| Shared fixed-offset datetimes | 1189 µs | 211 µs |
+| UUIDs | 900 µs | 207 µs |
+
+A 100-record datetime/UUID response fell from 180 to 92 µs. These are medians
+of five samples on macOS arm64 / CPython 3.15.3; all output hashes match the
+baseline and Python ISO/UUID formatting. CPython 3.12's public-integer fallback
+also improved substantially. Custom timezone callbacks still execute per value;
+tiny calls, dates and UUIDs retain gaps against MeteorJSON. These measurements
+do not establish HTTP throughput or universal parity. [See the profiles, both runtime reports and limits.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-native-type-encoding)
+
+### Published 0.1.4 response encoding
 
 Version **0.1.4** (tag `v0.1.4`) removes the extra conversion
 traversal when `native_types` or `non_str_keys` is enabled on plain data, and

@@ -97,8 +97,8 @@ def _validate_default(default):
 
 
 def _native_config(native_types, non_str_keys, omit_microseconds, utc_z):
-    return ((datetime, date, UUID, omit_microseconds, utc_z, '032x', timezone.utc,
-             dataclasses._FIELD, native_types, non_str_keys)
+    return ((datetime, date, UUID, omit_microseconds, utc_z, 'int', timezone.utc,
+             dataclasses._FIELD, native_types, non_str_keys, 'utcoffset')
             if native_types or non_str_keys else None)
 
 

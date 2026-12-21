@@ -155,8 +155,16 @@ values have strong references before traversal continues. Converted keys are che
 callbacks. Default replacements stay in the same traversal, with active-ancestor,
 depth and replacement-chain checks; traversal never restarts after a callback.
 Opt-in exact datetime/date formatting reads CPython fields in the binding and
-calls custom tzinfo methods with the GIL held. UUID integers use hexadecimal
-formatting in the binding; dataclass fields are traversed directly in the
+uses a bounded, minimum-width decimal writer. Custom tzinfo methods run with
+the GIL held for each visited datetime. One strongly owned, last-used exact
+`datetime.timezone` object and its date-independent offset are cached per
+traversal; custom timezone results are never cached. Attribute names are
+owned by the per-call configuration and validated before native field access.
+UUID integers are converted to exact base ints, exported into a checked 16-byte
+buffer and written as 36 ASCII characters without a Python hex string. CPython
+3.14+ uses the public native-byte export; older supported versions use a checked
+upper 64-bit shift and lower 64-bit mask through public APIs. Generated native
+strings share the ASCII byte buffer at every length. Dataclass fields are traversed directly in the
 binding. Each call owns a metadata
 cache, keyed by the actual fields mapping and holding strong mapping/name refs.
 Names and field-kind filtering are snapshotted once per mapping; values are read

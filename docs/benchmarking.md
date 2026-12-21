@@ -1,6 +1,9 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
+Planned, unpublished [0.1.5 native-type measurements](#015-native-type-encoding)
+profile datetime/date/UUID encoding and compare the same frozen harness on
+CPython 3.15 and the CPython 3.12 integer-export fallback.
 The [0.1.4 response comparison](#014-response-encoding)
 measures the encoder changes against their baseline. The
 [0.1.4 candidate comparison](#014-candidate) records the full benchmark suite
@@ -13,6 +16,123 @@ separately labelled.
 You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
 also covers async calls and how to choose limits for your own data.
+
+## 0.1.5 native-type encoding
+
+**Planned tag `v0.1.5`; unpublished.** The frozen
+[native-type harness](../benchmarks/native_types.py) measures encoding separately
+from payload construction and oracle formatting. Arrays contain 2,000 distinct
+datetimes/dates or full-width UUIDs; the response contains 100 records with
+UUID, UTC and naive datetime fields. Every native/string-control and str/bytes
+output is checked against Python ISO/UUID spelling before timing. Five samples
+alternate case order with calibrated 50 ms batches. Imports, fixture creation,
+calibration and validation are excluded. Timings, profiling, builds and tests
+run separately on the same macOS arm64 host.
+
+The baseline is the published 0.1.4 implementation with metadata advanced to
+0.1.5 before building. All variants identify actual version 0.1.5 and source
+commit `62e96b0`, with dirty state and per-file hashes identifying each variant.
+No historical report is relabelled. CPython 3.15.3 and 3.12.8 use separate
+extensions/environments; comparisons below stay within each runtime.
+
+Native `dumps`, medians in microseconds; 2,000 values except where noted:
+
+| Case | Before | ASCII storage only | Native formatting | Final, with fixed-zone cache |
+| --- | ---: | ---: | ---: | ---: |
+| Naive datetime | 605.14 | 598.36 | 191.06 | 190.13 |
+| UTC datetime | 778.54 | 781.04 | 215.63 | 215.44 |
+| UTC, seconds/Z | 493.58 | 505.49 | 169.60 | 169.92 |
+| Shared fixed-offset datetime | 1189.14 | 1218.23 | 467.67 | 211.17 |
+| Custom fractional-second offset | 2634.30 | 2445.05 | 1494.49 | 1509.61 |
+| Date | 280.18 | 282.03 | 124.75 | 124.34 |
+| UUID | 900.30 | 600.10 | 203.87 | 206.62 |
+| 100 typed records | 179.54 | 167.50 | 91.99 | 92.38 |
+| Small UUID/UTC response | 3.81 | 3.53 | 2.97 | 2.95 |
+| UUID keys / naive values | 1693.01 | 1417.21 | 598.38 | 603.78 |
+
+Four-second native `sample` profiles at one millisecond intervals identified
+stdio formatting (`__vfprintf`, `__sfvwrite`, `snprintf`) as the leading datetime
+cost. UUID stacks showed Python hex-format parsing/conversion, UTF-32 appends,
+wide quoting and UTF-8 copying. The first change keeps all generated native
+strings in ASCII storage. The next uses a bounded decimal writer and direct
+UUID byte-to-hex output, with validated per-call attribute names. The remaining
+fixed-offset profile showed repeated CPython timezone-method dispatch. A
+one-entry, strongly owned per-call cache now reuses only exact immutable
+`datetime.timezone` offsets. Custom `tzinfo` callbacks, including stateful and
+fold-dependent methods, still execute for each value.
+
+After profiles no longer show the original stdio and Python hex/UTF-32 paths
+among the leading costs. Native conversion/traversal, integer byte export and
+rendering remain significant. [Redacted profiles](../benchmarks/results/native-types-0.1.5-profile.json)
+retain raw digests, measured extension hashes and stack counts; sampling
+distributions are diagnostic and are not elapsed-time speedup estimates.
+
+CPython 3.14+ uses [public bounded integer-byte export](https://docs.python.org/3.14/c-api/long.html#c.PyLong_AsNativeBytes)
+with explicit negative/truncation checks. CPython 3.11–3.13 uses public
+integer shift/mask/conversion operations on an exact base int, without private
+integer layouts or subclass arithmetic. Independent CPython 3.12.8 measurements
+exercise this older-runtime implementation:
+
+| CPython 3.12 native dumps | Before µs | After µs |
+| --- | ---: | ---: |
+| Naive datetime | 602.00 | 187.85 |
+| UTC datetime | 782.37 | 210.89 |
+| Fixed-offset datetime | 1232.71 | 211.33 |
+| UUID | 931.89 | 244.50 |
+| 100 typed records | 183.06 | 94.53 |
+
+CPython 3.15 reports retain [before](../benchmarks/results/native-types-0.1.5-before.json),
+[ASCII-only](../benchmarks/results/native-types-0.1.5-ascii.json),
+[formatted](../benchmarks/results/native-types-0.1.5-formatted.json) and
+[final](../benchmarks/results/native-types-0.1.5-after.json) samples. CPython
+3.12 has independent [before](../benchmarks/results/native-types-0.1.5-python312-before.json)
+and [after](../benchmarks/results/native-types-0.1.5-python312-after.json) reports.
+Each contains five samples per timed case, loop counts, matching output/harness
+hashes, source/native hashes and actual build-log digests. Companion redacted
+build logs retain the actual compiler commands; raw logs/profiles stay outside
+the repository. The formatted intermediate report's original label is retained.
+
+The matched MeteorJSON 3.13.0 byte cases use the same preconstructed values and
+compatible formatting flags. Final cjson5 / MeteorJSON medians include UTC
+212.61 / 210.88 µs, fixed offset 210.27 / 214.81 µs, UUID 203.43 / 88.21 µs,
+naive datetime 186.20 / 40.31 µs and the typed page 90.68 / 32.27 µs. These
+case-specific results do not establish general parity. The custom offset
+fixture includes offset seconds and microseconds, and MeteorJSON emits different
+text; the report explicitly records that case as not timed for the reference.
+String controls remain similar across builds. Peak/retained memory, HTTP
+throughput and other runtime/platform performance were not measured.
+
+Focused acceptance covers ordinary and pickle-state fields, all timestamp
+flags, signed/fractional offsets, 128-bit boundaries, malformed UUID values,
+integer-subclass overrides, callback mutation/reentry/errors, concurrent calls,
+formatting/limits and sync/async parity. On macOS arm64, root discovery passed
+all 193 tests on CPython 3.15.3 and 3.12.8, including nine focused formatting
+tests. The 3.15 shared verifier (`.venv/bin/python tools/verify.py`) passed:
+checkout imports, benchmark smoke, independent native build/tests, sdist/wheel
+validation and fresh wheel/source installation suites. Both imports resolved
+to the intended checkout; the 3.12 run used its separate source/build tree.
+Native Clang ASan/UBSan parser/encoder checks passed, including 80,000 seeded
+parser fuzz/mutation cases. A disposable 3.15 ASan/UBSan binding build passed
+all 193 tests with its instrumented import paths checked; LeakSanitizer was
+disabled for the unsanitized host Python. The macOS Python parent re-exported
+the ASan runtime for subprocess tests, as described in
+[verification](verification.md#additional-checks-by-change). No sanitizer
+diagnostics occurred. The changed-document offline link/fragment check and
+`git diff --check` passed. These are local checks of this working diff;
+remote runtime/platform CI and publication remain pending.
+
+Repeat after building each variant, using a fresh output path:
+
+```sh
+.venv/bin/python setup.py build_ext --inplace --force > /tmp/native-build.txt 2>&1
+.venv/bin/python benchmarks/native_types.py --label v0.1.5-before --build-log /tmp/native-build.txt --meteorjson --output /tmp/native-before.json
+# Apply the implementation, rebuild, then use a new label/output path.
+.venv/bin/python benchmarks/native_types.py --label v0.1.5-after --build-log /tmp/native-build.txt --meteorjson --output /tmp/native-after.json
+```
+
+Omit `--meteorjson` for cjson5-only checks. For a separate macOS native profile,
+use `--profile uuid --seconds 20` (or a datetime case) instead of `--output`,
+then `sample PID 4 1 -file /tmp/native-profile.txt` with the printed PID.
 
 ## 0.1.4 response encoding
 

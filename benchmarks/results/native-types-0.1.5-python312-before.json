@@ -1,0 +1,450 @@
+{
+  "label": "v0.1.5-before-python312",
+  "versions": {
+    "cjson5": "0.1.5"
+  },
+  "python": "3.12.8 (main, Feb 21 2025, 14:40:26) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "metadata_redacted": true,
+  "git_commit": "62e96b032d1e873a9acd00984c74e4cc8234e185",
+  "git_dirty": true,
+  "facade": "src/cjson5/__init__.py",
+  "extension": "_core.cpython-312-darwin.so",
+  "extension_sha256": "e29ca6e9c83fe5ce25441b8985888b385e5f85a37cc26cceb5eb1b738d38912f",
+  "build_log_sha256": "083556fa31a0ea82e69a0ec8586478eb3a79b36c14e68885e095f23678737b76",
+  "harness_sha256": "006417dabd09690ee35191242c9e00c58738d7ba2c7144b073893f2aa0c62902",
+  "source_hashes": {
+    "src/cjson5/__init__.py": "a219789534b14d5f47a348be5413a125b4ce1701c5fda8f3d7e181fcd4af23ee",
+    "src/cjson5/__init__.pyi": "d188c17dfc90199ca5ad2225b0d279131ecfc2b3562d14d1ba2c889597fc8cbd",
+    "src/cjson5/_async.py": "2c8ba9e16a1e2abf8c08f851a6df75dbc26530002bbec925fcb4ded415353f69",
+    "src/cjson5/_encoder.py": "b018214904c18f9eea0eb7942c66414b39a8cf618cfeb264b8284a106258be05",
+    "src/native/async.cpp": "452703f20e36d71c77c918ad0f6829f5c41662567d2f50bc3b4e407b6b423a14",
+    "src/native/encoder.cpp": "9beca459cf2a6c296c5e8ac4648c56e93cdfbf0774d393fa80e4b65d5742d1ae",
+    "src/native/encoder.hpp": "3f7a4b2c7e1f10a69990ab82bbb5c3b9178a49df9c4dd50b6634cbd681f60a50",
+    "src/native/parser.cpp": "cd0f5785c12c229a18bf6d600040bd6a0f9ea301e7124a29f89b4c7bd8d0ceae",
+    "src/native/parser.hpp": "2a0d6bda41c2dd28155a1501d84f2691523c2e8f2d898461995ce6469cf9061e",
+    "src/native/python.cpp": "be0fef8435f68110f63b031afd83aa0a8757287cacaa19ca83c935768af133e7",
+    "src/native/unicode.hpp": "472d23e22e3627a0946a661321253680dcf7b2ccab172891b158d9173d350c25"
+  },
+  "fingerprints": {
+    "datetime_naive": {
+      "chars": 58001,
+      "bytes": 58001,
+      "sha256": "c21fcd87a50b1de9bb5e2b8446ecbd6507943ba0a3219d008ccf37697e1261d7"
+    },
+    "datetime_utc": {
+      "chars": 70001,
+      "bytes": 70001,
+      "sha256": "937eee2489c02db0d8ff70b60b7bf76e0d22abfcbc95a1163550e632c57219e2"
+    },
+    "datetime_utc_seconds_z": {
+      "chars": 46001,
+      "bytes": 46001,
+      "sha256": "ccc1368d1bf24340a29d130d7b1d1fb33a9b8937cd96233112431322a9868439"
+    },
+    "datetime_fixed_offset": {
+      "chars": 70001,
+      "bytes": 70001,
+      "sha256": "2981ff206ad54a396157c9942e5a4199b9e50174c52328b01f2be21fac79e0fa"
+    },
+    "datetime_custom_offset": {
+      "chars": 90001,
+      "bytes": 90001,
+      "sha256": "deba79afd363214c60cbd45cc23f7ea086b6fabe61d251972040597a3602ac2c"
+    },
+    "date": {
+      "chars": 26001,
+      "bytes": 26001,
+      "sha256": "53b4e75a29f9ab48aba7a93f0120d782860aaca23ccd51a9df42f538a82c2fab"
+    },
+    "uuid": {
+      "chars": 78001,
+      "bytes": 78001,
+      "sha256": "f7e0d3e36990fe539884a6591c1b60286872a8c34b107c23168c686327233c7c"
+    },
+    "native_page": {
+      "chars": 17381,
+      "bytes": 17381,
+      "sha256": "6186de58780184de7dfdd1b5e8d70ca978bc02ceb4a57853bb56e6a232326691"
+    },
+    "small_native": {
+      "chars": 90,
+      "bytes": 90,
+      "sha256": "abdb8d5cdfe39a5c6251ef5393a8009214a5997d682d14a986bb6eb6fbe619c5"
+    },
+    "native_keys": {
+      "chars": 136001,
+      "bytes": 136001,
+      "sha256": "0e2b2ed6b3cd57bcf71af95aa353c20235da5304e93f21888f3e06fa3a769396"
+    }
+  },
+  "reference_compatibility": {},
+  "loops": {
+    "datetime_naive/str/native": 81,
+    "datetime_naive/str/strings": 498,
+    "datetime_naive/bytes/native": 83,
+    "datetime_naive/bytes/strings": 492,
+    "datetime_utc/str/native": 62,
+    "datetime_utc/str/strings": 457,
+    "datetime_utc/bytes/native": 63,
+    "datetime_utc/bytes/strings": 467,
+    "datetime_utc_seconds_z/str/native": 98,
+    "datetime_utc_seconds_z/str/strings": 508,
+    "datetime_utc_seconds_z/bytes/native": 98,
+    "datetime_utc_seconds_z/bytes/strings": 522,
+    "datetime_fixed_offset/str/native": 39,
+    "datetime_fixed_offset/str/strings": 458,
+    "datetime_fixed_offset/bytes/native": 39,
+    "datetime_fixed_offset/bytes/strings": 462,
+    "datetime_custom_offset/str/native": 15,
+    "datetime_custom_offset/str/strings": 471,
+    "datetime_custom_offset/bytes/native": 15,
+    "datetime_custom_offset/bytes/strings": 483,
+    "date/str/native": 174,
+    "date/str/strings": 714,
+    "date/bytes/native": 175,
+    "date/bytes/strings": 717,
+    "uuid/str/native": 54,
+    "uuid/str/strings": 464,
+    "uuid/bytes/native": 53,
+    "uuid/bytes/strings": 468,
+    "native_page/str/native": 273,
+    "native_page/str/strings": 1057,
+    "native_page/bytes/native": 272,
+    "native_page/bytes/strings": 1054,
+    "small_native/str/native": 13065,
+    "small_native/str/strings": 34024,
+    "small_native/bytes/native": 13385,
+    "small_native/bytes/strings": 34998,
+    "native_keys/str/native": 29,
+    "native_keys/str/strings": 237,
+    "native_keys/bytes/native": 29,
+    "native_keys/bytes/strings": 246
+  },
+  "samples_us": {
+    "datetime_naive/str/native": [
+      596.7206790123457,
+      601.7088518518518,
+      602.003086419753,
+      606.1152222222222,
+      609.4963950617284
+    ],
+    "datetime_naive/str/strings": [
+      100.46234939759036,
+      101.21193172690762,
+      100.67084939759036,
+      102.0968875502008,
+      102.36922690763052
+    ],
+    "datetime_naive/bytes/native": [
+      596.6952771084337,
+      602.8072289156627,
+      594.8022168674698,
+      612.4518072289156,
+      610.2906626506024
+    ],
+    "datetime_naive/bytes/strings": [
+      98.8047093495935,
+      98.33096138211381,
+      98.55978861788618,
+      100.88194308943089,
+      98.35789227642276
+    ],
+    "datetime_utc/str/native": [
+      775.2580645161291,
+      782.3709677419355,
+      777.7405967741936,
+      794.2076612903226,
+      789.5651935483871
+    ],
+    "datetime_utc/str/strings": [
+      108.07950328227571,
+      106.06810722100656,
+      106.82066083150984,
+      109.34628008752735,
+      108.63630415754923
+    ],
+    "datetime_utc/bytes/native": [
+      769.8426031746031,
+      782.547619047619,
+      774.9027777777777,
+      801.1607142857143,
+      787.9246031746032
+    ],
+    "datetime_utc/bytes/strings": [
+      105.33886509635974,
+      107.33360171306211,
+      105.96011777301928,
+      106.9009635974304,
+      108.02980085653104
+    ],
+    "datetime_utc_seconds_z/str/native": [
+      500.72023469387756,
+      499.5982142857143,
+      510.2083367346939,
+      504.6887755102041,
+      502.3150510204082
+    ],
+    "datetime_utc_seconds_z/str/strings": [
+      96.07972440944881,
+      95.03502362204725,
+      96.29650590551182,
+      96.11679724409449,
+      96.06709251968505
+    ],
+    "datetime_utc_seconds_z/bytes/native": [
+      505.81632653061223,
+      499.8550102040817,
+      506.95663265306126,
+      500.50892857142856,
+      506.7006836734694
+    ],
+    "datetime_utc_seconds_z/bytes/strings": [
+      95.63984674329501,
+      93.50877969348659,
+      94.70202681992338,
+      93.59945593869732,
+      95.03280651340997
+    ],
+    "datetime_fixed_offset/str/native": [
+      1233.2233076923078,
+      1207.430564102564,
+      1232.7125897435897,
+      1213.172,
+      1248.244641025641
+    ],
+    "datetime_fixed_offset/str/strings": [
+      108.82560043668123,
+      109.73180567685588,
+      110.5576790393013,
+      107.50427510917031,
+      109.15056331877729
+    ],
+    "datetime_fixed_offset/bytes/native": [
+      1214.969,
+      1237.1121794871794,
+      1242.9444615384616,
+      1221.4358974358975,
+      1246.7040512820513
+    ],
+    "datetime_fixed_offset/bytes/strings": [
+      105.78300865800867,
+      107.91720779220779,
+      106.41666666666667,
+      105.66324025974025,
+      106.30167748917748
+    ],
+    "datetime_custom_offset/str/native": [
+      3185.1388666666667,
+      3199.9944,
+      3159.2333333333336,
+      3137.655533333333,
+      3203.4444
+    ],
+    "datetime_custom_offset/str/strings": [
+      104.12712314225054,
+      106.12128450106157,
+      105.02636305732484,
+      104.21549893842888,
+      105.20921868365181
+    ],
+    "datetime_custom_offset/bytes/native": [
+      3148.175,
+      3218.9,
+      3196.011066666667,
+      3103.7944666666667,
+      3214.5972
+    ],
+    "datetime_custom_offset/bytes/strings": [
+      102.72472256728778,
+      104.35231262939959,
+      103.78907867494823,
+      101.69332298136646,
+      105.07643064182194
+    ],
+    "date/str/native": [
+      282.03567816091953,
+      287.70210344827586,
+      286.15781034482757,
+      279.5833333333333,
+      282.5182011494253
+    ],
+    "date/str/strings": [
+      69.17326050420168,
+      70.49113025210085,
+      68.47630672268907,
+      68.6579131652661,
+      70.38293697478991
+    ],
+    "date/bytes/native": [
+      282.3373771428571,
+      289.44190857142854,
+      280.8414285714286,
+      277.2638114285714,
+      282.4564285714286
+    ],
+    "date/bytes/strings": [
+      68.4132370990237,
+      69.7229191073919,
+      68.0026150627615,
+      67.86355230125523,
+      68.61988563458856
+    ],
+    "uuid/str/native": [
+      917.5794814814815,
+      949.1967592592592,
+      931.8942777777778,
+      910.8186666666667,
+      935.7800925925926
+    ],
+    "uuid/str/strings": [
+      107.29238577586207,
+      109.1235625,
+      105.9932650862069,
+      106.91666594827585,
+      105.95779310344828
+    ],
+    "uuid/bytes/native": [
+      927.4850754716981,
+      947.5275094339623,
+      934.9198113207547,
+      939.5888301886793,
+      927.9473396226416
+    ],
+    "uuid/bytes/strings": [
+      104.85122863247862,
+      106.99902136752138,
+      105.66551068376069,
+      107.48130341880342,
+      106.00436111111111
+    ],
+    "native_page/str/native": [
+      182.55616483516485,
+      184.95375457875457,
+      182.52197802197801,
+      184.27564102564102,
+      183.05906593406593
+    ],
+    "native_page/str/strings": [
+      48.06973320719016,
+      48.932197729422896,
+      48.13099243140965,
+      48.40744276253548,
+      48.73435004730369
+    ],
+    "native_page/bytes/native": [
+      184.00735294117646,
+      184.14813235294116,
+      183.70741544117647,
+      182.2449448529412,
+      184.80560661764704
+    ],
+    "native_page/bytes/strings": [
+      47.86341745730551,
+      48.607961100569256,
+      48.44908254269449,
+      47.5195284629981,
+      47.817559772296015
+    ],
+    "small_native/str/native": [
+      3.877835208572522,
+      3.854790126291619,
+      3.8220883275928053,
+      3.8261353233830846,
+      3.9002901645618064
+    ],
+    "small_native/str/strings": [
+      1.4589627909710792,
+      1.4625803256524805,
+      1.4686361098048437,
+      1.4716021631789324,
+      1.4660497002116153
+    ],
+    "small_native/bytes/native": [
+      3.716333582368323,
+      3.8741844602166604,
+      3.7868727680239074,
+      3.7750685095255885,
+      3.879224280911468
+    ],
+    "small_native/bytes/strings": [
+      1.4278565918052462,
+      1.4467017258129036,
+      1.4525103720212582,
+      1.4453052174409966,
+      1.4524960854905995
+    ],
+    "native_keys/str/native": [
+      1739.1235862068966,
+      1728.5517241379312,
+      1746.2816206896553,
+      1767.7686896551725,
+      1742.0746896551725
+    ],
+    "native_keys/str/strings": [
+      208.22643881856538,
+      208.24894514767934,
+      207.69708016877635,
+      207.89662447257385,
+      205.8379029535865
+    ],
+    "native_keys/bytes/native": [
+      1733.8505517241379,
+      1735.175275862069,
+      1716.25,
+      1739.8103448275863,
+      1743.7844827586207
+    ],
+    "native_keys/bytes/strings": [
+      204.72543902439025,
+      202.88076016260163,
+      203.37026016260162,
+      203.93834552845527,
+      204.64549186991871
+    ]
+  },
+  "median_us": {
+    "datetime_naive/str/native": 602.003086419753,
+    "datetime_naive/str/strings": 101.21193172690762,
+    "datetime_naive/bytes/native": 602.8072289156627,
+    "datetime_naive/bytes/strings": 98.55978861788618,
+    "datetime_utc/str/native": 782.3709677419355,
+    "datetime_utc/str/strings": 108.07950328227571,
+    "datetime_utc/bytes/native": 782.547619047619,
+    "datetime_utc/bytes/strings": 106.9009635974304,
+    "datetime_utc_seconds_z/str/native": 502.3150510204082,
+    "datetime_utc_seconds_z/str/strings": 96.07972440944881,
+    "datetime_utc_seconds_z/bytes/native": 505.81632653061223,
+    "datetime_utc_seconds_z/bytes/strings": 94.70202681992338,
+    "datetime_fixed_offset/str/native": 1232.7125897435897,
+    "datetime_fixed_offset/str/strings": 109.15056331877729,
+    "datetime_fixed_offset/bytes/native": 1237.1121794871794,
+    "datetime_fixed_offset/bytes/strings": 106.30167748917748,
+    "datetime_custom_offset/str/native": 3185.1388666666667,
+    "datetime_custom_offset/str/strings": 105.02636305732484,
+    "datetime_custom_offset/bytes/native": 3196.011066666667,
+    "datetime_custom_offset/bytes/strings": 103.78907867494823,
+    "date/str/native": 282.5182011494253,
+    "date/str/strings": 69.17326050420168,
+    "date/bytes/native": 282.3373771428571,
+    "date/bytes/strings": 68.4132370990237,
+    "uuid/str/native": 931.8942777777778,
+    "uuid/str/strings": 106.91666594827585,
+    "uuid/bytes/native": 934.9198113207547,
+    "uuid/bytes/strings": 106.00436111111111,
+    "native_page/str/native": 183.05906593406593,
+    "native_page/str/strings": 48.40744276253548,
+    "native_page/bytes/native": 184.00735294117646,
+    "native_page/bytes/strings": 47.86341745730551,
+    "small_native/str/native": 3.854790126291619,
+    "small_native/str/strings": 1.4660497002116153,
+    "small_native/bytes/native": 3.7868727680239074,
+    "small_native/bytes/strings": 1.4467017258129036,
+    "native_keys/str/native": 1742.0746896551725,
+    "native_keys/str/strings": 207.89662447257385,
+    "native_keys/bytes/native": 1735.175275862069,
+    "native_keys/bytes/strings": 203.93834552845527
+  },
+  "build_log_redacted_path": "native-types-0.1.5-python312-before-build.txt",
+  "build_log_redacted_sha256": "6d2a78f819ba6208923a00f5c9cb5fca9548317dc55439db710e04d0f051fa3b"
+}
