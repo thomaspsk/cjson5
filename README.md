@@ -32,15 +32,15 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-Stable **0.1.4** is being prepared for tag `v0.1.4`. Tagged build, TestPyPI
-rehearsal and PyPI publication are pending. The latest published stable release
-is [0.1.3](https://pypi.org/project/cjson5/0.1.3/). See the
+Stable **0.1.4** is published on [PyPI](https://pypi.org/project/cjson5/0.1.4/)
+and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.4).
+The tagged build and all five architecture installation suites passed. See the
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
 for publication status, artifact hashes and verification results.
 
 Version 0.1.4 includes [response-encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-response-encoding).
 
-After publication is confirmed in the release evidence, install the exact release:
+Install the exact release:
 
 ```sh
 python -m pip install cjson5==0.1.4
@@ -52,7 +52,7 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-After the TestPyPI rehearsal passes, its exact files can be installed with:
+The same rehearsed files are also available on TestPyPI:
 
 ```sh
 python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.4
@@ -168,7 +168,7 @@ role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/a
 
 ## Speed and memory
 
-Planned **0.1.4** (tag `v0.1.4`, unpublished) removes the extra conversion
+Version **0.1.4** (tag `v0.1.4`) removes the extra conversion
 traversal when `native_types` or `non_str_keys` is enabled on plain data, and
 avoids UTF-32 expansion for long ASCII response fields. A focused before/after
 benchmark with both flags enabled measured:
@@ -186,9 +186,9 @@ encoding also took about one-third of its baseline time; Unicode gains were
 small. These local serialization measurements do not establish hs-utils HTTP
 throughput or MeteorJSON parity. [See the reports, profiling and verification evidence.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-response-encoding)
 
-### 0.1.4 candidate comparison
+### 0.1.4 comparison
 
-For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.4** (planned tag `v0.1.4`)
+For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.4** (tag `v0.1.4`)
 was measured from source commit `15ff5c0` alongside seven reference
 libraries, before publication. Each encode produces compact UTF-8 bytes. This
 cross-library harness retains its text-to-UTF-8 adapter for cjson5;

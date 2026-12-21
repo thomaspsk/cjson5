@@ -1,7 +1,7 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-The planned, unpublished [0.1.4 response comparison](#014-response-encoding)
+The [0.1.4 response comparison](#014-response-encoding)
 measures the encoder changes against their baseline. The
 [0.1.4 candidate comparison](#014-candidate) records the full benchmark suite
 against seven references; [0.1.3](#013-candidate) remains historical. The
@@ -16,7 +16,7 @@ also covers async calls and how to choose limits for your own data.
 
 ## 0.1.4 response encoding
 
-**Planned tag `v0.1.4`; unpublished.** These focused measurements cover
+**Released as tag `v0.1.4`.** These focused measurements cover
 synchronous response encoding, not HTTP throughput or a comparison with
 MeteorJSON. The current full eight-library run is the
 [0.1.4 candidate report](#014-candidate).
@@ -104,8 +104,10 @@ quote styles, bare keys, formatting, chunk boundaries, output limits, malformed
 native ASCII data, callbacks that mutate parents, shared graphs and sync/async
 parity. The 184-test Python suite and native seeded checks passed. Native
 parser/encoder and disposable Python bindings also passed ASan/UBSan; binding
-tests re-exported the macOS ASan runtime for nested subprocesses. Publication,
-portable-wheel validation and a real hs-utils rerun remain pending.
+tests re-exported the macOS ASan runtime for nested subprocesses. The complete
+tagged matrix and both index installation suites passed;
+[release evidence](releasing.md#published-stable-release--014) records them
+separately. A real hs-utils rerun remains unavailable.
 
 ## Run and retain a baseline
 
@@ -637,13 +639,13 @@ so this comparison measures the packages users install.
 
 ## 0.1.4 candidate
 
-**Planned tag `v0.1.4`; publication pending.** The README uses the fresh
+**Released as tag `v0.1.4`.** The README uses the fresh
 [full 0.1.4 report](../benchmarks/results/v0.1.4-2026-12-20.json), measured
 from clean source commit `15ff5c02f97b853f0835bc084ac6de8c4dbfd56f` after a
 forced native rebuild. [Actual build commands](../benchmarks/results/v0.1.4-2026-12-20-build.txt)
 are retained with local paths redacted. Later test-synchronization and release
 documentation changes do not alter the library, build inputs or benchmark
-harness. Tagged build and publication have separate [release evidence](releasing.md#planned-stable-release--014).
+harness. Tagged build and publication have separate [release evidence](releasing.md#published-stable-release--014).
 
 All 368 rows use count 100,000, five timing samples, 50 ms target batches and
 three independent memory probes on macOS 27.2.1 arm64, GIL-enabled CPython

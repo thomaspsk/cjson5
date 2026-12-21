@@ -7,7 +7,7 @@ adds opt-in service APIs documented in [API semantics](api.md).
 For a quick comparison across eight libraries, see the
 [README](../README.md#speed-and-memory) and its
 [0.1.4 candidate report](benchmarking.md#014-candidate).
-The planned, unpublished **0.1.4** (tag `v0.1.4`) has a focused
+Released **0.1.4** (tag `v0.1.4`) has a focused
 [response-encoding comparison](benchmarking.md#014-response-encoding),
 including the unused-option overhead fix and the measured ASCII bottleneck.
 The [stable 0.1.2 results](benchmarking.md#stable-012-development-build) retain the

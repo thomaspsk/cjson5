@@ -1,11 +1,12 @@
 # PyPI rollout and release runbook
 
-Stable **0.1.4** is being prepared for tag `v0.1.4`, with unused native-option
-overhead removed and faster ASCII response encoding. APIs, grammar, limits
-and ownership policies remain compatible. Tagged build, TestPyPI rehearsal,
-PyPI promotion and index checks are pending in [release evidence](#planned-stable-release--014).
-The latest published stable release is [0.1.3](https://pypi.org/project/cjson5/0.1.3/);
-its [acceptance evidence](#published-stable-release--013) remains historical.
+Stable **0.1.4** is published on [PyPI](https://pypi.org/project/cjson5/0.1.4/)
+and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.4), with unused
+native-option overhead removed and faster ASCII response encoding. APIs,
+grammar, limits and ownership policies remain compatible. The
+[acceptance evidence](#published-stable-release--014) records the immutable tag,
+all 26 artifacts and successful index installation checks. Earlier
+[0.1.3 evidence](#published-stable-release--013) remains historical.
 
 For future releases, current documentation and benchmarks must use the next
 intended unpublished version and planned tag, rather than generic development
@@ -18,10 +19,10 @@ report metadata and choose an unused version before following this runbook's
 | Stage | Deliverable and exit criteria | Current status |
 | --- | --- | --- |
 | R0: repository readiness | User README, contribution/security guidance, changelog, authoritative metadata/version, license notices; local build and fresh wheel/source installation checks. | Complete: preparation and security-hardening PRs merged; reviewed source, package metadata and validation are recorded below. |
-| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | 0.1.4 pending: all 25 wheels plus sdist, with complete tagged CI. |
-| R2: index rehearsal | Trusted publication and binary-only index installation checks on every target architecture. | 0.1.4 pending: exact-file verification, all five architecture installations and rendered description/link review. |
+| R1: release artifacts | Portable, tested wheels for the complete matrix; sdist; strict metadata/README checks; commit and SHA-256 manifest; green release build. | 0.1.4 passed [build 50696462290](https://github.com/thomaspsk/cjson5/actions/runs/50696462290): all 32 checks, 25 wheels and sdist. |
+| R2: index rehearsal | Trusted publication and binary-only index installation checks on every target architecture. | 0.1.4 passed [rehearsal 50697661521](https://github.com/thomaspsk/cjson5/actions/runs/50697661521), attempt 2: exact files, five architecture suites and rendered description/link review. |
 | R3: public candidate | Promote exact rehearsed artifacts, verify index installs and publish prerelease notes. | Historical rc5 pass in [promotion 50332710351](https://github.com/thomaspsk/cjson5/actions/runs/50332710351); all five architecture installations passed and [GitHub notes](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.0rc5) are published. |
-| R4: stable 0.1 series | Review API/defaults and support evidence, build a stable version, repeat the rehearsal and promote. | 0.1.4 production promotion and index installations pending; 0.1.3 evidence remains below. |
+| R4: stable 0.1 series | Review API/defaults and support evidence, build a stable version, repeat the rehearsal and promote. | 0.1.4 passed exact-artifact [promotion 50698159177](https://github.com/thomaspsk/cjson5/actions/runs/50698159177), attempt 1, and all five production installation suites. |
 
 Use roughly one to two weeks of candidate feedback as a starting point, extending
 it when bugs or missing platform evidence warrant it. A calendar date alone does
@@ -46,7 +47,7 @@ CI exercises the matrix for each candidate. Each candidate requires its own tagg
 Historical index evidence does not establish availability for a new version. The sdist requires a C++14 compiler and Python development
 headers.
 
-Python 3.15 is included in the successful 0.1.3 verification and portable-wheel
+Python 3.15 is included in the successful 0.1.4 verification and portable-wheel
 matrix. Index installation suites use Python 3.12 on all five architectures;
 the tagged build tests each of the 25 wheels. Historical release records below
 retain their original 3.11–3.14 matrix.
@@ -61,7 +62,7 @@ subinterpreters, abi3, Windows arm64 and 32-bit platforms are outside this rollo
 
 Both package-index publishers were exercised successfully with `rc2`. The
 `pypi` and `testpypi` GitHub environments exist with release-tag restrictions; `pypi`
-requires maintainer approval. The production stable 0.1.3 release is published. See
+requires maintainer approval. The production stable 0.1.4 release is published. See
 [release evidence](#release-evidence) for the checked state; the instructions
 below also apply when setting up a replacement repository or publisher.
 
@@ -248,21 +249,39 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 
 ## Release evidence
 
-### Planned stable release — 0.1.4
+<a id="planned-stable-release--014"></a>
 
-Publication is pending. The maintainer authorized checking/fixing PR #48,
-merging after green CI, and release to PyPI. Current preparation uses version
-`0.1.4` and planned immutable tag `v0.1.4`.
+### Published stable release — 0.1.4
+
+Acceptance evidence checked on 2026-12-21 UTC. The alias above preserves links
+from the approved pre-publication documentation.
 
 | Item | Observed result |
 | --- | --- |
 | Scope | Keep plain graphs on callback-free traversal with unused native options; retain ASCII response strings in byte storage and bulk-copy unescaped runs. Public defaults, dependencies and runtime targets are unchanged. |
-| Preparation | [PR #48](https://github.com/thomaspsk/cjson5/pull/48); merge and tagged build pending. |
-| Local validation | Shared verifier passed 184 tests, native checks, archive/metadata and fresh wheel/source installations. Native parser/encoder and disposable Python bindings passed ASan/UBSan; details are in [response encoding](benchmarking.md#014-response-encoding). |
+| Source and preparation | [PR #48](https://github.com/thomaspsk/cjson5/pull/48) merged as `a74fbc0a808471d2905c8f2b99cf3fc7f6824ede` after all 32 current-head checks passed in [CI 50695384871](https://github.com/thomaspsk/cjson5/actions/runs/50695384871). Its tree matches reviewed head `889b013bc8873131139337724df85ee80ba7d0fc`. |
+| Review and authorization | The maintainer explicitly requested CI diagnosis/fixes, merge after green checks and release to PyPI. Codex performed local self-review; no independent human review is claimed. The existing production deployment gate was approved under that authorization after the complete TestPyPI rehearsal and exact-file/README verification, without changing protection settings. |
+| CI diagnosis and local validation | Initial [CI 50693897705](https://github.com/thomaspsk/cjson5/actions/runs/50693897705) exposed a macOS/Python 3.13 helper-startup race in the native GIL/access-isolation test. The fix adds a readiness handshake and a larger bounded native window, retaining concurrent-progress and busy-access assertions. The case passed 20 repeated local runs; current-head and tagged CI passed the full matrix. The shared local verifier passed 184 tests, native checks, archive/metadata and fresh wheel/source installations; native parser/encoder and disposable Python bindings passed ASan/UBSan. Final preflight distributions embed the approved README exactly. |
 | Benchmarks | Matched [response reports](benchmarking.md#014-response-encoding) retain baseline, flag-only and complete measurements. The [full eight-library 0.1.4 report](benchmarking.md#014-candidate) contains all 368 rows, five timing samples and three memory probes per row from source `15ff5c0`; all workload/output fingerprints match the preceding suite. |
-| Tagged build / artifacts | Pending: successful immutable tagged build, manifest and 26 validated artifacts. |
-| TestPyPI | Pending: exact-file rehearsal, all five index installation suites and rendered README review. |
-| PyPI / GitHub | Pending: promotion of the same rehearsed files, all five production installation suites and stable GitHub release notes. |
+| Immutable tag | Annotated `v0.1.4` object `21edf38ecdb0418fef936fbafe2605467e81cb93` identifies the merged source above. |
+| Tagged build | [Build 50696462290](https://github.com/thomaspsk/cjson5/actions/runs/50696462290), attempt 1, passed all 32 checks, including CPython 3.11–3.15 verification, native/binding sanitizers and five wheel targets. All 25 portable wheels were built from one sdist and tested after installation. |
+| Artifact and manifest | Immutable artifact `17395011405` contains 25 wheels, the sdist and [manifest.json](https://github.com/thomaspsk/cjson5/releases/download/v0.1.4/manifest.json). Manifest SHA-256: `cb0ae81a2941f70353d1c317089a573368d4c89297e94c1fed2a8e97d3ec675c`. Provenance was verified before download; the release ZIP digest, safe archive paths, complete matrix, license/dependency metadata and all 26 file hashes passed. All descriptions match the approved tagged README after line-ending normalization. The published GitHub manifest asset's downloaded bytes match the saved manifest. |
+| TestPyPI | [Rehearsal 50697661521](https://github.com/thomaspsk/cjson5/actions/runs/50697661521), attempt 2, passed upload and all five binary-only installation/semantic/async suites on Python 3.12 for Linux x86-64/arm64, macOS Intel/Apple silicon and Windows x64. All 26 [index files](https://test.pypi.org/project/cjson5/0.1.4/), advertised hashes and independently downloaded bytes match the saved manifest; none are yanked. The rendered README, both benchmark tables, stable classifier and absolute API/performance/benchmark targets were reviewed. |
+| PyPI | [Promotion 50698159177](https://github.com/thomaspsk/cjson5/actions/runs/50698159177), attempt 1, used the same saved build and artifact after the TestPyPI exact-hash check and production deployment approval. Upload and all five production installation/semantic/async suites passed. All 26 [production files](https://pypi.org/project/cjson5/0.1.4/), index hashes and independently downloaded bytes match the manifest; none are yanked. The production page was reviewed and the description matches the approved tagged README. |
+| Provenance metadata | Both index pages report provenance metadata for all 26 files. Independent cryptographic signature verification was not performed. |
+| GitHub | [Stable release v0.1.4](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.4) is public, non-draft and not a prerelease, with the original manifest asset attached. |
+
+Rehearsal attempt 1 stopped before upload on a TLS handshake timeout fetching
+TestPyPI's OIDC audience. The version endpoint still returned 404, confirming
+no partial upload, before a failed-jobs-only replay was requested. The build,
+tag and distribution bytes were unchanged. The duplicate main CI run was
+cancelled after confirming its identity, leaving the complete tagged build to
+validate the release. PR preview artifacts supplied none of the published files.
+
+This publication-status record changes repository documentation only. Uploaded
+descriptions remain the approved pre-publication snapshot and link to this live
+evidence. No artifact was rebuilt for promotion, no tag or uploaded file was
+changed, and historical benchmark reports retain their original measurements.
 
 ### Published stable release — 0.1.3
 
