@@ -1,7 +1,7 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-Planned, unpublished [0.1.5 native-type measurements](#015-native-type-encoding)
+Released [0.1.5 native-type measurements](#015-native-type-encoding)
 profile datetime/date/UUID encoding and compare the same frozen harness on
 CPython 3.15 and the CPython 3.12 integer-export fallback.
 The [0.1.5 candidate comparison](#015-candidate) records the fresh full benchmark
@@ -19,7 +19,7 @@ also covers async calls and how to choose limits for your own data.
 
 ## 0.1.5 native-type encoding
 
-**Planned tag `v0.1.5`; unpublished.** The frozen
+**Released as tag `v0.1.5`.** The frozen
 [native-type harness](../benchmarks/native_types.py) measures encoding separately
 from payload construction and oracle formatting. Arrays contain 2,000 distinct
 datetimes/dates or full-width UUIDs; the response contains 100 records with
@@ -119,7 +119,8 @@ the ASan runtime for subprocess tests, as described in
 [verification](verification.md#additional-checks-by-change). No sanitizer
 diagnostics occurred. The changed-document offline link/fragment check and
 `git diff --check` passed. These are local checks of this working diff;
-remote runtime/platform CI and publication remain pending.
+the complete tagged runtime/platform matrix and both index installation suites
+passed separately. See [release evidence](releasing.md#published-stable-release--015).
 
 Repeat after building each variant, using a fresh output path:
 
@@ -493,7 +494,7 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-19 | Initial input-copying snapshot at `be33740` (measured as 0.1.2) | 3.15.3 | All seven pinned references; README nested records only | [Historical README comparison](#initial-input-copying-measurements-with-012-metadata) |
 | 2026-12-19 | 0.1.3 candidate at `0ce22f8`, planned tag `v0.1.3` | 3.15.3 | All seven pinned references; full 368-row suite | [Current 0.1.3 results](#013-candidate) |
 | 2026-12-20 | 0.1.4 at `15ff5c0`, tag `v0.1.4` | 3.15.3 | All seven pinned references; full 368-row suite | [Historical 0.1.4 results](#014-candidate) |
-| 2026-12-21 | 0.1.5 at `c63df55`, planned tag `v0.1.5`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite | [Current 0.1.5 results](#015-candidate) |
+| 2026-12-21 | 0.1.5 preparation at `c63df55`, released as tag `v0.1.5` | 3.15.3 | All seven pinned references; full 368-row suite | [Current 0.1.5 results](#015-candidate) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links
@@ -786,7 +787,7 @@ so this comparison measures the packages users install.
 
 ## 0.1.5 candidate
 
-**Planned tag `v0.1.5`; unpublished.** The README's current full comparison
+**Released as tag `v0.1.5`.** The README's current full comparison
 uses the [fresh 0.1.5 report](../benchmarks/results/v0.1.5-2026-12-21.json),
 measured from clean source commit `c63df5509ecf3285992d9261c64e29cb01b3bec6`
 after a forced rebuild. [Actual build commands](../benchmarks/results/v0.1.5-2026-12-21-build.txt)
@@ -844,7 +845,8 @@ passed on CPython 3.12.8. The retained wheel description and sdist README/PKG-IN
 match the updated README exactly after line-ending normalization. Actionlint
 1.7.12 passed; Lychee 0.24.2's offline Markdown/fragment check reported zero
 errors. `git diff --check` and the README consistency check passed. These are
-local results; remote CI and 0.1.5 publication remain pending. Native sanitizer
+local results; the tagged matrix and both index installation suites subsequently
+passed, as recorded in [release evidence](releasing.md#published-stable-release--015). Native sanitizer
 evidence for the unchanged implementation is recorded in the
 [native-type experiment](#015-native-type-encoding).
 
