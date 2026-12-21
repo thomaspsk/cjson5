@@ -22,8 +22,8 @@ also covers async calls and how to choose limits for your own data.
 
 ## 0.1.6 mixed-graph encoding
 
-**Prepared for tag `v0.1.6`.** Publication status is tracked in the
-[live release evidence](releasing.md#planned-stable-release--016). The
+**Released as tag `v0.1.6`.** Publication and tagged verification are recorded in
+[release evidence](releasing.md#published-stable-release--016). The
 [frozen harness](../benchmarks/mixed_encoding.py) measures otherwise identical
 100/1,000-entity graphs with no native values, one UUID first or last, a wrapper
 datetime after all rows, or UUID + two UTC datetimes + date in every row. Each
@@ -123,8 +123,9 @@ No sanitizer diagnostics occurred. README freshness, actionlint, repository
 offline links/fragments and `git diff --check` passed. The
 [verification record](../benchmarks/results/mixed-encoding-0.1.6-verification.json)
 retains tested source hashes, raw log digests and local artifact hashes. These
-local checks do not establish cross-platform CI or release publication; the
-planned tag and index gates remain pending.
+local checks are separate from the tagged runtime/wheel matrix and both
+five-architecture index installation suites, which also passed; see
+[release evidence](releasing.md#published-stable-release--016).
 
 Matched byte medians still show significant gaps: the plain page is 102.44 µs
 against MeteorJSON's 33.49 µs; the fully typed page is 120.88 / 56.99 µs; the
@@ -151,8 +152,8 @@ single-client protocol; this repository has not rerun their HTTP workload.
 
 ## 0.1.6 candidate
 
-**Prepared for tag `v0.1.6`.** Publication status is tracked in the
-[live release evidence](releasing.md#planned-stable-release--016). The fresh full default suite
+**Released as tag `v0.1.6`.** Publication and tagged verification are recorded in
+[release evidence](releasing.md#published-stable-release--016). The fresh full default suite
 uses the pinned eight libraries, 100,000-value large fixtures, five timing rounds,
 50 ms target batches and three isolated memory probes per row. All 368 rows
 supply the [current README comparison](../README.md#016-comparison).
