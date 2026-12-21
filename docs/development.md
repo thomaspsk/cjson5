@@ -32,7 +32,8 @@ historical reports do not establish support for an untested runtime or platform.
   callbacks. [Mixed-graph evidence](benchmarking.md#016-mixed-graph-encoding)
   covers early/late UUIDs, wrapper datetimes, fully typed responses and log lines.
   The full [0.1.6 comparison](benchmarking.md#016-candidate) supplies the README.
-  Publication and the tagged release matrix remain pending.
+  The tagged matrix and both five-architecture index suites passed; see
+  [release evidence](releasing.md#published-stable-release--016).
 
 - Released **0.1.5** (tag `v0.1.5`) optimizes native datetime/date
   formatting, UUID integer export/ASCII output and repeated built-in fixed

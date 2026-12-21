@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.6 — planned, unpublished (tag `v0.1.6`)
+## 0.1.6 — PyPI stable release
 
 - Continue compact encoding at the first native value instead of discarding and
   repeating the supported prefix. Resolve conversion policy only when needed.
@@ -12,7 +12,10 @@
   safety regressions and a fresh full eight-library README comparison.
 - Document uv metadata refresh for newly published package versions.
 
-Publication and tagged cross-platform release verification remain pending.
+The tagged build passed all 32 checks, including all 25 tested portable wheels
+and the sdist. Exact-file TestPyPI rehearsal and PyPI promotion passed all five
+architecture installation suites. Both index file sets and README descriptions
+match the approved manifest. See [release evidence](docs/releasing.md#published-stable-release--016).
 
 ## 0.1.5 — PyPI stable release
 
