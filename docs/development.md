@@ -27,15 +27,16 @@ historical reports do not establish support for an untested runtime or platform.
 
 ## Known limits and follow-up work
 
-- Planned **0.1.5** (tag `v0.1.5`, unpublished) optimizes native datetime/date
+- Released **0.1.5** (tag `v0.1.5`) optimizes native datetime/date
   formatting, UUID integer export/ASCII output and repeated built-in fixed
   timezone offsets. [Native-type measurements](benchmarking.md#015-native-type-encoding)
   cover CPython 3.15 and the older-runtime export path on CPython 3.12.
   The [fresh full suite](benchmarking.md#015-candidate) supplies the generated
   README comparison; local verification and maintenance CI check its version,
   measured inputs and table consistency.
-  Custom timezone callbacks remain a significant cost; remote matrix and
-  publication validation are pending.
+  Custom timezone callbacks remain a significant cost. The complete tagged
+  matrix and both five-architecture index suites passed; see
+  [release evidence](releasing.md#published-stable-release--015).
 - Released **0.1.4** (tag `v0.1.4`) removes unused native-option
   traversal overhead and accelerates long ASCII response fields. See
   [response encoding](benchmarking.md#014-response-encoding) for local

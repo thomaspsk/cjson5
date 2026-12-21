@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.5 — planned, unpublished (tag v0.1.5)
+## 0.1.5 — PyPI stable release
 
 - Format synchronous datetime/date fields with a bounded decimal writer instead
   of stdio formatting, preserving minimum widths and timezone spelling.
@@ -16,7 +16,10 @@
   stale versions, changed measured inputs and table drift; agent guidance and
   contribution/release checklists require the full README update.
 
-Publication and remote runtime/platform validation are pending.
+The tagged build passed all 32 checks, including 25 tested portable wheels and
+the sdist. Exact-artifact TestPyPI rehearsal and PyPI promotion passed all five
+architecture installation suites; both index file sets and README descriptions
+match the approved manifest. See [release evidence](docs/releasing.md#published-stable-release--015).
 
 ## 0.1.4 — PyPI stable release
 
