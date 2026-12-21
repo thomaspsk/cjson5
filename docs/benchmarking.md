@@ -1,7 +1,7 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-The planned, unpublished **0.1.6** (tag `v0.1.6`) has
+Version **0.1.6** (tag `v0.1.6`) has
 [mixed-graph encoding evidence](#016-mixed-graph-encoding) and a
 [fresh full comparison](#016-candidate) supplying the README's current table.
 Released [0.1.5 native-type measurements](#015-native-type-encoding)
@@ -22,7 +22,8 @@ also covers async calls and how to choose limits for your own data.
 
 ## 0.1.6 mixed-graph encoding
 
-**Planned, unpublished; planned tag `v0.1.6`.** The
+**Prepared for tag `v0.1.6`.** Publication status is tracked in the
+[live release evidence](releasing.md#planned-stable-release--016). The
 [frozen harness](../benchmarks/mixed_encoding.py) measures otherwise identical
 100/1,000-entity graphs with no native values, one UUID first or last, a wrapper
 datetime after all rows, or UUID + two UTC datetimes + date in every row. Each
@@ -150,7 +151,8 @@ single-client protocol; this repository has not rerun their HTTP workload.
 
 ## 0.1.6 candidate
 
-**Planned, unpublished; planned tag `v0.1.6`.** The fresh full default suite
+**Prepared for tag `v0.1.6`.** Publication status is tracked in the
+[live release evidence](releasing.md#planned-stable-release--016). The fresh full default suite
 uses the pinned eight libraries, 100,000-value large fixtures, five timing rounds,
 50 ms target batches and three isolated memory probes per row. All 368 rows
 supply the [current README comparison](../README.md#016-comparison).

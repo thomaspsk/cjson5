@@ -208,7 +208,7 @@ fresh field definitions. This policy is shared by sync and async encoding.
 Normal synchronous conversion traverses datetime/date/UUID values and dataclass
 fields in the binding, without a per-record Python serialization callback or
 replacement dict. Common service formatting also avoids the Python snapshot on
-small calls. In planned, unpublished 0.1.6 (tag `v0.1.6`), eligible synchronous
+small calls. In 0.1.6 (tag `v0.1.6`), eligible synchronous
 encoding continues the same compact traversal when a native value is encountered.
 Properties, custom attribute access and tzinfo methods may execute Python.
 Pending parents are shallow-snapshotted before those callbacks; children not yet
