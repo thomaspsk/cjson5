@@ -35,7 +35,7 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 Version **0.1.5** (tag `v0.1.5`) includes
 [datetime/UUID encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-native-type-encoding)
 and a [fresh eight-library benchmark comparison](#015-comparison).
-Package files are listed on [PyPI](https://pypi.org/project/cjson5/0.1.5/)
+Package and release pages: [PyPI](https://pypi.org/project/cjson5/0.1.5/)
 and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.5).
 The [live release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
 records publication status, artifact hashes and completed verification results;
