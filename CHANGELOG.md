@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.5 — planned, unpublished (tag v0.1.5)
+
+- Format synchronous datetime/date fields with a bounded decimal writer instead
+  of stdio formatting, preserving minimum widths and timezone spelling.
+- Export UUID integers through checked native bytes (CPython 3.14+) or public
+  64-bit integer operations (older supported runtimes), then emit ASCII hex
+  without an intermediate Python format string or UTF-32 buffer.
+- Reuse the last exact immutable `datetime.timezone` offset within each call;
+  custom timezone and UUID attribute callbacks retain per-value execution.
+- Retain [native-type profiles and matched benchmarks](docs/benchmarking.md#015-native-type-encoding)
+  for CPython 3.15 and the CPython 3.12 integer-export fallback.
+- Refresh the full eight-library suite and generate the current README
+  comparison from its 0.1.5 report. Local verification and maintenance CI reject
+  stale versions, changed measured inputs and table drift; agent guidance and
+  contribution/release checklists require the full README update.
+
+Publication and remote runtime/platform validation are pending.
+
 ## 0.1.4 — PyPI stable release
 
 - Keep plain synchronous graphs on the callback-free native traversal when

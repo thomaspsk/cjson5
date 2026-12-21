@@ -55,6 +55,7 @@ def verify(output, temporary):
     def command(*args):
         run(*args, env=environment)
 
+    command(python, 'tools/update_readme.py', '--check')
     command(python, '-m', 'pip', 'check')
     command(python, '-m', 'pip', 'install', '--no-deps', '--no-build-isolation',
             '--no-index', '-e', ROOT)

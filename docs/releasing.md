@@ -106,12 +106,17 @@ release distributions**:
    Rebuild and verify that branch, run the measured suite with pinned references,
    retain reviewed reports and the measured commit/build identity, and update
    the README, benchmark guide and performance overview in the same release PR.
-   Label the current measurements with the upcoming version (0.1.4 for this release),
+   Label the current measurements with the upcoming `project.version`,
    with only that candidate and the reference libraries in the README table;
    keep older RC comparisons in the benchmark guide/history. Do not wait until after merge
    or publication to pull the candidate from PyPI. Rerun if library code, build
    inputs or the benchmark harness changes; docs-only follow-ups can retain the
    measured commit. This is release preparation, not a benchmark on every CI run.
+   Regenerate the main README comparison from that report with
+   `python tools/update_readme.py --report benchmarks/results/REPORT.json`, then
+   run `python tools/update_readme.py --check`. A focused before/after table alone
+   does not complete this step. The shared verifier and maintenance CI reject
+   stale versions, changed measured inputs and manual table drift.
 4. Describe the candidate being built without claiming unperformed checks or
    uploads. Mark its evidence pending, identify the latest published candidate
    separately, and link the README to the live release evidence for status.

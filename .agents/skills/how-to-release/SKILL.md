@@ -26,6 +26,10 @@ with the reference libraries; keep comparisons with older RCs in benchmark
 history. Do not wait for a PyPI download after
 publication or relabel an older report. Rerun if measured code or build inputs
 change; documentation-only follow-ups can retain the recorded measurement commit.
+Regenerate the README's full comparison using
+`python tools/update_readme.py --report benchmarks/results/REPORT.json` and pass
+`python tools/update_readme.py --check`; a focused benchmark section alone is
+incomplete. The shared verifier and maintenance CI check this without timing runs.
 Check that the built sdist/wheel
 metadata contains the approved README before uploading; edits on main after a
 build do not update PyPI. Follow the runbook's

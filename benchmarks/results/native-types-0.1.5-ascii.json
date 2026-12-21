@@ -1,0 +1,543 @@
+{
+  "label": "v0.1.5-ascii",
+  "versions": {
+    "cjson5": "0.1.5",
+    "meteorjson": "3.13.0"
+  },
+  "python": "3.15.3 (main, Dec 18 2026, 15:38:09) [Clang 21.0.0 (clang-2100.5.3.3)]",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "metadata_redacted": true,
+  "git_commit": "62e96b032d1e873a9acd00984c74e4cc8234e185",
+  "git_dirty": true,
+  "facade": "src/cjson5/__init__.py",
+  "extension": "_core.cpython-315-darwin.so",
+  "extension_sha256": "6c7c215f8c8baf60fe6546c1f47a4dacb6b19432973b1db3ac22fb0c56cd9897",
+  "build_log_sha256": "7668c12e39ed183bb3a3949b785a44199567957ab8c6c9552d568ab4b37f5ead",
+  "harness_sha256": "006417dabd09690ee35191242c9e00c58738d7ba2c7144b073893f2aa0c62902",
+  "source_hashes": {
+    "src/cjson5/__init__.py": "a219789534b14d5f47a348be5413a125b4ce1701c5fda8f3d7e181fcd4af23ee",
+    "src/cjson5/__init__.pyi": "d188c17dfc90199ca5ad2225b0d279131ecfc2b3562d14d1ba2c889597fc8cbd",
+    "src/cjson5/_async.py": "2c8ba9e16a1e2abf8c08f851a6df75dbc26530002bbec925fcb4ded415353f69",
+    "src/cjson5/_encoder.py": "b018214904c18f9eea0eb7942c66414b39a8cf618cfeb264b8284a106258be05",
+    "src/native/async.cpp": "452703f20e36d71c77c918ad0f6829f5c41662567d2f50bc3b4e407b6b423a14",
+    "src/native/encoder.cpp": "9beca459cf2a6c296c5e8ac4648c56e93cdfbf0774d393fa80e4b65d5742d1ae",
+    "src/native/encoder.hpp": "3f7a4b2c7e1f10a69990ab82bbb5c3b9178a49df9c4dd50b6634cbd681f60a50",
+    "src/native/parser.cpp": "cd0f5785c12c229a18bf6d600040bd6a0f9ea301e7124a29f89b4c7bd8d0ceae",
+    "src/native/parser.hpp": "2a0d6bda41c2dd28155a1501d84f2691523c2e8f2d898461995ce6469cf9061e",
+    "src/native/python.cpp": "2da0d1eaa19ca94d3443504c9dec6a09a7bc00843a1864bdce2d0e9f790e092f",
+    "src/native/unicode.hpp": "472d23e22e3627a0946a661321253680dcf7b2ccab172891b158d9173d350c25"
+  },
+  "fingerprints": {
+    "datetime_naive": {
+      "chars": 58001,
+      "bytes": 58001,
+      "sha256": "c21fcd87a50b1de9bb5e2b8446ecbd6507943ba0a3219d008ccf37697e1261d7"
+    },
+    "datetime_utc": {
+      "chars": 70001,
+      "bytes": 70001,
+      "sha256": "937eee2489c02db0d8ff70b60b7bf76e0d22abfcbc95a1163550e632c57219e2"
+    },
+    "datetime_utc_seconds_z": {
+      "chars": 46001,
+      "bytes": 46001,
+      "sha256": "ccc1368d1bf24340a29d130d7b1d1fb33a9b8937cd96233112431322a9868439"
+    },
+    "datetime_fixed_offset": {
+      "chars": 70001,
+      "bytes": 70001,
+      "sha256": "2981ff206ad54a396157c9942e5a4199b9e50174c52328b01f2be21fac79e0fa"
+    },
+    "datetime_custom_offset": {
+      "chars": 90001,
+      "bytes": 90001,
+      "sha256": "deba79afd363214c60cbd45cc23f7ea086b6fabe61d251972040597a3602ac2c"
+    },
+    "date": {
+      "chars": 26001,
+      "bytes": 26001,
+      "sha256": "53b4e75a29f9ab48aba7a93f0120d782860aaca23ccd51a9df42f538a82c2fab"
+    },
+    "uuid": {
+      "chars": 78001,
+      "bytes": 78001,
+      "sha256": "f7e0d3e36990fe539884a6591c1b60286872a8c34b107c23168c686327233c7c"
+    },
+    "native_page": {
+      "chars": 17381,
+      "bytes": 17381,
+      "sha256": "6186de58780184de7dfdd1b5e8d70ca978bc02ceb4a57853bb56e6a232326691"
+    },
+    "small_native": {
+      "chars": 90,
+      "bytes": 90,
+      "sha256": "abdb8d5cdfe39a5c6251ef5393a8009214a5997d682d14a986bb6eb6fbe619c5"
+    },
+    "native_keys": {
+      "chars": 136001,
+      "bytes": 136001,
+      "sha256": "0e2b2ed6b3cd57bcf71af95aa353c20235da5304e93f21888f3e06fa3a769396"
+    }
+  },
+  "reference_compatibility": {
+    "datetime_naive": "matches",
+    "datetime_utc": "matches",
+    "datetime_utc_seconds_z": "matches",
+    "datetime_fixed_offset": "matches",
+    "datetime_custom_offset": "different output; not timed",
+    "date": "matches",
+    "uuid": "matches",
+    "native_page": "matches",
+    "small_native": "matches",
+    "native_keys": "matches"
+  },
+  "loops": {
+    "datetime_naive/str/native": 81,
+    "datetime_naive/str/strings": 496,
+    "datetime_naive/bytes/native": 83,
+    "datetime_naive/bytes/strings": 498,
+    "datetime_naive/bytes/meteorjson": 1231,
+    "datetime_utc/str/native": 62,
+    "datetime_utc/str/strings": 456,
+    "datetime_utc/bytes/native": 63,
+    "datetime_utc/bytes/strings": 468,
+    "datetime_utc/bytes/meteorjson": 235,
+    "datetime_utc_seconds_z/str/native": 100,
+    "datetime_utc_seconds_z/str/strings": 510,
+    "datetime_utc_seconds_z/bytes/native": 98,
+    "datetime_utc_seconds_z/bytes/strings": 520,
+    "datetime_utc_seconds_z/bytes/meteorjson": 249,
+    "datetime_fixed_offset/str/native": 40,
+    "datetime_fixed_offset/str/strings": 454,
+    "datetime_fixed_offset/bytes/native": 40,
+    "datetime_fixed_offset/bytes/strings": 468,
+    "datetime_fixed_offset/bytes/meteorjson": 226,
+    "datetime_custom_offset/str/native": 19,
+    "datetime_custom_offset/str/strings": 462,
+    "datetime_custom_offset/bytes/native": 19,
+    "datetime_custom_offset/bytes/strings": 475,
+    "date/str/native": 175,
+    "date/str/strings": 705,
+    "date/bytes/native": 174,
+    "date/bytes/strings": 713,
+    "date/bytes/meteorjson": 1893,
+    "uuid/str/native": 83,
+    "uuid/str/strings": 451,
+    "uuid/bytes/native": 84,
+    "uuid/bytes/strings": 464,
+    "uuid/bytes/meteorjson": 558,
+    "native_page/str/native": 308,
+    "native_page/str/strings": 1014,
+    "native_page/bytes/native": 305,
+    "native_page/bytes/strings": 1059,
+    "native_page/bytes/meteorjson": 1569,
+    "small_native/str/native": 14368,
+    "small_native/str/strings": 35260,
+    "small_native/bytes/native": 14610,
+    "small_native/bytes/strings": 36056,
+    "small_native/bytes/meteorjson": 147639,
+    "native_keys/str/native": 36,
+    "native_keys/str/strings": 240,
+    "native_keys/bytes/native": 35,
+    "native_keys/bytes/strings": 246,
+    "native_keys/bytes/meteorjson": 302
+  },
+  "samples_us": {
+    "datetime_naive/str/native": [
+      596.3384691358025,
+      598.3605925925926,
+      609.6358024691358,
+      598.9845679012346,
+      595.2412592592592
+    ],
+    "datetime_naive/str/strings": [
+      100.07014516129031,
+      101.39516129032258,
+      101.07434475806451,
+      100.00890322580645,
+      100.1259254032258
+    ],
+    "datetime_naive/bytes/native": [
+      596.967373493976,
+      603.7284096385542,
+      606.0943734939759,
+      597.9051204819277,
+      594.4874578313254
+    ],
+    "datetime_naive/bytes/strings": [
+      98.60793172690762,
+      99.04927911646587,
+      99.68766666666667,
+      98.48686345381526,
+      97.64248795180723
+    ],
+    "datetime_naive/bytes/meteorjson": [
+      39.83292770105606,
+      39.94553858651503,
+      40.612882209585706,
+      40.20190251827782,
+      39.85330381803412
+    ],
+    "datetime_utc/str/native": [
+      781.0376290322581,
+      777.7352096774194,
+      802.7728548387097,
+      794.6794354838709,
+      771.6720483870968
+    ],
+    "datetime_utc/str/strings": [
+      109.41036184210526,
+      108.69014912280703,
+      108.96938815789473,
+      110.26361403508773,
+      107.73218201754386
+    ],
+    "datetime_utc/bytes/native": [
+      784.1712857142857,
+      783.6025079365079,
+      797.7367619047619,
+      786.2586031746032,
+      776.1283015873015
+    ],
+    "datetime_utc/bytes/strings": [
+      106.2280982905983,
+      107.13505982905983,
+      107.08083974358975,
+      106.8866623931624,
+      105.42094017094017
+    ],
+    "datetime_utc/bytes/meteorjson": [
+      209.93900425531916,
+      210.9595744680851,
+      211.25053191489363,
+      212.25283829787233,
+      207.8512425531915
+    ],
+    "datetime_utc_seconds_z/str/native": [
+      498.63667,
+      502.91333000000003,
+      507.94291999999996,
+      507.79333,
+      505.4875
+    ],
+    "datetime_utc_seconds_z/str/strings": [
+      97.5308,
+      98.14166666666667,
+      98.86879215686275,
+      97.86699411764707,
+      97.96535882352941
+    ],
+    "datetime_utc_seconds_z/bytes/native": [
+      498.96726530612244,
+      502.01147959183675,
+      503.946,
+      494.717693877551,
+      499.87032653061226
+    ],
+    "datetime_utc_seconds_z/bytes/strings": [
+      95.07484038461538,
+      95.61578461538461,
+      95.06193846153846,
+      95.77091346153847,
+      95.91073653846153
+    ],
+    "datetime_utc_seconds_z/bytes/meteorjson": [
+      194.96552610441765,
+      193.2028112449799,
+      195.77208835341366,
+      193.9882891566265,
+      195.07178714859438
+    ],
+    "datetime_fixed_offset/str/native": [
+      1210.02085,
+      1224.5760500000001,
+      1235.47605,
+      1218.23125,
+      1181.480225
+    ],
+    "datetime_fixed_offset/str/strings": [
+      108.7842334801762,
+      108.9560396475771,
+      110.15354185022026,
+      108.88105726872246,
+      107.89574008810573
+    ],
+    "datetime_fixed_offset/bytes/native": [
+      1206.7573,
+      1207.45,
+      1235.516675,
+      1188.0427,
+      1201.16355
+    ],
+    "datetime_fixed_offset/bytes/strings": [
+      105.92138461538461,
+      106.0727393162393,
+      106.95913461538461,
+      105.74457051282052,
+      106.15785256410257
+    ],
+    "datetime_fixed_offset/bytes/meteorjson": [
+      218.74686725663716,
+      215.62924336283186,
+      218.54388053097347,
+      214.79276991150445,
+      218.13071681415929
+    ],
+    "datetime_custom_offset/str/native": [
+      2445.054789473684,
+      2408.2258947368423,
+      2486.7434210526317,
+      2414.2346315789473,
+      2452.1666842105265
+    ],
+    "datetime_custom_offset/str/strings": [
+      104.90034415584415,
+      104.07458441558441,
+      106.72204112554112,
+      105.33008658008659,
+      105.56069696969698
+    ],
+    "datetime_custom_offset/bytes/native": [
+      2421.90352631579,
+      2415.7565789473683,
+      2488.217105263158,
+      2431.603052631579,
+      2447.7960526315787
+    ],
+    "datetime_custom_offset/bytes/strings": [
+      102.22157894736843,
+      101.80692842105263,
+      101.59885894736843,
+      101.38245684210527,
+      103.48631578947368
+    ],
+    "date/str/native": [
+      283.2,
+      280.7785714285714,
+      282.0280971428572,
+      281.21214285714285,
+      287.53285714285715
+    ],
+    "date/str/strings": [
+      70.55271914893618,
+      69.81217588652483,
+      70.47689219858155,
+      70.9345744680851,
+      70.64544964539006
+    ],
+    "date/bytes/native": [
+      284.0854885057471,
+      279.910683908046,
+      282.4102011494253,
+      283.902775862069,
+      283.7423390804598
+    ],
+    "date/bytes/strings": [
+      69.20061991584852,
+      68.4360098176718,
+      69.56293828892005,
+      70.27939551192145,
+      69.36816269284712
+    ],
+    "date/bytes/meteorjson": [
+      26.304278922345482,
+      26.429983095615427,
+      26.286956682514525,
+      26.435508188061277,
+      26.574770734284204
+    ],
+    "uuid/str/native": [
+      594.2996987951808,
+      601.6746987951808,
+      599.9553253012048,
+      600.2058192771084,
+      600.1039156626506
+    ],
+    "uuid/str/strings": [
+      109.39144567627494,
+      109.58970731707318,
+      109.43052549889136,
+      110.87860310421286,
+      111.16029268292682
+    ],
+    "uuid/bytes/native": [
+      580.6889880952381,
+      591.9409642857144,
+      597.4117023809524,
+      599.420130952381,
+      602.2425595238095
+    ],
+    "uuid/bytes/strings": [
+      105.0152650862069,
+      106.68740948275862,
+      105.75440086206898,
+      106.05989655172415,
+      107.68337068965518
+    ],
+    "uuid/bytes/meteorjson": [
+      87.9706541218638,
+      88.44481899641576,
+      88.00351075268817,
+      88.79286021505376,
+      90.19496774193549
+    ],
+    "native_page/str/native": [
+      167.49539935064936,
+      163.65232467532468,
+      163.4561688311688,
+      167.50933441558442,
+      168.77218506493506
+    ],
+    "native_page/str/strings": [
+      48.88149211045365,
+      48.261258382643,
+      48.4927268244576,
+      49.10461932938856,
+      49.10523471400394
+    ],
+    "native_page/bytes/native": [
+      164.6062819672131,
+      162.93346885245901,
+      163.12213114754098,
+      167.4438524590164,
+      164.1728131147541
+    ],
+    "native_page/bytes/strings": [
+      48.32754957507082,
+      47.555594900849854,
+      47.32778564683664,
+      48.486976392823415,
+      47.60292728989613
+    ],
+    "native_page/bytes/meteorjson": [
+      32.05258126195029,
+      31.639950924155514,
+      32.0038240917782,
+      32.25501912045889,
+      32.29392415551307
+    ],
+    "small_native/str/native": [
+      3.5093060272828507,
+      3.5291214504454342,
+      3.5776755289532294,
+      3.5831245824053455,
+      3.523359201002227
+    ],
+    "small_native/str/strings": [
+      1.4585649461145773,
+      1.4472891945547361,
+      1.4352264038570617,
+      1.468598752127056,
+      1.4353433919455474
+    ],
+    "small_native/bytes/native": [
+      3.530632580424367,
+      3.5394707049965777,
+      3.5275639288158795,
+      3.6020904859685148,
+      3.551257700205339
+    ],
+    "small_native/bytes/strings": [
+      1.439472625915243,
+      1.438811626358997,
+      1.4135257100066563,
+      1.450211698469048,
+      1.419879271133792
+    ],
+    "small_native/bytes/meteorjson": [
+      0.3507262647403464,
+      0.43386373519192084,
+      0.3559352000487676,
+      0.3540499664722736,
+      0.34904592282526975
+    ],
+    "native_keys/str/native": [
+      1428.5069444444446,
+      2064.186333333333,
+      1414.1631944444446,
+      1417.2129444444445,
+      1413.3425833333333
+    ],
+    "native_keys/str/strings": [
+      209.98507083333334,
+      209.75347083333332,
+      208.21927083333335,
+      209.9484375,
+      207.59965416666668
+    ],
+    "native_keys/bytes/native": [
+      1446.1702285714287,
+      1438.6369142857143,
+      1396.3011999999999,
+      1445.4869142857142,
+      1405.3011999999999
+    ],
+    "native_keys/bytes/strings": [
+      209.45579268292684,
+      207.37821951219513,
+      204.44342682926828,
+      204.72357723577235,
+      201.77015853658537
+    ],
+    "native_keys/bytes/meteorjson": [
+      171.7079205298013,
+      171.71550993377483,
+      170.55836092715234,
+      170.12569205298013,
+      166.47544039735098
+    ]
+  },
+  "median_us": {
+    "datetime_naive/str/native": 598.3605925925926,
+    "datetime_naive/str/strings": 100.1259254032258,
+    "datetime_naive/bytes/native": 597.9051204819277,
+    "datetime_naive/bytes/strings": 98.60793172690762,
+    "datetime_naive/bytes/meteorjson": 39.94553858651503,
+    "datetime_utc/str/native": 781.0376290322581,
+    "datetime_utc/str/strings": 108.96938815789473,
+    "datetime_utc/bytes/native": 784.1712857142857,
+    "datetime_utc/bytes/strings": 106.8866623931624,
+    "datetime_utc/bytes/meteorjson": 210.9595744680851,
+    "datetime_utc_seconds_z/str/native": 505.4875,
+    "datetime_utc_seconds_z/str/strings": 97.96535882352941,
+    "datetime_utc_seconds_z/bytes/native": 499.87032653061226,
+    "datetime_utc_seconds_z/bytes/strings": 95.61578461538461,
+    "datetime_utc_seconds_z/bytes/meteorjson": 194.96552610441765,
+    "datetime_fixed_offset/str/native": 1218.23125,
+    "datetime_fixed_offset/str/strings": 108.88105726872246,
+    "datetime_fixed_offset/bytes/native": 1206.7573,
+    "datetime_fixed_offset/bytes/strings": 106.0727393162393,
+    "datetime_fixed_offset/bytes/meteorjson": 218.13071681415929,
+    "datetime_custom_offset/str/native": 2445.054789473684,
+    "datetime_custom_offset/str/strings": 105.33008658008659,
+    "datetime_custom_offset/bytes/native": 2431.603052631579,
+    "datetime_custom_offset/bytes/strings": 101.80692842105263,
+    "date/str/native": 282.0280971428572,
+    "date/str/strings": 70.55271914893618,
+    "date/bytes/native": 283.7423390804598,
+    "date/bytes/strings": 69.36816269284712,
+    "date/bytes/meteorjson": 26.429983095615427,
+    "uuid/str/native": 600.1039156626506,
+    "uuid/str/strings": 109.58970731707318,
+    "uuid/bytes/native": 597.4117023809524,
+    "uuid/bytes/strings": 106.05989655172415,
+    "uuid/bytes/meteorjson": 88.44481899641576,
+    "native_page/str/native": 167.49539935064936,
+    "native_page/str/strings": 48.88149211045365,
+    "native_page/bytes/native": 164.1728131147541,
+    "native_page/bytes/strings": 47.60292728989613,
+    "native_page/bytes/meteorjson": 32.05258126195029,
+    "small_native/str/native": 3.5291214504454342,
+    "small_native/str/strings": 1.4472891945547361,
+    "small_native/bytes/native": 3.5394707049965777,
+    "small_native/bytes/strings": 1.438811626358997,
+    "small_native/bytes/meteorjson": 0.3540499664722736,
+    "native_keys/str/native": 1417.2129444444445,
+    "native_keys/str/strings": 209.75347083333332,
+    "native_keys/bytes/native": 1438.6369142857143,
+    "native_keys/bytes/strings": 204.72357723577235,
+    "native_keys/bytes/meteorjson": 170.55836092715234
+  },
+  "build_log_redacted_path": "native-types-0.1.5-ascii-build.txt",
+  "build_log_redacted_sha256": "1ad47610b5ad063c9d5ae9e45d728622613b182f9d38e4ea65b53becc9488e70"
+}

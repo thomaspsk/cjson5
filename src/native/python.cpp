@@ -1,7 +1,6 @@
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
 #include <datetime.h>
-#include <cstdio>
 #include "parser.hpp"
 #include "encoder.hpp"
 #include <algorithm>
@@ -571,85 +570,156 @@ bool copy_builtins(PyObject* value, std::size_t max_depth, cjson5::Builtins& doc
 // Exact datetime/date layouts are public CPython macros. No process-global
 // datetime C API state is initialized or shared. Custom tzinfo code runs only
 // with the GIL and all pending graph values owned by copy_converted.
+struct NativeTimestamp {
+    char data[80];
+    std::size_t size = 0;
+    void append(const char* source, std::size_t count) {
+        if (count > sizeof(data) - size) throw std::logic_error("Invalid datetime length");
+        std::memcpy(data + size, source, count);
+        size += count;
+    }
+    void character(char value) { append(&value, 1); }
+    void number(unsigned value, unsigned width) {
+        char digits[std::numeric_limits<unsigned>::digits10 + 1];
+        if (width > sizeof(digits)) throw std::logic_error("Invalid datetime width");
+        auto* const end = digits + sizeof(digits);
+        auto* start = end;
+        do {
+            *--start = static_cast<char>('0' + value % 10);
+            value /= 10;
+        } while (value);
+        while (static_cast<std::size_t>(end - start) < width) *--start = '0';
+        append(start, static_cast<std::size_t>(end - start));
+    }
+};
+void append_native_ascii(cjson5::Builtins& doc, const char* data, std::size_t size) {
+    if (size > doc.ascii.max_size() - doc.ascii.size()) throw std::bad_alloc();
+    doc.ascii.append(data, size);
+    doc.append({cjson5::Builtins::ascii_tag, static_cast<long long>(size)});
+}
+struct FixedOffsetCache {
+    Owned zone;
+    long long offset = 0;
+};
 bool append_datetime(PyObject* value, bool datetime, bool omit_microseconds,
-                     bool utc_z, PyObject* utc, cjson5::Builtins& doc) {
-    char buffer[80];
-    auto size = std::snprintf(buffer, sizeof(buffer), "%04d-%02d-%02d",
-        PyDateTime_GET_YEAR(value), PyDateTime_GET_MONTH(value), PyDateTime_GET_DAY(value));
+                     bool utc_z, PyObject* utc, PyObject* offset_name,
+                     FixedOffsetCache& fixed_offset, cjson5::Builtins& doc) {
+    NativeTimestamp text;
+    text.number(PyDateTime_GET_YEAR(value), 4); text.character('-');
+    text.number(PyDateTime_GET_MONTH(value), 2); text.character('-');
+    text.number(PyDateTime_GET_DAY(value), 2);
     if (datetime) {
-        size += std::snprintf(buffer + size, sizeof(buffer) - size, "T%02d:%02d:%02d",
-            PyDateTime_DATE_GET_HOUR(value), PyDateTime_DATE_GET_MINUTE(value), PyDateTime_DATE_GET_SECOND(value));
+        text.character('T'); text.number(PyDateTime_DATE_GET_HOUR(value), 2);
+        text.character(':'); text.number(PyDateTime_DATE_GET_MINUTE(value), 2);
+        text.character(':'); text.number(PyDateTime_DATE_GET_SECOND(value), 2);
         const auto micros = PyDateTime_DATE_GET_MICROSECOND(value);
-        if (micros && !omit_microseconds)
-            size += std::snprintf(buffer + size, sizeof(buffer) - size, ".%06d", micros);
-        const auto* zone = PyDateTime_DATE_GET_TZINFO(value);
+        if (micros && !omit_microseconds) {
+            text.character('.'); text.number(micros, 6);
+        }
+        auto* zone = PyDateTime_DATE_GET_TZINFO(value);
         bool aware = zone != Py_None;
         long long offset = 0;
         if (aware && zone != utc) {
-            Owned delta(PyObject_CallMethod(value, "utcoffset", nullptr));
-            if (!delta) return false;
-            aware = delta.get() != Py_None;
-            if (aware) offset = (static_cast<long long>(PyDateTime_DELTA_GET_DAYS(delta.get())) * 86400 +
-                                  PyDateTime_DELTA_GET_SECONDS(delta.get())) * 1000000 +
-                                  PyDateTime_DELTA_GET_MICROSECONDS(delta.get());
+            // Exact datetime.timezone is immutable and its offset is independent
+            // of the date/fold. Own one last-used zone per traversal. Custom
+            // tzinfo implementations still run once for every visited value.
+            const bool fixed = Py_TYPE(zone) == Py_TYPE(utc);
+            if (fixed && fixed_offset.zone.get() == zone) offset = fixed_offset.offset;
+            else {
+                Owned delta(PyObject_CallMethodNoArgs(value, offset_name));
+                if (!delta) return false;
+                aware = delta.get() != Py_None;
+                if (aware) offset = (static_cast<long long>(PyDateTime_DELTA_GET_DAYS(delta.get())) * 86400 +
+                                      PyDateTime_DELTA_GET_SECONDS(delta.get())) * 1000000 +
+                                      PyDateTime_DELTA_GET_MICROSECONDS(delta.get());
+                if (fixed && aware) {
+                    fixed_offset.zone.reset(Py_NewRef(zone));
+                    fixed_offset.offset = offset;
+                }
+            }
         }
         if (aware) {
-            if (!offset && utc_z) buffer[size++] = 'Z';
+            if (!offset && utc_z) text.character('Z');
             else {
                 const auto sign = offset < 0 ? '-' : '+';
                 if (offset < 0) offset = -offset;
                 const auto seconds = offset / 1000000;
-                size += std::snprintf(buffer + size, sizeof(buffer) - size, "%c%02d:%02d", sign,
-                    static_cast<int>(seconds / 3600), static_cast<int>((seconds / 60) % 60));
+                text.character(sign); text.number(static_cast<unsigned>(seconds / 3600), 2);
+                text.character(':'); text.number(static_cast<unsigned>((seconds / 60) % 60), 2);
                 if (seconds % 60 || offset % 1000000) {
-                    size += std::snprintf(buffer + size, sizeof(buffer) - size, ":%02d", static_cast<int>(seconds % 60));
-                    if (offset % 1000000)
-                        size += std::snprintf(buffer + size, sizeof(buffer) - size, ".%06d", static_cast<int>(offset % 1000000));
+                    text.character(':'); text.number(static_cast<unsigned>(seconds % 60), 2);
+                    if (offset % 1000000) {
+                        text.character('.'); text.number(static_cast<unsigned>(offset % 1000000), 6);
+                    }
                 }
             }
         }
     }
-    if (size < 0 || static_cast<std::size_t>(size) >= sizeof(buffer))
-        throw std::logic_error("Invalid datetime length");
-    if (static_cast<std::size_t>(size) <= cjson5::Builtins::short_limit) {
-        doc.ascii.append(buffer, static_cast<std::size_t>(size));
-        doc.append({cjson5::Builtins::ascii_tag, size});
-    } else {
-        doc.text.append(buffer, buffer + size);
-        doc.append({cjson5::Kind::string, size});
-    }
+    append_native_ascii(doc, text.data, text.size);
     return true;
+}
+
+bool uuid_bytes(PyObject* integer, unsigned char (&bytes)[16]) {
+#if PY_VERSION_HEX >= 0x030e0000
+    // Public bounded export; reject negatives and check truncation explicitly.
+    const auto needed = PyLong_AsNativeBytes(integer, bytes, sizeof(bytes),
+        Py_ASNATIVEBYTES_BIG_ENDIAN | Py_ASNATIVEBYTES_UNSIGNED_BUFFER | Py_ASNATIVEBYTES_REJECT_NEGATIVE);
+    if (needed < 0) return false;
+    if (needed <= static_cast<Py_ssize_t>(sizeof(bytes))) return true;
+#else
+    // Older supported runtimes use public integer operations on an exact base
+    // int. No private PyLong layout or subclass arithmetic is accessed.
+    static_assert(std::numeric_limits<unsigned long long>::digits == 64, "UUID halves need 64 bits");
+    Owned shift(PyLong_FromLong(64));
+    if (!shift) return false;
+    Owned upper(PyNumber_Rshift(integer, shift.get()));
+    if (!upper) return false;
+    const auto high = PyLong_AsUnsignedLongLong(upper.get());
+    if (!PyErr_Occurred()) {
+        const auto low = PyLong_AsUnsignedLongLongMask(integer);
+        if (PyErr_Occurred()) return false;
+        for (unsigned i = 0; i < 8; ++i) {
+            bytes[7 - i] = static_cast<unsigned char>(high >> (8 * i));
+            bytes[15 - i] = static_cast<unsigned char>(low >> (8 * i));
+        }
+        return true;
+    }
+    if (!PyErr_ExceptionMatches(PyExc_OverflowError)) return false;
+    PyErr_Clear();
+#endif
+    PyErr_SetString(PyExc_ValueError, "Invalid UUID integer");
+    return false;
 }
 
 // Return 1 for a supported string conversion, 0 for an unsupported type,
 // and -1 with a Python exception for conversion failure.
-int append_native_string(PyObject* value, PyObject* types, cjson5::Builtins& doc) {
+int append_native_string(PyObject* value, PyObject* types, FixedOffsetCache& fixed_offset,
+                         cjson5::Builtins& doc) {
     if (types == Py_None) return 0;
     const bool datetime = Py_TYPE(value) == reinterpret_cast<PyTypeObject*>(PyTuple_GET_ITEM(types, 0));
     if (datetime || Py_TYPE(value) == reinterpret_cast<PyTypeObject*>(PyTuple_GET_ITEM(types, 1)))
         return append_datetime(value, datetime, PyTuple_GET_ITEM(types, 3) == Py_True,
-                               PyTuple_GET_ITEM(types, 4) == Py_True, PyTuple_GET_ITEM(types, 6), doc) ? 1 : -1;
+                               PyTuple_GET_ITEM(types, 4) == Py_True, PyTuple_GET_ITEM(types, 6),
+                               PyTuple_GET_ITEM(types, 10), fixed_offset, doc) ? 1 : -1;
     if (Py_TYPE(value) != reinterpret_cast<PyTypeObject*>(PyTuple_GET_ITEM(types, 2))) return 0;
-    Owned integer(PyObject_GetAttrString(value, "int"));
+    Owned integer(PyObject_GetAttr(value, PyTuple_GET_ITEM(types, 5)));
     if (!integer) return -1;
     if (!PyLong_Check(integer.get())) {
         PyErr_SetString(PyExc_TypeError, "Invalid UUID integer"); return -1;
     }
     integer.reset(PyNumber_Index(integer.get()));
     if (!integer) return -1;
-    Owned hex(PyObject_Format(integer.get(), PyTuple_GET_ITEM(types, 5)));
-    if (!hex) return -1;
-    if (PyUnicode_GetLength(hex.get()) != 32 || !PyUnicode_IS_ASCII(hex.get()) ||
-        PyUnicode_ReadChar(hex.get(), 0) == '-') {
-        PyErr_SetString(PyExc_ValueError, "Invalid UUID integer"); return -1;
+    unsigned char bytes[16];
+    if (!uuid_bytes(integer.get(), bytes)) return -1;
+    static constexpr char digits[] = "0123456789abcdef";
+    char buffer[36];
+    std::size_t at = 0;
+    for (unsigned i = 0; i < 16; ++i) {
+        if (i == 4 || i == 6 || i == 8 || i == 10) buffer[at++] = '-';
+        buffer[at++] = digits[bytes[i] >> 4];
+        buffer[at++] = digits[bytes[i] & 15];
     }
-    const auto* data = PyUnicode_AsUTF8(hex.get());
-    if (!data) return -1;
-    for (int i = 0; i < 32; ++i) {
-        if (i == 8 || i == 12 || i == 16 || i == 20) doc.text.push_back(U'-');
-        doc.text.push_back(static_cast<unsigned char>(data[i]));
-    }
-    doc.append({cjson5::Kind::string, 36});
+    append_native_ascii(doc, buffer, sizeof(buffer));
     return 1;
 }
 
@@ -717,6 +787,7 @@ bool copy_converted(PyObject* root, std::size_t max_depth, cjson5::Builtins& doc
     std::vector<Task> tasks;
     std::unordered_set<PyObject*> active;
     FieldCache field_cache;
+    FixedOffsetCache fixed_offset;
     tasks.push_back({Action::value, Owned(Py_NewRef(root)), 0, 0});
     auto text = [&](PyObject* value, unsigned tag) {
         if (!PyUnicode_Check(value)) {
@@ -751,7 +822,7 @@ bool copy_converted(PyObject* root, std::size_t max_depth, cjson5::Builtins& doc
         Owned fields;
         if (!dict && !list && !tuple && types != Py_None && PyTuple_GET_ITEM(types, 8) == Py_True &&
             !PyUnicode_Check(value) && !PyLong_Check(value) && !PyFloat_Check(value) && value != Py_None) {
-            const auto native = append_native_string(value, types, doc);
+            const auto native = append_native_string(value, types, fixed_offset, doc);
             if (native < 0) return false;
             if (native > 0) continue;
             if (circular && active.find(value) != active.end()) {
@@ -786,7 +857,7 @@ bool copy_converted(PyObject* root, std::size_t max_depth, cjson5::Builtins& doc
                     if (PyUnicode_Check(key)) converted.reset(Py_NewRef(key));
                     else if (types != Py_None && PyTuple_GET_ITEM(types, 9) == Py_True) {
                         cjson5::Builtins temporary;
-                        const auto native = append_native_string(key, types, temporary);
+                        const auto native = append_native_string(key, types, fixed_offset, temporary);
                         if (native < 0) return false;
                         if (native > 0) {
                             converted = temporary.ascii.empty() ? unicode({temporary.text.data(), temporary.text.size()}) :
@@ -904,7 +975,7 @@ PyObject* encode_impl(PyObject* args, bool direct) {
         return nullptr;
     }
     if ((conversion != Py_None && !PyCallable_Check(conversion)) ||
-        (types != Py_None && (!PyTuple_CheckExact(types) || PyTuple_GET_SIZE(types) != 10))) {
+        (types != Py_None && (!PyTuple_CheckExact(types) || PyTuple_GET_SIZE(types) != 11))) {
         PyErr_SetString(PyExc_TypeError, "Invalid internal conversion arguments"); return nullptr;
     }
     if (types != Py_None) {
@@ -917,6 +988,9 @@ PyObject* encode_impl(PyObject* args, bool direct) {
             !PyType_Check(PyTuple_GET_ITEM(types, 2)) ||
             !PyBool_Check(PyTuple_GET_ITEM(types, 3)) || !PyBool_Check(PyTuple_GET_ITEM(types, 4)) ||
             !PyUnicode_CheckExact(PyTuple_GET_ITEM(types, 5)) ||
+            PyUnicode_CompareWithASCIIString(PyTuple_GET_ITEM(types, 5), "int") != 0 ||
+            !PyUnicode_CheckExact(PyTuple_GET_ITEM(types, 10)) ||
+            PyUnicode_CompareWithASCIIString(PyTuple_GET_ITEM(types, 10), "utcoffset") != 0 ||
             PyTuple_GET_ITEM(types, 6) != api->TimeZone_UTC ||
             !PyBool_Check(PyTuple_GET_ITEM(types, 8)) || !PyBool_Check(PyTuple_GET_ITEM(types, 9))) {
             PyErr_SetString(PyExc_TypeError, "Invalid internal native types"); return nullptr;

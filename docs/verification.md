@@ -183,6 +183,17 @@ excluded by offline mode and still need review when changed. Code examples are
 not interpreted as links. These tools are development checks, not dependencies
 of an installed cjson5 library.
 
+Maintenance CI and the shared verifier also run
+`python tools/update_readme.py --check`. This checks the current README comparison
+against `project.version`, its retained full-suite report and measured input
+hashes, without installing references or rerunning timing benchmarks. After a
+version/performance change, follow
+[benchmark preparation](benchmarking.md#benchmark-the-upcoming-release), retain
+the newly measured report, and regenerate with
+`python tools/update_readme.py --report benchmarks/results/REPORT.json`.
+Do not relabel an old report or hand-edit the generated table. The focused
+regressions run with `python -m unittest discover -s tests -p test_readme.py -v`.
+
 ## Additional checks by change
 
 | Change | Required evidence |

@@ -22,6 +22,13 @@ runtime dependencies, license changes or wider platform claims as incidental
 cleanup. Follow [verification](../../../docs/verification.md); diagnose failures
 before claiming the change works.
 
+For version/performance preparation, refresh the README's full eight-library
+comparison for `project.version`, even when adding a focused benchmark section.
+Follow [benchmark versioning](../../../docs/benchmarking.md#benchmark-the-upcoming-release),
+regenerate via `python tools/update_readme.py --report benchmarks/results/REPORT.json`,
+and run `python tools/update_readme.py --check` before committing. Keep old
+comparisons in history and distinguish candidate status from published installs.
+
 Deliver a focused diff and a short report of behavior, checks/results and pending
 risks. Use the PR template if opening a PR, defaulting to draft. A local task does
 not itself authorize publication or changes to remote repository settings.
