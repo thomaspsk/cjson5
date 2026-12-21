@@ -569,7 +569,7 @@ bool copy_builtins(PyObject* value, std::size_t max_depth, cjson5::Builtins& doc
 
 // Exact datetime/date layouts are public CPython macros. No process-global
 // datetime C API state is initialized or shared. Custom tzinfo code runs only
-// with the GIL and all pending graph values owned by copy_converted.
+// with the GIL and pending graph values protected by copy_mixed.
 struct NativeTimestamp {
     char data[80];
     std::size_t size = 0;
@@ -776,144 +776,6 @@ Owned dataclass_items(PyObject* value, PyObject* field_kind, FieldCache& cache) 
     return items;
 }
 
-// Callback-capable traversal owns every pending value. Snapshot each container
-// before its children: reentrant callbacks may mutate the caller's graph.
-bool copy_converted(PyObject* root, std::size_t max_depth, cjson5::Builtins& doc,
-                    bool& large_unicode, PyObject* policy, PyObject* types,
-                    bool circular, PyObject* limit_error) {
-    using cjson5::Kind;
-    enum class Action { value, key, leave };
-    struct Task { Action action; Owned value; std::size_t depth, replacements; };
-    std::vector<Task> tasks;
-    std::unordered_set<PyObject*> active;
-    FieldCache field_cache;
-    FixedOffsetCache fixed_offset;
-    tasks.push_back({Action::value, Owned(Py_NewRef(root)), 0, 0});
-    auto text = [&](PyObject* value, unsigned tag) {
-        if (!PyUnicode_Check(value)) {
-            PyErr_SetString(PyExc_TypeError, "Conversion must return text"); return false;
-        }
-        const auto length = PyUnicode_GetLength(value);
-        if (tag == static_cast<unsigned>(Kind::string) && PyUnicode_IS_ASCII(value)) {
-            doc.ascii.append(reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(value)), length);
-            doc.append({cjson5::Builtins::ascii_tag, length});
-        } else {
-            if (!append_unicode(value, doc.text, &large_unicode)) return false;
-            // Keep the same large-Unicode transport decision as copy_builtins.
-            if (PyUnicode_KIND(value) == PyUnicode_4BYTE_KIND && doc.text.size() >= 65536)
-                large_unicode = true;
-            doc.append({tag, length});
-        }
-        return true;
-    };
-    auto call = [&](const char* kind, PyObject* value) {
-        return Owned(PyObject_CallFunction(policy, "sO", kind, value));
-    };
-    while (!tasks.empty()) {
-        Task task = std::move(tasks.back());
-        tasks.pop_back();
-        auto* value = task.value.get();
-        if (task.action == Action::leave) { active.erase(value); continue; }
-        if (task.action == Action::key) {
-            if (!text(value, static_cast<unsigned>(Kind::string))) return false;
-            continue;
-        }
-        const bool dict = PyDict_Check(value), list = PyList_Check(value), tuple = PyTuple_Check(value);
-        Owned fields;
-        if (!dict && !list && !tuple && types != Py_None && PyTuple_GET_ITEM(types, 8) == Py_True &&
-            !PyUnicode_Check(value) && !PyLong_Check(value) && !PyFloat_Check(value) && value != Py_None) {
-            const auto native = append_native_string(value, types, fixed_offset, doc);
-            if (native < 0) return false;
-            if (native > 0) continue;
-            if (circular && active.find(value) != active.end()) {
-                PyErr_SetString(PyExc_ValueError, "Circular reference detected"); return false;
-            }
-            fields = dataclass_items(value, PyTuple_GET_ITEM(types, 7), field_cache);
-            if (!fields) return false;
-        }
-        const bool dataclass = fields && fields.get() != Py_None;
-        if (dict || list || tuple || dataclass) {
-            if (task.depth >= max_depth) {
-                Owned error(PyObject_CallFunction(limit_error, "sKK", "max_depth",
-                    static_cast<unsigned long long>(max_depth),
-                    static_cast<unsigned long long>(task.depth + 1)));
-                if (error) PyErr_SetObject(limit_error, error.get());
-                return false;
-            }
-            if (circular && !active.insert(value).second) {
-                PyErr_SetString(PyExc_ValueError, "Circular reference detected"); return false;
-            }
-            // Base APIs preserve subclass data and never call overridden iterators.
-            Owned items(dataclass ? fields.release() : dict ? PyDict_Items(value) : list ? PyList_AsTuple(value) : Py_NewRef(value));
-            const bool object = dict || dataclass;
-            if (!items) return false;
-            const auto count = object ? PyList_GET_SIZE(items.get()) : PyTuple_GET_SIZE(items.get());
-            std::vector<Owned> keys;
-            if (object) {
-                keys.reserve(static_cast<std::size_t>(count));
-                for (Py_ssize_t i = 0; i < count; ++i) {
-                    auto* key = PyTuple_GET_ITEM(PyList_GET_ITEM(items.get(), i), 0);
-                    Owned converted;
-                    if (PyUnicode_Check(key)) converted.reset(Py_NewRef(key));
-                    else if (types != Py_None && PyTuple_GET_ITEM(types, 9) == Py_True) {
-                        cjson5::Builtins temporary;
-                        const auto native = append_native_string(key, types, fixed_offset, temporary);
-                        if (native < 0) return false;
-                        if (native > 0) {
-                            converted = temporary.ascii.empty() ? unicode({temporary.text.data(), temporary.text.size()}) :
-                                Owned(PyUnicode_DecodeASCII(temporary.ascii.data(), temporary.ascii.size(), nullptr));
-                        } else converted = call("key", key);
-                    } else converted = call("key", key);
-                    keys.push_back(std::move(converted));
-                    if (!keys.back()) return false;
-                }
-            }
-            doc.append({object ? Kind::object : Kind::array, count});
-            if (circular) tasks.push_back({Action::leave, Owned(Py_NewRef(value)), 0, 0});
-            for (Py_ssize_t i = count; i > 0; --i) {
-                auto* item = object ? PyList_GET_ITEM(items.get(), i - 1) : PyTuple_GET_ITEM(items.get(), i - 1);
-                auto* child = object ? PyTuple_GET_ITEM(item, 1) : item;
-                tasks.push_back({Action::value, Owned(Py_NewRef(child)), task.depth + 1, 0});
-                if (object) tasks.push_back({Action::key, std::move(keys[static_cast<std::size_t>(i - 1)]), 0, 0});
-            }
-        } else if (PyUnicode_Check(value)) {
-            if (!text(value, static_cast<unsigned>(Kind::string))) return false;
-        } else if (value == Py_None) doc.append({Kind::null, 0});
-        else if (PyBool_Check(value)) doc.append({Kind::boolean, value == Py_True});
-        else if (PyLong_CheckExact(value)) {
-            int overflow = 0;
-            auto number = PyLong_AsLongLongAndOverflow(value, &overflow);
-            if (PyErr_Occurred()) return false;
-            if (!overflow) doc.append({Kind::integer, number});
-            else {
-                auto number_text = call("number", value);
-                if (!number_text || !text(number_text.get(), static_cast<unsigned>(Kind::floating))) return false;
-            }
-        } else if (PyFloat_CheckExact(value) && std::isfinite(PyFloat_AS_DOUBLE(value))) {
-            if (!doc.try_fixed(PyFloat_AS_DOUBLE(value))) {
-                Owned spelling(PyObject_Repr(value));
-                if (!spelling || !text(spelling.get(), static_cast<unsigned>(Kind::floating))) return false;
-            }
-        } else if (PyLong_Check(value) || PyFloat_Check(value)) {
-            auto number_text = call("number", value);
-            if (!number_text || !text(number_text.get(), static_cast<unsigned>(Kind::floating))) return false;
-        } else {
-            Owned replacement;
-            if (circular && !active.insert(value).second) {
-                PyErr_SetString(PyExc_ValueError, "Circular reference detected"); return false;
-            }
-            if (task.replacements >= 512) {
-                PyErr_SetString(PyExc_RecursionError, "Too many consecutive default replacements"); return false;
-            }
-            replacement = call("default", value);
-            if (!replacement) return false;
-            if (circular) tasks.push_back({Action::leave, Owned(Py_NewRef(value)), 0, 0});
-            tasks.push_back({Action::value, std::move(replacement), task.depth, task.replacements + 1});
-        }
-    }
-    return true;
-}
-
 bool copy_snapshot(PyObject* snapshot, cjson5::Document& doc, bool& large_unicode) {
     const auto count = PyList_GET_SIZE(snapshot);
     for (Py_ssize_t i = 0; i < count; ++i) {
@@ -954,15 +816,326 @@ bool copy_snapshot(PyObject* snapshot, cjson5::Document& doc, bool& large_unicod
     return true;
 }
 
+bool validate_native_types(PyObject* types) {
+    if (types != Py_None && (!PyTuple_CheckExact(types) || PyTuple_GET_SIZE(types) != 11)) {
+        PyErr_SetString(PyExc_TypeError, "Invalid internal native types"); return false;
+    }
+    if (types != Py_None) {
+        // Validate exact layouts before any datetime field macros. Keep the
+        // capsule pointer local rather than initializing datetime.h's global.
+        auto* api = static_cast<PyDateTime_CAPI*>(PyCapsule_Import(PyDateTime_CAPSULE_NAME, 0));
+        if (!api) return false;
+        if (PyTuple_GET_ITEM(types, 0) != reinterpret_cast<PyObject*>(api->DateTimeType) ||
+            PyTuple_GET_ITEM(types, 1) != reinterpret_cast<PyObject*>(api->DateType) ||
+            !PyType_Check(PyTuple_GET_ITEM(types, 2)) ||
+            !PyBool_Check(PyTuple_GET_ITEM(types, 3)) || !PyBool_Check(PyTuple_GET_ITEM(types, 4)) ||
+            !PyUnicode_CheckExact(PyTuple_GET_ITEM(types, 5)) ||
+            PyUnicode_CompareWithASCIIString(PyTuple_GET_ITEM(types, 5), "int") != 0 ||
+            !PyUnicode_CheckExact(PyTuple_GET_ITEM(types, 10)) ||
+            PyUnicode_CompareWithASCIIString(PyTuple_GET_ITEM(types, 10), "utcoffset") != 0 ||
+            PyTuple_GET_ITEM(types, 6) != api->TimeZone_UTC ||
+            !PyBool_Check(PyTuple_GET_ITEM(types, 8)) || !PyBool_Check(PyTuple_GET_ITEM(types, 9))) {
+            PyErr_SetString(PyExc_TypeError, "Invalid internal native types"); return false;
+        }
+    }
+    return true;
+}
+
+// Stay on the compact traversal when a conversion is encountered. Borrow exact
+// container slots only between callbacks. Before Python can run, own the current
+// value and shallow-copy every pending ancestor using C++ storage (no GC-triggering
+// Python allocations). Future containers keep the same fast traversal.
+bool copy_mixed(PyObject* value, std::size_t max_depth, cjson5::Builtins& doc,
+                bool& large_unicode, PyObject* factory, PyObject* arguments,
+                bool circular, PyObject* limit_error, bool lazy) {
+    using cjson5::Kind;
+    struct Frame {
+        PyObject* container;
+        Py_ssize_t cursor = 0;
+        std::size_t depth;
+        bool object, replacement = false, frozen = false;
+        Owned owner;
+        std::vector<Owned> pending;
+        std::size_t next = 0;
+        Frame(PyObject* item, std::size_t level, bool mapping)
+            : container(item), depth(level), object(mapping) {}
+    };
+    std::vector<Frame> stack, retired;
+    std::vector<Owned> retained;
+    std::unordered_set<PyObject*> deep;
+    constexpr std::size_t shallow = 16;
+    FieldCache field_cache;
+    FixedOffsetCache fixed_offset;
+    Owned configuration;
+    PyObject *policy = nullptr, *types = Py_None;
+    if (!lazy) {
+        configuration.reset(PyTuple_Pack(2, factory, arguments));
+        if (!configuration) return false;
+        policy = factory;
+        types = arguments;
+    }
+    std::size_t depth = 0, replacements = 0, wide_chars = 0;
+    auto text = [&](PyObject* item, Kind kind) {
+        if (!PyUnicode_Check(item)) {
+            PyErr_SetString(PyExc_TypeError, "Conversion must return text"); return false;
+        }
+        const auto length = PyUnicode_GET_LENGTH(item);
+        if (kind == Kind::string && PyUnicode_IS_ASCII(item)) {
+            append_native_ascii(doc, reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(item)),
+                                static_cast<std::size_t>(length));
+        } else {
+            if (!append_unicode(item, doc.text, &large_unicode)) return false;
+            if (PyUnicode_KIND(item) == PyUnicode_4BYTE_KIND) {
+                wide_chars += static_cast<std::size_t>(length);
+                if (wide_chars >= 65536) large_unicode = true;
+            }
+            doc.append({kind, length});
+        }
+        return true;
+    };
+    auto freeze = [&]() {
+        const bool borrowed = std::any_of(stack.begin(), stack.end(),
+            [](const Frame& frame) { return !frame.owner; });
+        if (borrowed || stack.empty()) retained.push_back(Owned(Py_NewRef(value)));
+        // First protect every container; then copy their unvisited slots. No
+        // decrefs or Python allocations occur until all borrowed state is safe.
+        for (auto& frame : stack)
+            if (!frame.owner) frame.owner.reset(Py_NewRef(frame.container));
+        for (auto& frame : stack) {
+            if (frame.replacement || frame.frozen) continue;
+            frame.frozen = true;
+            auto* container = frame.container;
+            if (frame.object) {
+                PyObject *key, *child;
+                auto cursor = frame.cursor;
+                while (PyDict_Next(container, &cursor, &key, &child)) {
+                    frame.pending.push_back(Owned(Py_NewRef(key)));
+                    frame.pending.push_back(Owned(Py_NewRef(child)));
+                }
+            } else {
+                const auto count = PyList_Check(container) ? PyList_GET_SIZE(container) : PyTuple_GET_SIZE(container);
+                frame.pending.reserve(static_cast<std::size_t>(count - frame.cursor));
+                for (auto i = frame.cursor; i < count; ++i)
+                    frame.pending.push_back(Owned(Py_NewRef(PyList_Check(container) ?
+                        PyList_GET_ITEM(container, i) : PyTuple_GET_ITEM(container, i))));
+            }
+            // Distinguish a frozen empty remainder from a borrowed frame.
+            frame.next = 0;
+        }
+    };
+    auto setup = [&]() {
+        freeze();
+        if (configuration) return true;
+        configuration.reset(PyObject_CallOneArg(factory, arguments));
+        if (!configuration) return false;
+        if (!PyTuple_CheckExact(configuration.get()) || PyTuple_GET_SIZE(configuration.get()) != 2 ||
+            !PyCallable_Check(PyTuple_GET_ITEM(configuration.get(), 0))) {
+            PyErr_SetString(PyExc_TypeError, "Invalid internal conversion factory result"); return false;
+        }
+        policy = PyTuple_GET_ITEM(configuration.get(), 0);
+        types = PyTuple_GET_ITEM(configuration.get(), 1);
+        return validate_native_types(types);
+    };
+    auto call = [&](const char* kind, PyObject* item) {
+        return Owned(PyObject_CallFunction(policy, "sO", kind, item));
+    };
+    auto enter = [&](PyObject* item) {
+        if (!circular) return true;
+        for (std::size_t i = 0; i < shallow && i < stack.size(); ++i)
+            if (stack[i].container == item) {
+                PyErr_SetString(PyExc_ValueError, "Circular reference detected"); return false;
+            }
+        if (stack.size() >= shallow && !deep.insert(item).second) {
+            PyErr_SetString(PyExc_ValueError, "Circular reference detected"); return false;
+        }
+        return true;
+    };
+    while (true) {
+        const bool dict = PyDict_Check(value), list = PyList_Check(value), tuple = PyTuple_Check(value);
+        Owned fields;
+        if (!dict && !list && !tuple && !PyUnicode_Check(value) &&
+            !PyLong_Check(value) && !PyFloat_Check(value) && value != Py_None) {
+            const bool initialized = static_cast<bool>(configuration);
+            if (!initialized && !setup()) return false;
+            if (types != Py_None && PyTuple_GET_ITEM(types, 8) == Py_True) {
+                // Recheck mutable UUID type slots on every value. The normal
+                // member descriptor + generic lookup cannot invoke Python;
+                // replaced properties/__getattribute__/__getattr__ still can.
+                const bool date = reinterpret_cast<PyObject*>(Py_TYPE(value)) == PyTuple_GET_ITEM(types, 1);
+                const bool datetime = reinterpret_cast<PyObject*>(Py_TYPE(value)) == PyTuple_GET_ITEM(types, 0);
+                bool callback_free = date || (datetime &&
+                    (PyDateTime_DATE_GET_TZINFO(value) == Py_None ||
+                     PyDateTime_DATE_GET_TZINFO(value) == PyTuple_GET_ITEM(types, 6)));
+                if (reinterpret_cast<PyObject*>(Py_TYPE(value)) == PyTuple_GET_ITEM(types, 2) &&
+                    Py_TYPE(value)->tp_getattro == PyObject_GenericGetAttr) {
+                    auto* descriptor = PyDict_GetItemWithError(Py_TYPE(value)->tp_dict, PyTuple_GET_ITEM(types, 5));
+                    if (!descriptor && PyErr_Occurred()) return false;
+                    callback_free = descriptor && Py_TYPE(descriptor) == &PyMemberDescr_Type;
+                }
+                if (initialized && !callback_free) freeze();
+                const auto native = append_native_string(value, types, fixed_offset, doc);
+                if (native < 0) return false;
+                if (native > 0) goto advance;
+                // Detect cycles before descriptor/metadata callbacks.
+                if (circular) for (const auto& frame : stack) if (frame.container == value) {
+                    PyErr_SetString(PyExc_ValueError, "Circular reference detected"); return false;
+                }
+                fields = dataclass_items(value, PyTuple_GET_ITEM(types, 7), field_cache);
+                if (!fields) return false;
+            }
+        }
+        if (dict || list || tuple || (fields && fields.get() != Py_None)) {
+            if (depth >= max_depth) {
+                if (!setup()) return false;
+                Owned error(PyObject_CallFunction(limit_error, "sKK", "max_depth",
+                    static_cast<unsigned long long>(max_depth), static_cast<unsigned long long>(depth + 1)));
+                if (error) PyErr_SetObject(limit_error, error.get());
+                return false;
+            }
+            if (!enter(value)) return false;
+            const bool object = dict || static_cast<bool>(fields);
+            const auto count = fields ? PyList_GET_SIZE(fields.get()) : dict ? PyDict_GET_SIZE(value) :
+                list ? PyList_GET_SIZE(value) : PyTuple_GET_SIZE(value);
+            bool convert_keys = static_cast<bool>(fields);
+            if (dict) {
+                Py_ssize_t cursor = 0;
+                PyObject *key, *child;
+                // Keys are validated before child callbacks, matching the
+                // shallow-snapshot policy even when a bad key occurs last.
+                while (PyDict_Next(value, &cursor, &key, &child))
+                    if (!PyUnicode_Check(key)) { convert_keys = true; break; }
+            }
+            stack.emplace_back(value, depth, object);
+            if (fields) {
+                auto& frame = stack.back();
+                frame.owner.reset(Py_NewRef(value));
+                frame.frozen = true;
+                for (Py_ssize_t i = 0; i < count; ++i) {
+                    auto* pair = PyList_GET_ITEM(fields.get(), i);
+                    frame.pending.push_back(Owned(Py_NewRef(PyTuple_GET_ITEM(pair, 0))));
+                    frame.pending.push_back(Owned(Py_NewRef(PyTuple_GET_ITEM(pair, 1))));
+                }
+                retained.push_back(std::move(fields));
+            }
+            if (convert_keys) {
+                if (!setup()) return false;
+                auto& frame = stack.back();
+                for (std::size_t i = 0; i < frame.pending.size(); i += 2) {
+                    auto* key = frame.pending[i].get();
+                    if (PyUnicode_Check(key)) continue;
+                    Owned converted;
+                    if (types != Py_None && PyTuple_GET_ITEM(types, 9) == Py_True) {
+                        cjson5::Builtins temporary;
+                        const auto native = append_native_string(key, types, fixed_offset, temporary);
+                        if (native < 0) return false;
+                        if (native > 0) converted.reset(PyUnicode_DecodeASCII(
+                            temporary.ascii.data(), temporary.ascii.size(), nullptr));
+                        else converted = call("key", key);
+                    } else converted = call("key", key);
+                    if (!converted || !PyUnicode_Check(converted.get())) {
+                        if (converted) PyErr_SetString(PyExc_TypeError, "Conversion must return text");
+                        return false;
+                    }
+                    retained.push_back(std::move(frame.pending[i]));
+                    frame.pending[i] = std::move(converted);
+                }
+            }
+            if (doc.tokens.empty()) {
+                const std::size_t width = object ? 2 : 1;
+                if (static_cast<std::size_t>(count) > (doc.tokens.max_size() - 1) / width) throw std::bad_alloc();
+                doc.tokens.reserve(1 + static_cast<std::size_t>(count) * width);
+            }
+            doc.append({object ? Kind::object : Kind::array, count});
+        } else if (PyUnicode_Check(value)) {
+            if (!text(value, Kind::string)) return false;
+        } else if (value == Py_None) doc.append({Kind::null, 0});
+        else if (PyBool_Check(value)) doc.append({Kind::boolean, value == Py_True});
+        else if (PyLong_CheckExact(value)) {
+            int overflow = 0;
+            const auto number = PyLong_AsLongLongAndOverflow(value, &overflow);
+            if (PyErr_Occurred()) return false;
+            if (!overflow) doc.append({Kind::integer, number});
+            else {
+                if (!setup()) return false;
+                auto spelling = call("number", value);
+                if (!spelling || !text(spelling.get(), Kind::floating)) return false;
+            }
+        } else if (PyFloat_CheckExact(value) && std::isfinite(PyFloat_AS_DOUBLE(value))) {
+            if (!doc.try_fixed(PyFloat_AS_DOUBLE(value))) {
+                Owned spelling(PyObject_Repr(value));
+                if (!spelling || !text(spelling.get(), Kind::floating)) return false;
+            }
+        } else if (PyLong_Check(value) || PyFloat_Check(value)) {
+            if (!setup()) return false;
+            auto spelling = call("number", value);
+            if (!spelling || !text(spelling.get(), Kind::floating)) return false;
+        } else {
+            if (!setup() || !enter(value)) return false;
+            if (replacements >= 512) {
+                PyErr_SetString(PyExc_RecursionError, "Too many consecutive default replacements"); return false;
+            }
+            auto replacement = call("default", value);
+            if (!replacement) return false;
+            stack.emplace_back(value, depth, false);
+            stack.back().replacement = true;
+            stack.back().owner.reset(Py_NewRef(value));
+            value = replacement.get();
+            retained.push_back(std::move(replacement));
+            ++replacements;
+            continue;
+        }
+advance:
+        while (!stack.empty()) {
+            auto& frame = stack.back();
+            if (!frame.replacement) {
+                if (frame.owner) {
+                    if (frame.next < frame.pending.size()) {
+                        if (frame.object && !text(frame.pending[frame.next++].get(), Kind::string)) return false;
+                        value = frame.pending[frame.next++].get();
+                        depth = frame.depth + 1;
+                        replacements = 0;
+                        break;
+                    }
+                } else if (frame.object) {
+                    PyObject* key;
+                    if (PyDict_Next(frame.container, &frame.cursor, &key, &value)) {
+                        if (!text(key, Kind::string)) return false;
+                        depth = frame.depth + 1;
+                        replacements = 0;
+                        break;
+                    }
+                } else {
+                    auto* container = frame.container;
+                    const auto count = PyList_Check(container) ? PyList_GET_SIZE(container) : PyTuple_GET_SIZE(container);
+                    if (frame.cursor < count) {
+                        value = PyList_Check(container) ? PyList_GET_ITEM(container, frame.cursor) :
+                            PyTuple_GET_ITEM(container, frame.cursor);
+                        ++frame.cursor;
+                        depth = frame.depth + 1;
+                        replacements = 0;
+                        break;
+                    }
+                }
+            }
+            if (circular && stack.size() > shallow) deep.erase(frame.container);
+            // Delay decrefs until the graph is fully copied: finalizers can run
+            // Python too, and must never invalidate a later borrowed frame.
+            if (frame.owner) retired.push_back(std::move(frame));
+            stack.pop_back();
+        }
+        if (stack.empty()) return true;
+    }
+}
+
 PyObject* encode_impl(PyObject* args, bool direct) {
     PyObject *snapshot, *ascii, *quote_keys, *single, *trailing, *indent;
     PyObject *item_sep, *key_sep, *limit_error;
     Py_ssize_t cap = PY_SSIZE_T_MAX, depth = 0;
-    PyObject *conversion = Py_None, *types = Py_None, *circular = Py_True, *binary = Py_False;
+    PyObject *conversion = Py_None, *types = Py_None, *circular = Py_True, *binary = Py_False, *lazy = Py_False;
     if (direct) {
-        if (!PyArg_ParseTuple(args, "OnOOOOOOOnO|OOO!O!:try_encode", &snapshot, &depth, &ascii,
+        if (!PyArg_ParseTuple(args, "OnOOOOOOOnO|OOO!O!O!:try_encode", &snapshot, &depth, &ascii,
                               &quote_keys, &single, &trailing, &indent, &item_sep, &key_sep,
-                              &cap, &limit_error, &conversion, &types, &PyBool_Type, &circular, &PyBool_Type, &binary))
+                              &cap, &limit_error, &conversion, &types, &PyBool_Type, &circular, &PyBool_Type, &binary, &PyBool_Type, &lazy))
             return nullptr;
     } else if (!PyArg_ParseTuple(args, "OOOOOOOOnO|O!:encode", &snapshot, &ascii, &quote_keys,
                           &single, &trailing, &indent, &item_sep, &key_sep, &cap,
@@ -975,27 +1148,11 @@ PyObject* encode_impl(PyObject* args, bool direct) {
         return nullptr;
     }
     if ((conversion != Py_None && !PyCallable_Check(conversion)) ||
-        (types != Py_None && (!PyTuple_CheckExact(types) || PyTuple_GET_SIZE(types) != 11))) {
+        (lazy == Py_True ? conversion == Py_None :
+         (types != Py_None && (!PyTuple_CheckExact(types) || PyTuple_GET_SIZE(types) != 11)))) {
         PyErr_SetString(PyExc_TypeError, "Invalid internal conversion arguments"); return nullptr;
     }
-    if (types != Py_None) {
-        // Validate exact layouts before any datetime field macros. Keep the
-        // capsule pointer local rather than initializing datetime.h's global.
-        auto* api = static_cast<PyDateTime_CAPI*>(PyCapsule_Import(PyDateTime_CAPSULE_NAME, 0));
-        if (!api) return nullptr;
-        if (PyTuple_GET_ITEM(types, 0) != reinterpret_cast<PyObject*>(api->DateTimeType) ||
-            PyTuple_GET_ITEM(types, 1) != reinterpret_cast<PyObject*>(api->DateType) ||
-            !PyType_Check(PyTuple_GET_ITEM(types, 2)) ||
-            !PyBool_Check(PyTuple_GET_ITEM(types, 3)) || !PyBool_Check(PyTuple_GET_ITEM(types, 4)) ||
-            !PyUnicode_CheckExact(PyTuple_GET_ITEM(types, 5)) ||
-            PyUnicode_CompareWithASCIIString(PyTuple_GET_ITEM(types, 5), "int") != 0 ||
-            !PyUnicode_CheckExact(PyTuple_GET_ITEM(types, 10)) ||
-            PyUnicode_CompareWithASCIIString(PyTuple_GET_ITEM(types, 10), "utcoffset") != 0 ||
-            PyTuple_GET_ITEM(types, 6) != api->TimeZone_UTC ||
-            !PyBool_Check(PyTuple_GET_ITEM(types, 8)) || !PyBool_Check(PyTuple_GET_ITEM(types, 9))) {
-            PyErr_SetString(PyExc_TypeError, "Invalid internal native types"); return nullptr;
-        }
-    }
+    if (lazy != Py_True && !validate_native_types(types)) return nullptr;
     try {
         cjson5::EncodeOptions opts;
         opts.ensure_ascii = ascii == Py_True;
@@ -1028,8 +1185,8 @@ PyObject* encode_impl(PyObject* args, bool direct) {
             cjson5::Builtins doc;
             if (!(conversion == Py_None ?
                     copy_builtins(snapshot, static_cast<std::size_t>(depth), doc, large_unicode) :
-                    copy_converted(snapshot, static_cast<std::size_t>(depth), doc, large_unicode,
-                                   conversion, types, circular == Py_True, limit_error))) {
+                    copy_mixed(snapshot, static_cast<std::size_t>(depth), doc, large_unicode,
+                               conversion, types, circular == Py_True, limit_error, lazy == Py_True))) {
                 if (PyErr_Occurred()) return nullptr;
                 Py_RETURN_NONE;
             }
@@ -1117,7 +1274,7 @@ PyObject* encode_default(PyObject*, PyObject* const* args, Py_ssize_t count) {
 PyMethodDef methods[] = {
     {"decode_default", _PyCFunction_CAST(decode_default), METH_FASTCALL, "Private default-option decode entry."},
     {"encode_default", _PyCFunction_CAST(encode_default), METH_FASTCALL, "Private default-option encode entry."},
-    {"try_encode", try_encode, METH_VARARGS, "Encode exact builtins, or return None for facade conversion."},
+    {"try_encode", try_encode, METH_VARARGS, "Encode a graph into compact native tokens, with optional lazy conversion."},
     {"job", cjson5_job, METH_VARARGS, "Private cancellable native arena operations."},
     {"decode", decode, METH_VARARGS, "Private native decode boundary."},
     {"encode", encode, METH_VARARGS, "Private owned-snapshot render boundary."},

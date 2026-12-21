@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.6 — planned, unpublished (tag `v0.1.6`)
+
+- Continue compact encoding at the first native value instead of discarding and
+  repeating the supported prefix. Resolve conversion policy only when needed.
+- Protect pending ancestors before callbacks while keeping ordinary descendants
+  on the compact traversal; avoid the whole-graph conversion penalty.
+- Preserve custom UUID attributes, timezone/dataclass/default callbacks, key
+  ordering, shallow snapshots, cycle/depth guards and exception cleanup.
+- Retain [mixed-graph measurements](docs/benchmarking.md#016-mixed-graph-encoding),
+  safety regressions and a fresh full eight-library README comparison.
+- Document uv metadata refresh for newly published package versions.
+
+Publication and tagged cross-platform release verification remain pending.
+
 ## 0.1.5 — PyPI stable release
 
 - Format synchronous datetime/date fields with a bounded decimal writer instead

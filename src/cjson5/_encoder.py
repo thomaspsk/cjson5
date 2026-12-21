@@ -120,6 +120,12 @@ class _FastPolicy:
         return _call(self.default, value)
 
 
+def _fast_setup(arguments):
+    default, allow_nan, native_types, non_str_keys, omit_microseconds, utc_z = arguments
+    return (_FastPolicy(default, allow_nan, non_str_keys, omit_microseconds, utc_z),
+            _native_config(native_types, non_str_keys, omit_microseconds, utc_z))
+
+
 def _configured_encode(obj, binary, skipkeys, ensure_ascii, check_circular, allow_nan,
                        indent, separators, default, sort_keys, quote_keys, quote_style,
                        trailing_commas, allow_duplicate_keys, max_depth, max_size,
@@ -142,15 +148,12 @@ def _configured_encode(obj, binary, skipkeys, ensure_ascii, check_circular, allo
         return None
     _validate_default(default)
     render = (ensure_ascii, True, False, False, None, *separators, sys.maxsize, JSON5LimitError)
-    # Enabling conversions must not penalize graphs that need none. This
-    # attempt visits exact builtins only and cannot invoke user callbacks.
-    result = _core.try_encode(obj, 512, *render, None, None, check_circular, binary)
-    if result is not None:
-        return result
-    policy = _FastPolicy(default, allow_nan, non_str_keys, omit_microseconds, utc_z)
-    return _core.try_encode(obj, 512, *render, policy,
-                            _native_config(native_types, non_str_keys, omit_microseconds, utc_z),
-                            check_circular, binary)
+    # Resolve conversion policy only at the first value/key that needs it.
+    # The binding retains its prefix and protects pending parents before setup.
+    return _core.try_encode(obj, 512, *render, _fast_setup,
+                            (default, allow_nan, native_types, non_str_keys, omit_microseconds, utc_z),
+                            check_circular, binary, True)
+
 
 
 def _options(skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators,
@@ -224,9 +227,15 @@ def _snapshot(obj, *, _sync=False, skipkeys=False, ensure_ascii=True, check_circ
         render = (ensure_ascii, quote_keys, quote_style == 'single', trailing_commas,
                   indent, *separators, min(max_size, sys.maxsize) if max_size is not None
                   else sys.maxsize, JSON5LimitError)
-        # This first attempt never calls user code, even with a default hook.
-        # Both paths use the same validated formatting and native renderer.
-        if (_sync and not sort_keys and allow_duplicate_keys
+        if (_sync and not skipkeys and not sort_keys and allow_duplicate_keys
+                and max_size is None and max_int_digits is None):
+            return _core.try_encode(obj, min(max_depth, sys.maxsize), *render, _fast_setup,
+                                    (default, allow_nan, native_types, non_str_keys, omit_microseconds, utc_z),
+                                    check_circular, _binary, True)
+
+        # Preserve the existing callback-free optimization for skipped-key
+        # configurations whose graph turns out not to need any skipping.
+        if (_sync and skipkeys and not sort_keys and allow_duplicate_keys
                 and max_size is None and max_int_digits is None):
             result = _core.try_encode(obj, min(max_depth, sys.maxsize), *render,
                                       None, None, check_circular, _binary)
@@ -268,13 +277,6 @@ def _snapshot(obj, *, _sync=False, skipkeys=False, ensure_ascii=True, check_circ
             if default is None:
                 raise TypeError(f'Object of type {type(value).__name__} is not JSON5 serializable')
             return _call(default, value)
-
-        if (_sync and not skipkeys and not sort_keys
-                and allow_duplicate_keys and max_size is None and max_int_digits is None):
-            types = _native_config(native_types, non_str_keys, omit_microseconds, utc_z)
-            return _core.try_encode(obj, min(max_depth, sys.maxsize), *render,
-                                    _FastPolicy(default, allow_nan, non_str_keys, omit_microseconds, utc_z),
-                                    types, check_circular, _binary)
 
         # Flat nodes: (kind, text, children, keys). Keep strong ancestry references,
         # including default inputs, so id reuse cannot produce false cycle reports.
