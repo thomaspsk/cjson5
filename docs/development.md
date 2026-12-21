@@ -27,7 +27,7 @@ historical reports do not establish support for an untested runtime or platform.
 
 ## Known limits and follow-up work
 
-- Planned, unpublished **0.1.6** (tag `v0.1.6`) retains a single compact
+- Version **0.1.6** (tag `v0.1.6`) retains a single compact
   traversal through native values and snapshots only pending ancestors before
   callbacks. [Mixed-graph evidence](benchmarking.md#016-mixed-graph-encoding)
   covers early/late UUIDs, wrapper datetimes, fully typed responses and log lines.

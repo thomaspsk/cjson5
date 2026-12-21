@@ -144,7 +144,7 @@ float keys and the async encoder, keeps Python's numeric policy.
 
 Sorting, duplicate rejection, max_size or max_int_digits select the general
 snapshot from the start. A default callback no longer disables compact storage.
-The planned, unpublished **0.1.6** (tag `v0.1.6`) uses one compact frame
+Version **0.1.6** (tag `v0.1.6`) uses one compact frame
 traversal for eligible synchronous configurations. Conversion policy and native
 type configuration are created lazily at the first value/key needing them;
 the existing token prefix is retained. Plain graphs need no conversion policy.

@@ -32,31 +32,29 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-The source checkout is **0.1.6, planned and unpublished** (planned tag `v0.1.6`).
-It removes the native-value restart and whole-graph conversion penalty; the
-[measurements below](#speed-and-memory) and full eight-library comparison measure
-that candidate. Publication and tagged release checks remain pending.
-
-Published version **0.1.5** (tag `v0.1.5`) includes
-[datetime/UUID encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-native-type-encoding)
-and its [historical benchmark comparison](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-candidate).
-Package and release pages: [PyPI](https://pypi.org/project/cjson5/0.1.5/)
-and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.5).
-The [live release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
+Version **0.1.6** (tag `v0.1.6`) removes the native-value restart and
+whole-graph conversion penalty. See the [matched measurements below](#speed-and-memory)
+and the refreshed [eight-library comparison](#016-comparison).
+Package and release pages: [PyPI](https://pypi.org/project/cjson5/0.1.6/)
+and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.6).
+The [live release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#planned-stable-release--016)
 records publication status, artifact hashes and completed verification results;
 release gates remain pending until their results are recorded there.
+The previous [0.1.5 release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#published-stable-release--015)
+and [native-formatting measurements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-native-type-encoding)
+remain historical.
 
-Install the published version:
+Install the exact version:
 
 ```sh
-python -m pip install cjson5==0.1.5
+python -m pip install cjson5==0.1.6
 ```
 
 If `uv` reports that a newly published version is unavailable, refresh its
 cached package metadata:
 
 ```sh
-uv pip install --refresh-package cjson5 cjson5==0.1.5
+uv pip install --refresh-package cjson5 cjson5==0.1.6
 ```
 
 For a source checkout, use Python 3.11+ and a C++14 compiler:
@@ -68,7 +66,7 @@ python -m pip install .
 The TestPyPI rehearsal uses the same pinned version:
 
 ```sh
-python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.5
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.6
 ```
 
 The wheel targets are GIL-enabled CPython 3.11–3.15 on:
@@ -181,7 +179,7 @@ role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/a
 
 ## Speed and memory
 
-### 0.1.6 mixed-graph encoding (planned, unpublished)
+### 0.1.6 mixed-graph encoding (source measurements)
 
 Eligible synchronous calls now continue the compact traversal when a datetime
 or UUID appears, retaining the work already done. Pending ancestors are protected

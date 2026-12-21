@@ -1,10 +1,11 @@
 # PyPI rollout and release runbook
 
-The source candidate is **0.1.6, planned and unpublished** (planned tag `v0.1.6`).
-Its [local benchmark and verification evidence](benchmarking.md#016-mixed-graph-encoding)
-prepares a draft PR only. Maintainer merge/release authorization, an immutable
-release tag, tagged matrix, TestPyPI rehearsal and PyPI publication remain pending.
-The completed 0.1.5 gates below are historical evidence, not 0.1.6 release results.
+Version **0.1.6** is prepared for tag `v0.1.6` under the maintainer's explicit
+request to check/fix CI, merge PR #53 when ready and release to PyPI. The
+[0.1.6 record](#planned-stable-release--016) tracks its actual gates. Tagged
+builds, TestPyPI rehearsal and production publication remain pending until
+successful results are recorded there. Historical 0.1.5 results do not satisfy
+those gates.
 
 Stable **0.1.5** is published on [PyPI](https://pypi.org/project/cjson5/0.1.5/)
 and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.5), with bounded
@@ -22,11 +23,11 @@ reuse a published tag or package filename.
 
 | Stage | Deliverable and exit criteria | Current status |
 | --- | --- | --- |
-| R0: repository readiness | Current README, metadata, changelog and benchmark evidence; local checks and maintainer-authorized release. | 0.1.5 PR #50 merged after all 32 checks passed; local preflight passed 203 tests and fresh installs with exact README metadata. |
-| R1: release artifacts | Tested source archive, 25 portable wheels, complete manifest and matching immutable tag/build commit. | 0.1.5 [build 50867254505](https://github.com/thomaspsk/cjson5/actions/runs/50867254505), attempt 1, passed all 32 checks and the complete 26-file matrix. |
-| R2: index rehearsal | Exact-file TestPyPI upload, all five architecture installation suites and rendered README/link checks. | 0.1.5 [rehearsal 50871200181](https://github.com/thomaspsk/cjson5/actions/runs/50871200181), attempt 2, passed all five architecture suites; exact-file hashes and rendered README/links passed. |
+| R0: repository readiness | Current README, metadata, changelog and benchmark evidence; local checks and maintainer-authorized release. | 0.1.6 PR #53 merged as `c75aa0587aac5c7173d4dd49e596a4e3e4828447` after all 32 checks passed on attempt 2. Release-documentation preflight passed 217 root tests, native checks and fresh installs; README/install examples are prepared before tagging. |
+| R1: release artifacts | Tested source archive, 25 portable wheels, complete manifest and matching immutable tag/build commit. | 0.1.6 immutable tag and successful tagged build pending. |
+| R2: index rehearsal | Exact-file TestPyPI upload, all five architecture installation suites and rendered README/link checks. | 0.1.6 rehearsal pending. |
 | R3: public candidate | Promote exact rehearsed artifacts; prereleases are marked as such. | Historical rc5 evidence retained below; not required as a new prerelease for this patch. |
-| R4: stable 0.1 series | Promote the exact rehearsed stable artifacts, verify production installs and publish release notes/evidence. | 0.1.5 [promotion 50874616583](https://github.com/thomaspsk/cjson5/actions/runs/50874616583), attempt 1, passed exact-artifact upload and all five production installation suites. |
+| R4: stable 0.1 series | Promote the exact rehearsed stable artifacts, verify production installs and publish release notes/evidence. | 0.1.6 exact-artifact promotion pending. |
 
 Use roughly one to two weeks of candidate feedback as a starting point, extending
 it when bugs or missing platform evidence warrant it. A calendar date alone does
@@ -149,19 +150,19 @@ The SPDX expression describes the existing CC0 project dedication and bundled
 Unicode License v3 data; both original license notices remain included.
 
 1. Complete the [documentation preflight](#documentation-preflight) for
-   `0.1.5`, then merge its preparation PR and any candidate fixes into `main`.
+   `0.1.6`, then merge its preparation PR and any candidate fixes into `main`.
    Published files cannot be replaced; later candidates must use a new version.
 2. Follow [verification setup](verification.md#setup), then retain the checked
    artifacts in a new or empty output directory:
 
    ```sh
-   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.5
+   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.6
    ```
 
 3. Review the green aggregate **CI** check, including its distribution builds.
    PR artifacts are previews and cannot be published. Build failures must be resolved rather
    than silently removing a platform or Python version from the advertised matrix.
-4. Create the new immutable tag `v0.1.5` on the reviewed main commit and push
+4. Create the new immutable tag `v0.1.6` on the reviewed main commit and push
    it. The tag, build-run head and artifact manifest must all identify that same
    commit. Do not move or reuse `v0.1.0rc1`; its current provenance mismatch is
    recorded below. Pushing the new tag starts
@@ -232,9 +233,9 @@ trusted publisher was missing; the maintainer configured it before retrying.
 Do not dispatch another upload of that published version.
 
 After the five production index-install jobs pass, publish GitHub release notes
-from the changelog, marking `0.1.5` as a stable release (candidates are prereleases). Record actual support
+from the changelog, marking `0.1.6` as a stable release (candidates are prereleases). Record actual support
 and publication evidence in this runbook and update the changelog status. Confirm
-the PyPI description matches the README approved before the build. For stable `0.1.5`, publish final release notes and record the completed gates.
+the PyPI description matches the README approved before the build. For stable `0.1.6`, publish final release notes and record the completed gates.
 For later candidates, request installation, compatibility and API feedback.
 
 For a stable release, select an unused version, update `project.version` and the
@@ -257,6 +258,36 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 [SECURITY.md](../SECURITY.md) and [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Release evidence
+
+<a id="planned-stable-release--016"></a>
+
+### Planned stable release — 0.1.6
+
+Publication is pending. The maintainer explicitly authorized CI fixes, merge
+when ready and a PyPI release. Codex performs the delegated work and self-review;
+no independent human review is claimed. No release gate is satisfied by a
+historical release or by preview PR artifacts.
+
+| Item | Observed result |
+| --- | --- |
+| Scope and review | [PR #53](https://github.com/thomaspsk/cjson5/pull/53), reviewed head `e8ca574ccbe6d5abbc9f34e26cf894a8e1da51a6`, removes compact-traversal restart and whole-graph conversion overhead while retaining callback protection. No submitted reviews or inline review threads were present at the CI inspection. [CI 50908223164](https://github.com/thomaspsk/cjson5/actions/runs/50908223164), attempt 2, passed all 32 checks at that head. PR #53 merged as `c75aa0587aac5c7173d4dd49e596a4e3e4828447`. |
+| Local implementation checks | All 217 root tests passed on CPython 3.15.3 and 3.12.8; all 217 passed with an instrumented binding build. Native Clang ASan/UBSan passed, including 80,000 seeded parser cases. The shared verifier passed native checks, benchmark smoke, archive/strict metadata validation and fresh wheel/source installs. [Retained evidence](../benchmarks/results/mixed-encoding-0.1.6-verification.json). |
+| Benchmarks | [Matched mixed-graph results](benchmarking.md#016-mixed-graph-encoding) and the [full eight-library suite](benchmarking.md#016-candidate) retain actual source/build/harness identity. All 368 full-suite fingerprints match the historical 0.1.5 suite. Release documentation does not change measured source/build/harness inputs. |
+| Release documentation preflight | 0.1.6 README version, tag/index links and pip/uv/TestPyPI install examples are prepared before tagging. Final preflight passed all 217 root tests, native checks, benchmark smoke, strict metadata validation and fresh wheel/source installs. The sdist README/PKG-INFO and wheel METADATA exactly match the approved 0.1.6 README after line-ending normalization. README freshness, offline links and actionlint passed. |
+| Immutable tag and build | Pending new immutable `v0.1.6` on reviewed main, complete tagged CI, all 25 wheels and one sdist. |
+| Artifact and manifest | Pending successful build identity, original manifest and all 26 validated hashes. |
+| TestPyPI | Pending exact-file rehearsal, all five architecture installation suites and rendered README/link review. |
+| PyPI and approval | Pending the successful rehearsal, exact-file production provenance review, existing environment approval gate, promotion and all five installation suites. |
+| GitHub release | Pending successful production checks and stable release notes with original manifest. |
+
+
+Initial [PR CI 50908223164](https://github.com/thomaspsk/cjson5/actions/runs/50908223164),
+attempt 1, failed because no hosted runner acquired the macOS arm64 wheel job
+`157146242802`. It had runner ID 0 and no steps; GitHub's annotations explicitly
+reported runner acquisition failure and macOS arm64 capacity constraints.
+All 29 completed checks passed. A failed-jobs-only replay was requested without
+source, workflow, timeout, platform or required-check changes. Attempt 2 passed all 32 checks, including all 25 tested wheels and the aggregate
+CI check. No source or workflow fix was necessary.
 
 <a id="planned-stable-release--015"></a>
 
