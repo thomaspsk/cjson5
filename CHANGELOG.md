@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.4 — planned, unpublished (tag v0.1.4)
+## 0.1.4 — PyPI stable release
 
 - Keep plain synchronous graphs on the callback-free native traversal when
   `native_types` or `non_str_keys` is enabled but unused.
@@ -12,7 +12,9 @@
   reports with their measured versions. Synchronize the native GIL-isolation
   test's helper startup and give it a larger bounded execution window.
 
-Publication and portable-wheel validation are pending.
+The tagged build passed all 32 checks, including all 25 portable wheels and
+the sdist. TestPyPI rehearsal and exact-artifact PyPI promotion passed all five
+architecture installation suites. See [release evidence](docs/releasing.md#published-stable-release--014).
 
 ## 0.1.3 — PyPI stable release
 
