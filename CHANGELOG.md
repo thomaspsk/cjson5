@@ -11,6 +11,10 @@
   custom timezone and UUID attribute callbacks retain per-value execution.
 - Retain [native-type profiles and matched benchmarks](docs/benchmarking.md#015-native-type-encoding)
   for CPython 3.15 and the CPython 3.12 integer-export fallback.
+- Refresh the full eight-library suite and generate the current README
+  comparison from its 0.1.5 report. Local verification and maintenance CI reject
+  stale versions, changed measured inputs and table drift; agent guidance and
+  contribution/release checklists require the full README update.
 
 Publication and remote runtime/platform validation are pending.
 

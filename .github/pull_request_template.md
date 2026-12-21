@@ -21,4 +21,5 @@ private prompts or fabricated review/test claims. The author owns the result. --
 
 - [ ] Acceptance cases and relevant documentation are addressed.
 - [ ] Verification results and remaining blockers are reported accurately.
+- [ ] Version/performance changes refresh the README comparison from a full report for `project.version`; `python tools/update_readme.py --check` passes (or this task does not change version/performance).
 - [ ] I reviewed the changes, including any AI-assisted output.

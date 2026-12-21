@@ -15,6 +15,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check README benchmark version and generated comparison
+        run: |
+          python3 tools/update_readme.py --check
+          python3 -m unittest discover -s tests -p test_readme.py -v
       - name: Check local Markdown files and fragments
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:

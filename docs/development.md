@@ -31,6 +31,9 @@ historical reports do not establish support for an untested runtime or platform.
   formatting, UUID integer export/ASCII output and repeated built-in fixed
   timezone offsets. [Native-type measurements](benchmarking.md#015-native-type-encoding)
   cover CPython 3.15 and the older-runtime export path on CPython 3.12.
+  The [fresh full suite](benchmarking.md#015-candidate) supplies the generated
+  README comparison; local verification and maintenance CI check its version,
+  measured inputs and table consistency.
   Custom timezone callbacks remain a significant cost; remote matrix and
   publication validation are pending.
 - Released **0.1.4** (tag `v0.1.4`) removes unused native-option

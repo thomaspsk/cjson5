@@ -4,10 +4,10 @@ For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
 Planned, unpublished [0.1.5 native-type measurements](#015-native-type-encoding)
 profile datetime/date/UUID encoding and compare the same frozen harness on
 CPython 3.15 and the CPython 3.12 integer-export fallback.
-The [0.1.4 response comparison](#014-response-encoding)
-measures the encoder changes against their baseline. The
-[0.1.4 candidate comparison](#014-candidate) records the full benchmark suite
-against seven references; [0.1.3](#013-candidate) remains historical. The
+The [0.1.5 candidate comparison](#015-candidate) records the fresh full benchmark
+suite against seven references and supplies the README's current table.
+The [0.1.4 response comparison](#014-response-encoding) and
+[full suite](#014-candidate) remain historical, as does [0.1.3](#013-candidate). The
 [0.1.2 preparation measurements](#stable-012-development-build)
 retain the preceding full-suite results. Historical [stable 0.1.1](#stable-011-development-build),
 [published rc3/rc4](#published-rc3-versus-rc4) and earlier measurements remain
@@ -317,6 +317,31 @@ the repository and [review/redact copies](#run-and-retain-a-baseline) before
 committing them. Update the README's current table, this guide's current results
 and history, and the performance overview in the same release PR.
 
+The README's full eight-library comparison must be refreshed even when a PR
+also includes a focused before/after section. Before measurement, capture the
+input snapshot with `tools.update_readme.input_hashes(Path.cwd())`; it covers
+library sources, version/build inputs, reference pins and the full-suite harness.
+After measurement, verify those hashes still match and retain the snapshot as
+`source_hashes` in the reviewed report. Never compute replacement hashes for a
+stale report. Text hashes normalize CRLF to LF so Windows checkout line endings
+alone do not invalidate the measurement. Then regenerate and check the current
+README comparison:
+
+```sh
+.venv/bin/python tools/update_readme.py --report benchmarks/results/REPORT.json
+.venv/bin/python tools/update_readme.py --check
+```
+
+Use the actual reviewed report filename. The generated block contains the
+current version, measured commit/date and all eight nested-record rows. The
+check rejects an old version, changed measured inputs, a partial/nondefault
+suite and manual table drift. It runs in local verification and maintenance
+CI without optional reference dependencies or timing benchmarks. Regression
+tests cover those rejection cases. Do not edit the generated table by hand.
+Published install commands stay explicitly associated with the published
+release; the source candidate is separately labelled unpublished until release
+evidence exists.
+
 Use an already published wheel only as a labelled historical baseline. Never
 download the upcoming candidate from PyPI to obtain its pre-release measurements,
 or change old report labels to the new version. Documentation-only commits after
@@ -467,6 +492,8 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-19 | 0.1.2 at `8e2c7df`, plus local decoder changes | 3.15.3 | cjson5-only before/after; no reference-library rerun | [Large object input copying](performance.md#large-object-input-copying), including one-million-key objects |
 | 2026-12-19 | Initial input-copying snapshot at `be33740` (measured as 0.1.2) | 3.15.3 | All seven pinned references; README nested records only | [Historical README comparison](#initial-input-copying-measurements-with-012-metadata) |
 | 2026-12-19 | 0.1.3 candidate at `0ce22f8`, planned tag `v0.1.3` | 3.15.3 | All seven pinned references; full 368-row suite | [Current 0.1.3 results](#013-candidate) |
+| 2026-12-20 | 0.1.4 at `15ff5c0`, tag `v0.1.4` | 3.15.3 | All seven pinned references; full 368-row suite | [Historical 0.1.4 results](#014-candidate) |
+| 2026-12-21 | 0.1.5 at `c63df55`, planned tag `v0.1.5`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite | [Current 0.1.5 results](#015-candidate) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links
@@ -757,9 +784,73 @@ allocations. The two releases include their respective published build settings,
 so this comparison measures the packages users install.
 
 
+## 0.1.5 candidate
+
+**Planned tag `v0.1.5`; unpublished.** The README's current full comparison
+uses the [fresh 0.1.5 report](../benchmarks/results/v0.1.5-2026-12-21.json),
+measured from clean source commit `c63df5509ecf3285992d9261c64e29cb01b3bec6`
+after a forced rebuild. [Actual build commands](../benchmarks/results/v0.1.5-2026-12-21-build.txt)
+retain compiler flags with local paths redacted. Library/version/build/reference/
+harness input hashes were captured while measurement was in progress, checked
+against the clean measured commit, and checked unchanged afterward; the reviewed
+report retains that snapshot as `source_hashes`. Later README/checker changes
+do not alter those measured inputs.
+
+All 368 rows use count 100,000, five timing samples, 50 ms target batches and
+three independent memory probes on macOS 27.2.1 arm64, GIL-enabled CPython
+3.15.3 and AppleClang 21, runner `m1-max-64g`. The run took place on
+2026-12-21, 17:27–17:34 UTC. Build, tests and profiling did not overlap
+measurement. References remain stdlib json 3.15.3, MeteorJSON/orjson 3.13.0,
+ujson 6.1.0, python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1.
+All 368 source/output fingerprints match the historical 0.1.4 suite.
+Raw logs/reports remain outside the repository; reviewed copies redact local
+metadata without changing versions, samples or measured build digests.
+
+The full suite contains ordinary data; it does not exercise the native datetime/
+UUID improvements. Those are measured separately in the
+[native-type experiment](#015-native-type-encoding). UTF-8 decode uses bytes;
+compact encode retains the unchanged text-to-UTF-8 adapter. This is a fresh
+candidate baseline, not evidence of an additional plain-data speedup or HTTP
+throughput. No cross-platform performance or publication is claimed.
+
+cjson5 medians: latency in milliseconds, process peak and retained result in MiB.
+
+| Workload | Decode ms | Decode peak | Retained | Encode ms | Encode peak |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tiny config | 0.0010 | 33.5 | 0.0005 | 0.0015 | 33.7 |
+| 100,000 integers | 3.99 | 42.7 | 3.4333 | 2.58 | 40.1 |
+| 100,000 floats | 4.92 | 43.2 | 3.0518 | 2.69 | 41.4 |
+| 100,000 small arrays | 17.62 | 65.8 | 11.0627 | 8.98 | 56.2 |
+| 100,000 object members | 15.85 | 66.7 | 10.9994 | 5.83 | 57.0 |
+| 100,000 Unicode strings | 9.00 | 79.6 | 11.0203 | 8.84 | 71.0 |
+| 10,000 nested records | 10.10 | 51.2 | 7.0341 | 5.99 | 47.3 |
+| One long string | 3.36 | 56.5 | 3.4335 | 6.34 | 54.7 |
+| Depth 100 | 0.0066 | 33.6 | 0.0061 | 0.0091 | 33.6 |
+| JSON5 config | 0.0010 | 33.6 | 0.0005 | — | — |
+| 10,000 JSON5 records | 11.35 | 51.1 | 7.0341 | — | — |
+
+The README comparison is now generated by `tools/update_readme.py`, with its
+selected report recorded inside the generated block. `--check` rejects a
+version mismatch, changed measured inputs, incomplete reports and edited table
+values. It runs in both local verification and maintenance CI; benchmark
+references and timed measurements are not needed for the check. Ten focused
+regressions cover stale-version/source/table failures, CRLF checkouts and regeneration. Earlier
+full-suite comparisons remain historical below.
+
+The final shared verifier passed all 203 root-discovered tests on macOS arm64 /
+CPython 3.15.3, native checks, benchmark smoke, archive validation, strict metadata
+checks and fresh wheel/source installations. All ten README regressions also
+passed on CPython 3.12.8. The retained wheel description and sdist README/PKG-INFO
+match the updated README exactly after line-ending normalization. Actionlint
+1.7.12 passed; Lychee 0.24.2's offline Markdown/fragment check reported zero
+errors. `git diff --check` and the README consistency check passed. These are
+local results; remote CI and 0.1.5 publication remain pending. Native sanitizer
+evidence for the unchanged implementation is recorded in the
+[native-type experiment](#015-native-type-encoding).
+
 ## 0.1.4 candidate
 
-**Released as tag `v0.1.4`.** The README uses the fresh
+**Released as tag `v0.1.4`; historical.** The 0.1.4 README used the
 [full 0.1.4 report](../benchmarks/results/v0.1.4-2026-12-20.json), measured
 from clean source commit `15ff5c02f97b853f0835bc084ac6de8c4dbfd56f` after a
 forced native rebuild. [Actual build commands](../benchmarks/results/v0.1.4-2026-12-20-build.txt)

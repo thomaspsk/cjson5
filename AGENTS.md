@@ -28,6 +28,18 @@ measured versions; rerun rather than relabel them. Keep publication status
 explicit and pending until release evidence exists. See
 [benchmark versioning](docs/benchmarking.md#benchmark-the-upcoming-release).
 
+README benchmark updates are part of every version/performance preparation PR.
+A focused before/after section does not replace the current eight-library
+comparison. Set `project.version`, rebuild and run the full pinned-reference
+suite for that version, retain a reviewed report, then regenerate the README
+with `python tools/update_readme.py --report benchmarks/results/REPORT.json`.
+Update the benchmark guide and performance overview in the same PR. Run
+`python tools/update_readme.py --check` before committing; local verification
+and maintenance CI enforce version/report/table consistency without timing
+benchmarks. Keep older comparisons in benchmark history. Clearly distinguish
+the unpublished source candidate from published install commands; do not imply
+that the new version is available from PyPI before publication evidence exists.
+
 ## Repository workflow
 
 This is a public personal Python library, with `main` as the integration branch.

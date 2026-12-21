@@ -19,6 +19,9 @@ Check relevant risks:
 - Packaging metadata, artifacts, typing and license notices for distribution work.
 - Docs matching implementation; meaningful failure tests; accurate CI and AI
   disclosure in the PR template. No secrets or private input in artifacts.
+- For version/performance preparation, the README's full comparison measures
+  `project.version`, uses a fresh full-suite report and passes
+  `python tools/update_readme.py --check`; a focused benchmark alone is incomplete.
 
 Select checks using [verification](../../../docs/verification.md). Do not require
 new runtime tests for prose-only changes or invent unrelated process gates.

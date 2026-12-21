@@ -32,6 +32,18 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
+**Source candidate: 0.1.5** (planned tag `v0.1.5`, unpublished). It includes
+[datetime/UUID encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-native-type-encoding)
+and a [fresh eight-library benchmark comparison](#015-comparison).
+To install this candidate from its source checkout, use Python 3.11+ and a
+C++14 compiler:
+
+```sh
+python -m pip install .
+```
+
+### Published release: 0.1.4
+
 Stable **0.1.4** is published on [PyPI](https://pypi.org/project/cjson5/0.1.4/)
 and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.4).
 The tagged build and all five architecture installation suites passed. See the
@@ -40,19 +52,10 @@ for publication status, artifact hashes and verification results.
 
 Version 0.1.4 includes [response-encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-response-encoding).
 
-The source checkout is preparing **0.1.5** (planned tag `v0.1.5`, unpublished),
-with [datetime/UUID encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-native-type-encoding).
-
 Install the exact release:
 
 ```sh
 python -m pip install cjson5==0.1.4
-```
-
-For a source checkout, use Python 3.11+ and a C++14 compiler:
-
-```sh
-python -m pip install .
 ```
 
 The same rehearsed files are also available on TestPyPI:
@@ -190,50 +193,42 @@ also improved substantially. Custom timezone callbacks still execute per value;
 tiny calls, dates and UUIDs retain gaps against MeteorJSON. These measurements
 do not establish HTTP throughput or universal parity. [See the profiles, both runtime reports and limits.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-native-type-encoding)
 
-### Published 0.1.4 response encoding
+<!-- BEGIN GENERATED BENCHMARK COMPARISON -->
+<!-- benchmark-report: benchmarks/results/v0.1.5-2026-12-21.json -->
 
-Version **0.1.4** (tag `v0.1.4`) removes the extra conversion
-traversal when `native_types` or `non_str_keys` is enabled on plain data, and
-avoids UTF-32 expansion for long ASCII response fields. A focused before/after
-benchmark with both flags enabled measured:
+### 0.1.5 comparison
 
-| Synthetic response | Baseline | 0.1.4 candidate |
-| --- | ---: | ---: |
-| Small response | 2.29 µs | 1.30 µs |
-| 84 KB page | 290 µs | 86 µs |
-| 844 KB response | 2.89 ms | 0.82 ms |
-
-These are medians of five samples on macOS arm64 with CPython 3.15.3, using
-`dumps`, compact separators, `ensure_ascii=False` and `allow_nan=False`.
-The baseline and candidate have identical output hashes. Flag-free large
-encoding also took about one-third of its baseline time; Unicode gains were
-small. These local serialization measurements do not establish hs-utils HTTP
-throughput or MeteorJSON parity. [See the reports, profiling and verification evidence.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-response-encoding)
-
-### 0.1.4 comparison
-
-For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.4** (tag `v0.1.4`)
-was measured from source commit `15ff5c0` alongside seven reference
-libraries, before publication. Each encode produces compact UTF-8 bytes. This
-cross-library harness retains its text-to-UTF-8 adapter for cjson5;
-direct `dumps_bytes` is measured separately in the service workload.
+For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.5**
+(tag name `v0.1.5`) was measured from source commit `c63df55`.
+Publication status is recorded in [installation and release status](#installation-and-release-status).
+Each encode produces compact UTF-8 bytes. This cross-library harness
+retains its text-to-UTF-8 adapter for cjson5; direct `dumps_bytes`
+and native types are measured separately above.
 
 | Library | Decode | Decode peak | Decoded size | Encode | Encode peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| orjson | 5.96 ms | 49.3 MiB | 7.39 MiB | 1.43 ms | 38.7 MiB |
-| msgspec | 6.47 ms | 45.7 MiB | 7.55 MiB | 1.84 ms | 39.5 MiB |
-| MeteorJSON | 6.56 ms | 49.5 MiB | 7.39 MiB | 2.16 ms | 38.8 MiB |
-| ujson | 8.92 ms | 49.0 MiB | 11.08 MiB | 6.90 ms | 40.0 MiB |
-| **cjson5 (0.1.4)** | 10.12 ms | 51.2 MiB | 7.03 MiB | 5.93 ms | 48.8 MiB |
-| python-rapidjson | 12.24 ms | 47.7 MiB | 7.55 MiB | 6.22 ms | 40.6 MiB |
-| Python’s `json` | 12.36 ms | 46.1 MiB | 7.55 MiB | 8.91 ms | 40.3 MiB |
-| pyjson5 | 13.63 ms | 49.1 MiB | 11.08 MiB | 11.38 ms | 38.9 MiB |
+| orjson | 5.96 ms | 49.42 MiB | 7.39 MiB | 1.45 ms | 38.77 MiB |
+| msgspec | 6.45 ms | 45.62 MiB | 7.55 MiB | 1.84 ms | 38.95 MiB |
+| MeteorJSON | 6.70 ms | 49.50 MiB | 7.39 MiB | 2.16 ms | 39.22 MiB |
+| ujson | 8.88 ms | 48.81 MiB | 11.08 MiB | 7.05 ms | 40.77 MiB |
+| **cjson5 (0.1.5)** | 10.10 ms | 51.16 MiB | 7.03 MiB | 5.99 ms | 47.27 MiB |
+| python-rapidjson | 12.30 ms | 47.83 MiB | 7.55 MiB | 6.40 ms | 40.45 MiB |
+| Python’s `json` | 12.43 ms | 46.03 MiB | 7.55 MiB | 8.95 ms | 39.70 MiB |
+| pyjson5 | 13.72 ms | 49.12 MiB | 11.08 MiB | 11.50 ms | 39.12 MiB |
 
 **Peak** includes the whole Python process. **Decoded size** estimates distinct
 returned objects, counting shared strings once. All rows come from the same
-2026-12-20 run on macOS arm64 with CPython 3.15.3: five timing rounds and three
-memory probes per row. These are workload-specific medians, not a general speed
-guarantee. [See all workloads, build identity and measurement limits.](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-candidate)
+2026-12-21 run on macOS arm64 with CPython 3.15.3:
+five timing rounds and three memory probes per row. These are workload-specific
+medians, not a general speed guarantee.
+[Measured versions, samples and build identity](https://github.com/thomaspsk/cjson5/blob/main/benchmarks/results/v0.1.5-2026-12-21.json) ·
+[All workloads and measurement limits](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-candidate).
+
+<!-- END GENERATED BENCHMARK COMPARISON -->
+
+Earlier [full comparisons](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-candidate)
+and [response-encoding measurements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-response-encoding)
+remain in benchmark history under their measured versions.
 
 ## Contributing and development
 
