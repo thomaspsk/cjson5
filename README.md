@@ -32,36 +32,31 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-**Source candidate: 0.1.5** (planned tag `v0.1.5`, unpublished). It includes
+Version **0.1.5** (tag `v0.1.5`) includes
 [datetime/UUID encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#015-native-type-encoding)
 and a [fresh eight-library benchmark comparison](#015-comparison).
-To install this candidate from its source checkout, use Python 3.11+ and a
-C++14 compiler:
+Package and release pages: [PyPI](https://pypi.org/project/cjson5/0.1.5/)
+and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.5).
+The [live release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
+records publication status, artifact hashes and completed verification results;
+release gates remain pending until their results are recorded there.
+
+Install the exact version:
+
+```sh
+python -m pip install cjson5==0.1.5
+```
+
+For a source checkout, use Python 3.11+ and a C++14 compiler:
 
 ```sh
 python -m pip install .
 ```
 
-### Published release: 0.1.4
-
-Stable **0.1.4** is published on [PyPI](https://pypi.org/project/cjson5/0.1.4/)
-and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.4).
-The tagged build and all five architecture installation suites passed. See the
-[release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#release-evidence)
-for publication status, artifact hashes and verification results.
-
-Version 0.1.4 includes [response-encoding improvements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#014-response-encoding).
-
-Install the exact release:
+The TestPyPI rehearsal uses the same pinned version:
 
 ```sh
-python -m pip install cjson5==0.1.4
-```
-
-The same rehearsed files are also available on TestPyPI:
-
-```sh
-python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.4
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.5
 ```
 
 The wheel targets are GIL-enabled CPython 3.11–3.15 on:
@@ -174,7 +169,7 @@ role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/a
 
 ## Speed and memory
 
-### 0.1.5 native-type encoding (unpublished)
+### 0.1.5 native-type encoding (source measurements)
 
 Matched local `dumps` measurements for 2,000 distinct values, using native
 types, compact separators and fractional seconds:
