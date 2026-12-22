@@ -4,7 +4,7 @@ M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
 build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
 adds opt-in service APIs documented in [API semantics](api.md).
 
-Planned, unpublished **0.1.7** (tag `v0.1.7`) optimizes baseline encoding after
+Version **0.1.7** (tag `v0.1.7`) optimizes baseline encoding after
 separate traversal/rendering measurements. See the [profiles and matched results](benchmarking.md#017-baseline-encoding)
 and [fresh eight-library comparison](benchmarking.md#017-candidate).
 
