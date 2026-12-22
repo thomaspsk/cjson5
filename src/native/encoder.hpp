@@ -44,6 +44,9 @@ struct Builtins {
     std::vector<long long> overflow;
     std::string ascii;
     std::u32string text;
+    // Binding hint for non-ASCII source fields: 0 (none), 1, 2 or 4 bytes.
+    // Native output still validates every character independently of this hint.
+    unsigned text_width = 0;
     static constexpr std::size_t short_limit = 32;
     Builtins() = default;
     Builtins(std::initializer_list<Token> values, std::u32string strings)
@@ -85,6 +88,10 @@ std::u32string render(const Document& doc, const EncodeOptions& options,
 // to the shared formatting policy, so the result is well-formed UTF-8.
 std::string render_utf8(const Document& doc, const EncodeOptions& options,
                         const std::atomic<bool>* cancel = nullptr);
+// Native-width text transports, one output unit per Unicode character. Output
+// that cannot fit the chosen width is rejected; astral values need render().
+std::string render_latin1(const Builtins& doc, const EncodeOptions& options);
+std::u16string render_bmp(const Builtins& doc, const EncodeOptions& options);
 std::string render_utf8(const Builtins& doc, const EncodeOptions& options);
 std::u32string render(const Builtins& doc, const EncodeOptions& options);
 }  // namespace cjson5

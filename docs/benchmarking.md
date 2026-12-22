@@ -1,9 +1,11 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-Version **0.1.7** (tag `v0.1.7`) has
-[baseline encoder evidence](#017-baseline-encoding) and a
-[fresh full comparison](#017-candidate) supplying the README's current table.
+Version **0.1.8** (tag `v0.1.8`) has
+[Unicode encoder evidence](#018-unicode-encoding) and a
+[fresh full comparison](#018-candidate) supplying the current README table.
+Released **0.1.7** retains its historical
+[baseline encoder evidence](#017-baseline-encoding) and [full comparison](#017-candidate).
 Released **0.1.6** retains its historical
 [mixed-graph encoding evidence](#016-mixed-graph-encoding) and
 [full comparison](#016-candidate).
@@ -22,6 +24,202 @@ separately labelled.
 You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
 also covers async calls and how to choose limits for your own data.
+
+## 0.1.8 Unicode encoding
+
+**Prepared for tag `v0.1.8`.** Publication status is tracked in the
+[live release evidence](releasing.md#planned-stable-release--018).
+
+The [frozen harness](../benchmarks/unicode_encoding.py) measures matched ASCII,
+Latin-1 accents, CJK/BMP, astral emoji, escaped strings, native values and one
+Unicode field first/last. Dense and 100,000-character fields cover the existing
+large-Unicode path. There are 28 fixtures and 137 timed variants: native/plain
+configuration for `dumps` and `dumps_bytes`, plus 25 compatible MeteorJSON byte
+references. ASCII-escaped output and required Unicode-separator spelling differ
+from MeteorJSON on three fixtures, which are checked against the Python oracle
+and omitted from reference timing. The oracle includes cjson5's documented
+escaping of surrogates and U+2028/U+2029. Payload creation/validation occurs outside
+timing. Five calibrated 50 ms samples alternate case order.
+
+The immutable baseline uses the 0.1.7 implementation at `470e8d0`, with
+`project.version` advanced to 0.1.8 before building. The candidate measures this
+branch's working diff on the same commit. Both use CPython 3.15.3 on macOS arm64 /
+M1 Max 64 GB, without overlapping builds, tests, timing or profiling. Source,
+extension, fixture, harness/dependency and build-log hashes identify both variants;
+no historical measurement has been relabelled.
+
+The initial phase experiment attributed most of the sparse Unicode penalty to
+constructing the returned Python string. Final matched diagnostics for the
+1,000-entity accented page show traversal 344.06 → 352.05 µs, rendering
+390.22 → 356.90 µs, and Python result construction **144.93 → 14.84 µs**.
+The CJK result-construction phase is **229.44 → 35.12 µs**; the astral phase is
+244.18 → 76.04 µs. The ASCII result phase remains 50.32 / 50.43 µs. Traversal
+is slightly slower in these diagnostics; it is not the optimized phase.
+
+The standalone [phase driver](../benchmarks/unicode_phases.cpp) embeds CPython and
+calls the actual binding copier and renderer. Baseline builds use UTF-8 transport;
+`--native-text` builds select the candidate's native-width text pipeline. All
+selected baseline cases use UTF-8 text output in 0.1.7, including dense Latin-1
+fields shorter than the old large-field threshold. Rendering reuses an owned
+snapshot; result construction reuses one prebuilt output; combined timing copies
+and renders a fresh snapshot without Python result transport. Facade/argument
+parsing is excluded. Phase sums are diagnostic; API timing below establishes the
+observable gain. Byte-result construction uses the same canonical UTF-8 bytes
+in both diagnostics and does not measure the entire byte-encoding pipeline.
+The [phase report](../benchmarks/results/unicode-encoding-0.1.8-phases.json) retains
+all samples, unit widths, output hashes and source/driver/binary/build identity.
+
+Separate four-second native API profiles at one millisecond intervals contain
+`unicode_decode_utf8` and `unicode_decode_utf8_impl` among the leading baseline
+Latin-1 self samples. The candidate Latin-1 profile removes that decoding work;
+rendering, copies and traversal remain. The ASCII control retains its UTF-8 path.
+[Redacted profile summaries](../benchmarks/results/unicode-encoding-0.1.8-profile.json)
+retain raw digests and measured extension identity for both cases/variants.
+Self-sample distributions diagnose work; they are not elapsed speedup ratios.
+
+The compact traversal now tracks a source-width hint as strings are copied,
+without additional callbacks or a second graph walk. Eligible non-ASCII
+`ensure_ascii=False` text results render into owned one-, two- or four-byte units.
+After native rendering returns and the GIL is restored, existing width-specific
+Python conversion helpers construct the string. No Python object buffer is
+accessed while detached. A separate UTF-8 writer specialization preserves the
+0.1.7 byte/ASCII hot path. Native-width safe fields validate and copy together;
+controls, quotes, backslashes, surrogates and separators retain the shared escaper.
+
+Checked growth and the 0.1.7 conservative output proof apply in native units;
+caps still count Unicode characters. Width is validated independently of the hint;
+the BMP transport rejects unescaped astral values rather than splitting them.
+Malformed token arenas and invalid Unicode remain errors. General snapshots,
+explicit limits, sorted/skipped keys and cooperative async keep their existing
+policy. Pending-ancestor ownership, native/default callbacks, GC/reentry and error
+identity are unchanged.
+
+Matched `dumps` medians in microseconds, macOS arm64 / CPython 3.15.3:
+
+| Payload | 0.1.7 code baseline | 0.1.8 candidate |
+| --- | ---: | ---: |
+| 100 entities, ASCII control | 77.51 | 78.53 |
+| 100 entities, accented text | 92.27 | 76.67 |
+| 1,000 entities, accented text | 881.36 | 728.42 |
+| 1,000 entities, CJK text | 974.00 | 771.45 |
+| 1,000 entities, emoji | 1004.61 | 888.53 |
+| 1,000 entities, native values + accents | 1044.48 | 901.84 |
+| 200 fields, 650 accented characters each | 608.25 | 111.84 |
+| One 100,000-character accented field | 198.21 | 61.39 |
+| Small accented response | 1.63 | 1.59 |
+
+Five alternating samples. Accented pages take about 17% less time, CJK pages
+21% less, and emoji pages 12–16% less. The ASCII controls move by about +1%;
+small-response changes are only a few percent. The baseline uses 0.1.7 code
+with version metadata advanced to 0.1.8 before building.
+
+The [before](../benchmarks/results/unicode-encoding-0.1.8-before.json) and
+[after](../benchmarks/results/unicode-encoding-0.1.8-after.json) reports retain all
+137 variants, raw samples, calibration counts, compatibility decisions, fixture
+hashes and measured identities. Redacted API build logs identify the
+[baseline](../benchmarks/results/unicode-encoding-0.1.8-before-build.txt) and
+[candidate](../benchmarks/results/unicode-encoding-0.1.8-after-build.txt). Diagnostic
+[baseline](../benchmarks/results/unicode-encoding-0.1.8-phases-before-build.txt) and
+[candidate](../benchmarks/results/unicode-encoding-0.1.8-phases-after-build.txt)
+logs include the actual build-time transport flag.
+
+One accented field in the first/last entity now takes 738.14 / 752.85 µs at 1,000
+entities, against 750.65 µs for ASCII-only data. There is no remaining whole-page
+UTF-8-decoding penalty for these text cases. The all-accented page is 728.42 µs;
+Python's native-width constructor can identify a non-ASCII result early. These
+position differences do not indicate graph traversal restarting.
+
+Byte output remains a gap: the accented 1,000-entity page takes 765.90 µs against
+MeteorJSON's 284.42 µs. `dumps_bytes`, ASCII escaping, explicit-limit general paths,
+decoding and type policies are not accelerated by the new text transport. Tiny
+responses move only a few percent. Native BMP/astral buffers also widen ASCII
+regions of a graph, which can increase peak storage; full-suite memory probes
+below quantify this independently. Focused timing does not measure memory, HTTP
+throughput, or other-runtime/platform performance.
+
+On macOS arm64, `.venv/bin/python tools/verify.py` passed all **229 root tests**,
+benchmark smoke, independent C++14 builds/tests, sdist/wheel builds, strict archive
+and metadata checks, and both fresh wheel/source installation suites. The new
+Unicode module is included in installed-artifact semantic checks. The built
+sdist README/PKG-INFO and wheel METADATA exactly match the approved README after
+line-ending normalization; imports resolved to the intended facade and extension.
+
+Seven new Python regressions cover all Unicode widths and growth boundaries,
+early/late and escaped-only characters, formatting/character limits, string
+subclasses, default/native callbacks that mutate parents/reenter/collect/raise,
+Unicode dataclass field names and sync/async spelling/limit parity. Expanded native
+differential checks validate Latin-1/BMP output against the Unicode renderer,
+reject invalid width/Unicode/ASCII data independently of hints, and exercise
+20,000 seeded Unicode/options cases with exact and undersized limits.
+
+A separate CPython 3.12.8 tree and an instrumented binding build each passed all
+229 root tests with import identity checked. Clang ASan/UBSan parser/encoder
+checks passed, including 80,000 seeded parser fuzz/mutation cases. No sanitizer
+diagnostics occurred. LeakSanitizer was disabled for the unsanitized host Python;
+an external helper propagates the ASan runtime to subprocess tests without
+changing measured source files. Bounded checks do not exhaustively test allocation
+failure or establish other-platform support.
+
+README freshness, actionlint, offline repository links/fragments and
+`git diff --check` pass. The
+[verification record](../benchmarks/results/unicode-encoding-0.1.8-verification.json)
+retains tested source/test/tool hashes, successful raw log digests and local
+artifact hashes. These are local checks; PR CI, portable wheels, tagged release
+verification and publication remain pending.
+
+To reproduce, force a build and retain a new output for each source variant:
+
+```sh
+.venv/bin/python setup.py build_ext --inplace --force > /tmp/unicode-build.txt 2>&1
+.venv/bin/python benchmarks/unicode_encoding.py --label v0.1.8-after --build-log /tmp/unicode-build.txt --meteorjson --output /tmp/unicode-after.json
+.venv/bin/python benchmarks/build_unicode_phases.py --native-text --output /tmp/unicode-phases
+/tmp/unicode-phases "$PWD" 1000/latin1
+```
+
+Use the same frozen harness/dependency on the baseline source, omit
+`--native-text` for its phase build, and retain each raw build log. The diagnostic
+needs a Unix-like C++14 compiler and the current Python's embedding library;
+only macOS / CPython 3.15.3 was measured. For a separate profile replace `--output`
+with `--profile 1000/latin1 --seconds 120`, then
+`sample PID 4 1 -file /tmp/unicode-profile.txt`. Profile outside timing/build/test
+runs. hs-utils should rerun ASCII/accented/CJK/emoji controls, first/last Unicode
+probes, plain/native pages and its saturated/single-client endpoints. This
+repository has not rerun that HTTP workload.
+
+## 0.1.8 candidate
+
+**Prepared for tag `v0.1.8`.** Publication status is tracked in the
+[live release evidence](releasing.md#planned-stable-release--018). The fresh full default suite
+uses all eight pinned libraries, 100,000-value large fixtures, five timing rounds,
+50 ms target batches and three isolated memory probes per row. All 368 rows
+supply the [current README comparison](../README.md#018-comparison).
+The [reviewed report](../benchmarks/results/v0.1.8-2026-12-22.json) records
+17:19–17:26 UTC on 2026-12-22, CPython 3.15.3 / macOS arm64 and the dirty candidate
+based on `470e8d0`. Source/build/reference/harness hashes were captured before
+timing and verified unchanged afterward. The extension hash matches the focused
+after report. The [forced build log](../benchmarks/results/unicode-encoding-0.1.8-after-build.txt)
+retains actual compiler invocations with local paths redacted. Every source/output
+fingerprint matches the historical 0.1.7 report across all five samples of all
+368 rows; this identity check does not establish cross-run speed differences.
+
+References remain stdlib json 3.15.3, MeteorJSON/orjson 3.13.0, ujson 6.1.0,
+python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. For 10,000 ordinary nested
+records, the current UTF-8 adapter measures 5.09 ms against MeteorJSON's 2.18 ms
+and stdlib's 8.91 ms. Byte decoding is 10.15 / 6.57 / 12.44 ms respectively;
+decoding code is unchanged. This cross-library adapter uses text plus UTF-8
+conversion for cjson5; direct `dumps_bytes` and native-width text are measured
+separately above. Ordinary records are ASCII and do not target this optimization.
+
+Native-width output can increase peak storage on sparse Unicode: a BMP/astral
+character also widens ASCII regions of its native output buffer. In the full
+Unicode-string case, text peak is 74.02 MiB against 70.80 MiB in the historical
+0.1.7 run; retained text remains 6.06 MiB. The UTF-8 adapter peaks at 73.91 versus
+71.00 MiB, retaining the same 1.90 MiB of bytes. Long-string text peak is 54.94
+versus 53.36 MiB, with retained text unchanged at 4.96 MiB. These are independent
+whole-process probes including the interpreter, input and allocator variation;
+they are not matched memory deltas or a uniform memory guarantee. No memory
+reduction is claimed. Every raw peak/retained sample is retained in the report.
+Timing, memory, profiling, builds and verification ran separately.
 
 ## 0.1.7 baseline encoding
 
@@ -167,7 +365,7 @@ using its existing saturated and single-client protocol.
 [release evidence](releasing.md#published-stable-release--017). The fresh full default suite
 uses all eight pinned libraries, 100,000-value large fixtures, five timing rounds,
 50 ms target batches and three isolated memory probes per row. All 368 rows
-supply the [current README comparison](../README.md#017-comparison).
+supply the retained historical comparison; the current README uses 0.1.8.
 The [reviewed report](../benchmarks/results/v0.1.7-2026-12-22.json) records
 00:28–00:35 UTC on 2026-12-22, CPython 3.15.3 / macOS arm64 and the dirty
 candidate based on `0e3804d`. Source/build/reference/harness hashes were captured
@@ -824,7 +1022,8 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-20 | 0.1.4 at `15ff5c0`, tag `v0.1.4` | 3.15.3 | All seven pinned references; full 368-row suite | [Historical 0.1.4 results](#014-candidate) |
 | 2026-12-21 | 0.1.5 preparation at `c63df55`, released as tag `v0.1.5` | 3.15.3 | All seven pinned references; full 368-row suite | [Historical 0.1.5 results](#015-candidate) |
 | 2026-12-21 | 0.1.6 candidate working diff on `7ac862b`, planned tag `v0.1.6` | 3.15.3 | All seven pinned references; full 368-row suite and mixed-graph cases | [Historical 0.1.6 results](#016-candidate) |
-| 2026-12-22 | 0.1.7 candidate working diff on `0e3804d`, planned tag `v0.1.7`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and baseline encoder profiling | [Current 0.1.7 results](#017-candidate) |
+| 2026-12-22 | 0.1.7 candidate working diff on `0e3804d`, planned tag `v0.1.7`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and baseline encoder profiling | [Historical 0.1.7 results](#017-candidate) |
+| 2026-12-22 | 0.1.8 candidate working diff on `470e8d0`, planned tag `v0.1.8`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and Unicode phase/API profiles | [Current 0.1.8 results](#018-candidate) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links

@@ -1,4 +1,5 @@
 #include "encoder.hpp"
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <random>
@@ -9,6 +10,24 @@ template<class E, class F> void fails(F action) {
     try { action(); } catch (const E&) { return; }
     std::abort();
 }
+void check_widths(const cjson5::Builtins& fields, const cjson5::EncodeOptions& options,
+                  const std::u32string& expected) {
+    const auto fits = [&](char32_t maximum) {
+        return std::all_of(expected.begin(), expected.end(),
+                           [&](char32_t c) { return c <= maximum; });
+    };
+    if (fits(0xff)) {
+        const auto text = cjson5::render_latin1(fields, options);
+        check(text.size() == expected.size());
+        for (std::size_t i = 0; i < text.size(); ++i)
+            check(static_cast<unsigned char>(text[i]) == expected[i]);
+    } else fails<std::invalid_argument>([&]{ cjson5::render_latin1(fields, options); });
+    if (fits(0xffff)) {
+        const auto text = cjson5::render_bmp(fields, options);
+        check(std::u32string(text.begin(), text.end()) == expected);
+    } else fails<std::invalid_argument>([&]{ cjson5::render_bmp(fields, options); });
+}
+
 }
 int main() {
     using namespace cjson5;
@@ -58,6 +77,8 @@ int main() {
             {{{Kind::string, -1}}, {}}, {{{Kind::string, 2}}, U"x"},
             {{{Kind::string, 0}}, U"x"}, {{{Kind::null, 0}, {Kind::null, 0}}, {}}}) {
         fails<std::invalid_argument>([&]{ render_utf8(invalid, options); });
+        fails<std::invalid_argument>([&]{ render_latin1(invalid, options); });
+        fails<std::invalid_argument>([&]{ render_bmp(invalid, options); });
     }
     compact.text[2] = U'/';
     fails<ParseError>([&]{ render(compact, options); });
@@ -84,6 +105,8 @@ int main() {
             {{{Builtins::ascii_tag, -1}}, {}}, {{{Builtins::ascii_tag, 33}}, {}},
             {{{Builtins::ascii_tag, 1}}, {}}}) {
         fails<std::invalid_argument>([&]{ render_utf8(invalid, options); });
+        fails<std::invalid_argument>([&]{ render_latin1(invalid, options); });
+        fails<std::invalid_argument>([&]{ render_bmp(invalid, options); });
     }
     Builtins boundary{{{Kind::array, 5}, {Kind::integer, -8388609}, {Kind::integer, -8388608},
                        {Kind::integer, -8388607}, {Kind::integer, 8388607},
@@ -111,6 +134,8 @@ int main() {
             ascii.ascii.back() = static_cast<char>(invalid);
             fails<std::invalid_argument>([&]{ render_utf8(ascii, options); });
             fails<std::invalid_argument>([&]{ render(ascii, options); });
+            fails<std::invalid_argument>([&]{ render_latin1(ascii, options); });
+            fails<std::invalid_argument>([&]{ render_bmp(ascii, options); });
         }
         ascii.ascii.back() = '\n';
         const auto escaped = "\"" + std::string(size - 1, 'a') + "\\n\"";
@@ -140,9 +165,15 @@ int main() {
                     if (cap < wide.size()) {
                         fails<OutputSizeError>([&]{ render(input, options); });
                         fails<OutputSizeError>([&]{ render_utf8(input, options); });
+                        // For ASCII spelling every transport must enforce the same cap.
+                        if (ascii) {
+                            fails<OutputSizeError>([&]{ render_latin1(input, options); });
+                            fails<OutputSizeError>([&]{ render_bmp(input, options); });
+                        }
                     } else {
                         check(render(input, options) == wide);
                         check(render_utf8(input, options) == bytes);
+                        check_widths(input, options, wide);
                     }
                 }
             }
@@ -168,6 +199,14 @@ int main() {
             check(render(input, options) == render(reference, options));
             check(render_utf8(input, options) == render_utf8(reference, options));
         }
+    }
+    options = EncodeOptions{};
+    for (const auto invalid : {char32_t{0x110000}, char32_t{0xffffffff}}) {
+        Builtins fields{{{Kind::string, 1}}, std::u32string(1, invalid)};
+        fields.text_width = 1;
+        fails<std::invalid_argument>([&]{ render(fields, options); });
+        fails<std::invalid_argument>([&]{ render_latin1(fields, options); });
+        fails<std::invalid_argument>([&]{ render_bmp(fields, options); });
     }
     options = EncodeOptions{};
     auto deep = snapshot(parse(std::u32string(10000, U'[') + U"null" + std::u32string(10000, U']'), 10000));
@@ -209,6 +248,7 @@ int main() {
         Builtins fields{{{Kind::object, 1}, {Kind::string, static_cast<long long>(key.size())},
                          {Kind::string, static_cast<long long>(value.size())}}, key + value};
         check(render(fields, options) == text);
+        check_widths(fields, options, text);
         check(render_utf8(fields, options) == render_utf8(doc, options));
         if (iteration % 4 == 0) {
             Builtins ascii;

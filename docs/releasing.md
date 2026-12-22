@@ -1,5 +1,12 @@
 # PyPI rollout and release runbook
 
+Version **0.1.8** is prepared for tag `v0.1.8` under the maintainer's explicit
+request to commit/open a PR, fix CI, merge when ready and release to PyPI.
+The [0.1.8 record](#planned-stable-release--018) tracks its actual gates.
+Tagged builds, index rehearsal and production verification remain pending until
+successful results are recorded there. The completed 0.1.7 gates below are
+historical evidence for that release.
+
 Stable **0.1.7** is published on [PyPI](https://pypi.org/project/cjson5/0.1.7/)
 and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.7). It optimizes
 baseline encoding while preserving callback safety and the single traversal.
@@ -143,19 +150,19 @@ The SPDX expression describes the existing CC0 project dedication and bundled
 Unicode License v3 data; both original license notices remain included.
 
 1. Complete the [documentation preflight](#documentation-preflight) for
-   `0.1.7`, then merge its preparation PR and any candidate fixes into `main`.
+   `0.1.8`, then merge its preparation PR and any candidate fixes into `main`.
    Published files cannot be replaced; later candidates must use a new version.
 2. Follow [verification setup](verification.md#setup), then retain the checked
    artifacts in a new or empty output directory:
 
    ```sh
-   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.7
+   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.8
    ```
 
 3. Review the green aggregate **CI** check, including its distribution builds.
    PR artifacts are previews and cannot be published. Build failures must be resolved rather
    than silently removing a platform or Python version from the advertised matrix.
-4. Create the new immutable tag `v0.1.7` on the reviewed main commit and push
+4. Create the new immutable tag `v0.1.8` on the reviewed main commit and push
    it. The tag, build-run head and artifact manifest must all identify that same
    commit. Do not move or reuse `v0.1.0rc1`; its current provenance mismatch is
    recorded below. Pushing the new tag starts
@@ -226,9 +233,9 @@ trusted publisher was missing; the maintainer configured it before retrying.
 Do not dispatch another upload of that published version.
 
 After the five production index-install jobs pass, publish GitHub release notes
-from the changelog, marking `0.1.7` as a stable release (candidates are prereleases). Record actual support
+from the changelog, marking `0.1.8` as a stable release (candidates are prereleases). Record actual support
 and publication evidence in this runbook and update the changelog status. Confirm
-the PyPI description matches the README approved before the build. For stable `0.1.7`, publish final release notes and record the completed gates.
+the PyPI description matches the README approved before the build. For stable `0.1.8`, publish final release notes and record the completed gates.
 For later candidates, request installation, compatibility and API feedback.
 
 For a stable release, select an unused version, update `project.version` and the
@@ -251,6 +258,24 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 [SECURITY.md](../SECURITY.md) and [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Release evidence
+
+
+<a id="planned-stable-release--018"></a>
+
+### Planned stable release — 0.1.8
+
+Publication is authorized by the maintainer's request to commit/open a PR,
+wait for and fix CI, merge when ready and release to PyPI. Codex performs the
+delegated work and self-review; independent human review is not claimed.
+
+The [Unicode encoder measurements](benchmarking.md#018-unicode-encoding) and
+[fresh full comparison](benchmarking.md#018-candidate) retain the actual
+measured source/build/harness identity. All 368 fingerprints match the preceding
+suite. Local checks passed 229 root tests on CPython 3.15.3 and 3.12.8, the complete
+instrumented binding suite, native ASan/UBSan and fresh wheel/source installs.
+The README's version, links and pip/uv/TestPyPI examples identify 0.1.8 before
+tagging. PR CI, immutable tag/build, exact artifacts and both index gates remain
+pending. Historical releases and preview PR artifacts do not satisfy those gates.
 
 
 <a id="planned-stable-release--017"></a>

@@ -228,20 +228,40 @@ writable extent and tracks the produced prefix separately. Checked geometric
 growth precedes every direct write; finish shrinks to the prefix and moves the
 string without copying the complete output again. ASCII validation and copying
 can share one pass; only safe spelling commits the tentative suffix. Escaping
-retries from the same produced prefix. Wider output and the cooperative general
-renderer retain their storage/cancellation policy. All of this runs only over
+retries from the same produced prefix. The cooperative general
+renderer retains its storage/cancellation policy. All of this runs only over
 owned native buffers, after Python traversal and callback protection finish.
+
+Version **0.1.8** (tag `v0.1.8`) tracks a non-ASCII source-width
+hint while copying compact strings. Owned token/text arenas and callback
+protection are unchanged. For `ensure_ascii=False` text results, the binding
+selects an owned native output buffer with one, two or four bytes per Unicode
+character. The native core validates width independently of the hint. Escaping
+can reduce the actual returned Python string's width. Astral values use four-byte
+units; the BMP transport never encodes a surrogate pair as two characters.
+Python string construction uses the existing width-specific boundary helpers
+after native rendering returns and the GIL is restored. No Python object buffer
+is accessed while detached. ASCII-only and byte results retain UTF-8 transport;
+general snapshots and cooperative async rendering keep their existing policy.
+
+The initialized prefix writer is shared across native unit widths. Safe native
+fields validate and copy together; controls, delimiters, backslashes, surrogates
+and Unicode separators retain the shared escaper. Storage grows within each
+string type's native maximum; output caps still count characters. Native BMP and
+astral output also widens ASCII regions of the graph, which can increase peak
+storage. [Measurements](docs/benchmarking.md#018-unicode-encoding) separate the
+conversion savings from that memory tradeoff.
 
 For larger built-in graphs the renderer estimates an initial output capacity
 from the number of entries and the lengths of the text buffers. It reserves
 at most 8 MiB up front. The buffer can grow as needed, subject to the usual
 character limit.
 
-Synchronous rendering normally uses UTF-8. The binding decodes it strictly to
-produce a Python str, or returns bytes directly for dumps_bytes. With ASCII escaping disabled, the renderer uses
-UTF-32 for a non-ASCII field of at least 65,536 characters. The built-in path
-also uses UTF-32 when fields stored by Python as four-byte characters reach
-that length in total. This avoids converting large Unicode inputs twice.
+Outside the compact native-width text route, synchronous rendering normally
+uses UTF-8. The binding decodes it strictly to produce a Python str, or returns
+bytes directly for dumps_bytes. With ASCII escaping disabled, general text
+snapshots use UTF-32 for a non-ASCII field of at least 65,536 characters. Compact
+non-ASCII text uses the width-specific route above regardless of field length.
 The async worker retains UTF-32 output for its existing
 bounded character transfers. Both instantiate the same formatting logic,
 including surrogate escaping, cancellation checks and character-based size
