@@ -27,8 +27,8 @@ also covers async calls and how to choose limits for your own data.
 
 ## 0.1.8 Unicode encoding
 
-**Prepared for tag `v0.1.8`.** Publication status is tracked in the
-[live release evidence](releasing.md#planned-stable-release--018).
+**Released as tag `v0.1.8`.** Publication and tagged verification are recorded in
+[release evidence](releasing.md#published-stable-release--018).
 
 The [frozen harness](../benchmarks/unicode_encoding.py) measures matched ASCII,
 Latin-1 accents, CJK/BMP, astral emoji, escaped strings, native values and one
@@ -169,8 +169,9 @@ README freshness, actionlint, offline repository links/fragments and
 `git diff --check` pass. The
 [verification record](../benchmarks/results/unicode-encoding-0.1.8-verification.json)
 retains tested source/test/tool hashes, successful raw log digests and local
-artifact hashes. These are local checks; PR CI, portable wheels, tagged release
-verification and publication remain pending.
+artifact hashes. These local checks are separate from the successful PR CI,
+tagged runtime/wheel matrix and both five-architecture index installation suites;
+see [release evidence](releasing.md#published-stable-release--018).
 
 To reproduce, force a build and retain a new output for each source variant:
 
@@ -193,8 +194,8 @@ repository has not rerun that HTTP workload.
 
 ## 0.1.8 candidate
 
-**Prepared for tag `v0.1.8`.** Publication status is tracked in the
-[live release evidence](releasing.md#planned-stable-release--018). The fresh full default suite
+**Released as tag `v0.1.8`.** Publication and tagged verification are recorded in
+[release evidence](releasing.md#published-stable-release--018). The fresh full default suite
 uses all eight pinned libraries, 100,000-value large fixtures, five timing rounds,
 50 ms target batches and three isolated memory probes per row. All 368 rows
 supply the [current README comparison](../README.md#018-comparison).

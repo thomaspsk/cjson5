@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.8 — planned, unpublished (tag `v0.1.8`)
+## 0.1.8 — PyPI stable release
 
 - Profile Unicode traversal, native rendering and Python result construction;
   avoid a complete UTF-8 round trip for eligible non-ASCII text results.
@@ -13,7 +13,10 @@
 - Retain [matched profiles and measurements](docs/benchmarking.md#018-unicode-encoding)
   and refresh the full eight-library README comparison for 0.1.8.
 
-Publication and tagged cross-platform release verification remain pending.
+The tagged build passed all 32 checks, including all 25 tested portable wheels
+and the sdist. Exact-file TestPyPI rehearsal and PyPI promotion passed all five
+architecture installation suites. Both index file sets and README descriptions
+match the approved manifest. See [release evidence](docs/releasing.md#published-stable-release--018).
 
 
 ## 0.1.7 — PyPI stable release
