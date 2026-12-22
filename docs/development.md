@@ -32,7 +32,8 @@ historical reports do not establish support for an untested runtime or platform.
   fused ASCII copying. [Baseline encoding evidence](benchmarking.md#017-baseline-encoding)
   separates traversal/rendering and records boundary, callback and limit checks.
   Its [full eight-library suite](benchmarking.md#017-candidate) supplies the README.
-  Publication and the tagged runtime/platform matrix remain pending.
+  The tagged matrix and both five-architecture index suites passed; see
+  [release evidence](releasing.md#published-stable-release--017).
 
 - Version **0.1.6** (tag `v0.1.6`) retains a single compact
   traversal through native values and snapshots only pending ancestors before

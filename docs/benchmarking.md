@@ -25,8 +25,8 @@ also covers async calls and how to choose limits for your own data.
 
 ## 0.1.7 baseline encoding
 
-**Prepared for tag `v0.1.7`.** Publication status is tracked in the
-[live release evidence](releasing.md#planned-stable-release--017). Profiling the plain 1,000-entity
+**Released as tag `v0.1.7`.** Publication and tagged verification are recorded in
+[release evidence](releasing.md#published-stable-release--017). Profiling the plain 1,000-entity
 response separated actual binding traversal from native rendering. Before the
 change, medians were 346.00 µs traversal, 639.72 µs rendering and 987.27 µs
 combined. Afterward they were 340.54, 362.75 and 714.33 µs respectively: rendering
@@ -140,8 +140,9 @@ README freshness, actionlint, offline repository links/fragments and
 `git diff --check` passed. The
 [verification record](../benchmarks/results/baseline-encoding-0.1.7-verification.json)
 retains tested source/test hashes, raw log digests and local artifact hashes.
-These are local checks; PR CI, portable wheels and tagged release verification
-remain pending.
+These local checks are separate from the successful PR CI, tagged runtime/wheel
+matrix and both five-architecture index installation suites; see
+[release evidence](releasing.md#published-stable-release--017).
 
 To reproduce after a forced build, retain a new report for each source variant:
 
@@ -162,8 +163,8 @@ using its existing saturated and single-client protocol.
 
 ## 0.1.7 candidate
 
-**Prepared for tag `v0.1.7`.** Publication status is tracked in the
-[live release evidence](releasing.md#planned-stable-release--017). The fresh full default suite
+**Released as tag `v0.1.7`.** Publication and tagged verification are recorded in
+[release evidence](releasing.md#published-stable-release--017). The fresh full default suite
 uses all eight pinned libraries, 100,000-value large fixtures, five timing rounds,
 50 ms target batches and three isolated memory probes per row. All 368 rows
 supply the [current README comparison](../README.md#017-comparison).
