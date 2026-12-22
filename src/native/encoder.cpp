@@ -2,6 +2,8 @@
 #include "unicode.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
+#include <type_traits>
 #include <new>
 
 namespace cjson5 {
@@ -22,10 +24,72 @@ bool identifier(TextView text, bool ascii, const std::atomic<bool>* cancel) {
     }
     return true;
 }
+// Keep writable characters inside std::string's initialized size, and track
+// the produced prefix separately. Bulk growth amortizes string-library calls;
+// finish shrinks to that prefix and moves it without a second output copy.
+class ByteBuffer {
+    std::string storage;
+    std::size_t used = 0;
+    const std::size_t limit = storage.max_size();
+    void grow(std::size_t required) {
+        if (required > limit) throw std::bad_alloc();
+        const auto capacity = storage.size();
+        const auto doubled = capacity > limit - capacity ? limit : capacity * 2;
+        storage.resize(std::max(required, doubled));
+    }
+    void room(std::size_t count) {
+        if (count > limit - used) throw std::bad_alloc();
+        if (count > storage.size() - used) grow(used + count);
+    }
+public:
+    ByteBuffer() { storage.resize(storage.capacity()); }
+    std::size_t size() const { return used; }
+    std::size_t max_size() const { return limit; }
+    void reserve(std::size_t count) { if (count > storage.size()) grow(count); }
+    void push_back(char value) { room(1); storage[used++] = value; }
+    void append(const char* data, std::size_t count) {
+        room(count);
+        if (count) std::memcpy(&storage[used], data, count);
+        used += count;
+    }
+    void append(std::size_t count, char value) {
+        room(count);
+        if (count) std::memset(&storage[used], value, count);
+        used += count;
+    }
+    bool quoted_ascii(const char* data, std::size_t count, char quote) {
+        if (count > limit || 2 > limit - count) throw std::bad_alloc();
+        room(count + 2);
+        auto* field = &storage[used];
+        field[0] = quote;
+        unsigned special = 0;
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto c = static_cast<unsigned char>(data[i]);
+            special |= (c < 0x20) | (c > 0x7f) | (c == quote) | (c == '\\');
+            field[i + 1] = static_cast<char>(c);
+        }
+        // Commit only safe spelling; the ordinary escaper overwrites the
+        // tentative suffix on a miss. All storage is initialized and owned.
+        if (special) return false;
+        field[count + 1] = quote;
+        used += count + 2;
+        return true;
+    }
+    std::string finish() { storage.resize(used); return std::move(storage); }
+};
+bool try_quoted_ascii(ByteBuffer& text, const char* data, std::size_t count, char quote) {
+    return text.quoted_ascii(data, count, quote);
+}
+template<class Text>
+bool try_quoted_ascii(Text&, const char*, std::size_t, char) { return false; }
+std::string finish_output(ByteBuffer&& text) { return text.finish(); }
+template<class Text>
+Text finish_output(Text&& text) { return std::move(text); }
 void append_range(std::u32string& text, const char32_t* data, std::size_t count) {
     text.append(data, count);
 }
-void append_ascii(std::string& text, const char* data, std::size_t count) {
+template<class ByteText>
+void append_ascii(ByteText& text, const char* data, std::size_t count) {
     text.append(data, count);
 }
 void append_ascii(std::u32string& text, const char* data, std::size_t count) {
@@ -34,7 +98,8 @@ void append_ascii(std::u32string& text, const char* data, std::size_t count) {
     // The caller has validated every byte as ASCII.
     std::copy_n(data, count, text.begin() + start);
 }
-void append_range(std::string& text, const char32_t* data, std::size_t count) {
+template<class ByteText>
+void append_range(ByteText& text, const char32_t* data, std::size_t count) {
     char bytes[4096];
     std::size_t used = 0;
     auto flush = [&] {
@@ -61,19 +126,21 @@ void append_range(std::string& text, const char32_t* data, std::size_t count) {
     }
     flush();
 }
-template<class Text>
+template<class Text, bool Prechecked = false>
 class Output {
     using Unit = typename Text::value_type;
     const EncodeOptions& opts;
-    Text text;
+    typename std::conditional<Prechecked && std::is_same<Text, std::string>::value, ByteBuffer, Text>::type text;
     std::size_t characters = 0;
     const std::atomic<bool>* cancel;
     std::size_t until_check = 0;
     void poll(std::size_t count) {
+        if (Prechecked) return;
         if (count >= until_check) { check_cancel(cancel); until_check = 65536; }
         until_check -= std::min(count, until_check);
     }
     void room(std::size_t count) const {
+        if (Prechecked) return;
         if (count > opts.max_size - characters) throw OutputSizeError(opts.max_size);
         if (count > text.max_size() - text.size()) throw std::bad_alloc();
     }
@@ -95,12 +162,12 @@ public:
     void ascii(char32_t c) {
         poll(1); room(1);
         text.push_back(static_cast<Unit>(c));
-        ++characters;
+        if (!Prechecked) ++characters;
     }
     void ascii(const Unit* data, std::size_t count) {
         poll(count); room(count);
         text.append(data, count);
-        characters += count;
+        if (!Prechecked) characters += count;
     }
     void add(const char32_t* data, std::size_t size) {
         room(size);
@@ -108,7 +175,7 @@ public:
             check_cancel(cancel);
             append_range(text, data + at, std::min<std::size_t>(65536, size - at));
         }
-        characters += size;
+        if (!Prechecked) characters += size;
     }
     void add(const std::u32string& s) { add(s.data(), s.size()); }
     void separator(const std::u32string& s) {
@@ -149,12 +216,13 @@ public:
     }
     void quoted_ascii(const char* data, std::size_t size) {
         const auto quote = opts.single_quotes ? '\'' : '"';
+        if (Prechecked && try_quoted_ascii(text, data, size, quote)) return;
         if (short_ascii(data, size, quote)) return;
         ascii(quote);
         auto run = [&](const char* start, std::size_t count) {
             poll(count); room(count);
             append_ascii(text, start, count);
-            characters += count;
+            if (!Prechecked) characters += count;
         };
         for (std::size_t base = 0; base < size;) {
             check_cancel(cancel);
@@ -232,7 +300,9 @@ public:
             for (std::size_t left = depth * unit; left;) {
                 check_cancel(cancel);
                 const auto count = std::min<std::size_t>(left, 65536);
-                text.append(count, ' '); characters += count; left -= count;
+                text.append(count, ' ');
+                if (!Prechecked) characters += count;
+                left -= count;
             }
         }
         else if (unit) for (std::size_t i = 0; i < depth; ++i) add(opts.indent);
@@ -276,7 +346,7 @@ public:
         }
         ascii(object ? U'}' : U']');
     }
-    Text finish() { return std::move(text); }
+    Text finish() { return finish_output(std::move(text)); }
 };
 void validate_format(const EncodeOptions& opts, const std::atomic<bool>* cancel) {
     std::size_t formatting_units = 0;
@@ -441,10 +511,10 @@ bool Builtins::try_fixed(double value) {
 
 // Each container consumes exactly its declared children. Preorder avoids
 // storing edges or validating a second graph of arbitrary child indexes.
-template<class Text>
-Text render_builtins(const Builtins& doc, const EncodeOptions& opts) {
+template<class Text, bool Prechecked>
+Text render_builtins_impl(const Builtins& doc, const EncodeOptions& opts) {
     validate_format(opts, nullptr);
-    Output<Text> out(opts, nullptr);
+    Output<Text, Prechecked> out(opts, nullptr);
     out.reserve(doc);
     struct Frame { bool object; long long remaining; bool first; };
     std::vector<Frame> stack;
@@ -558,6 +628,30 @@ Text render_builtins(const Builtins& doc, const EncodeOptions& opts) {
         extra != doc.overflow.size() || narrow != doc.ascii.size())
         throw std::invalid_argument("Extra builtin data");
     return out.finish();
+}
+
+// Each input character is consumed once. ASCII escaping needs at most six
+// output units; a wide character at most twelve (an escaped surrogate pair).
+// Sixty-four units per token cover numeric spelling, quotes, both separators,
+// delimiters and trailing commas. Pretty/bare-key formats keep per-write checks.
+// Division/subtraction checks avoid overflow while proving both the character
+// cap and native storage cap before using the prechecked writer.
+template<class Text>
+bool prechecked_output(const Builtins& doc, const EncodeOptions& opts) {
+    if (opts.pretty || !opts.quote_keys || opts.item_separator.size() > 2 || opts.key_separator.size() > 2)
+        return false;
+    auto remaining = std::min(opts.max_size, Text{}.max_size());
+    const auto fits = [&](std::size_t count, std::size_t width) {
+        if (count > remaining / width) return false;
+        remaining -= count * width;
+        return true;
+    };
+    return fits(doc.ascii.size(), 6) && fits(doc.text.size(), 12) && fits(doc.tokens.size(), 64);
+}
+template<class Text>
+Text render_builtins(const Builtins& doc, const EncodeOptions& opts) {
+    if (prechecked_output<Text>(doc, opts)) return render_builtins_impl<Text, true>(doc, opts);
+    return render_builtins_impl<Text, false>(doc, opts);
 }
 
 std::string render_utf8(const Builtins& doc, const EncodeOptions& opts) {

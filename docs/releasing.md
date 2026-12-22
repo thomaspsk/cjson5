@@ -1,5 +1,11 @@
 # PyPI rollout and release runbook
 
+The source candidate is **0.1.7, planned and unpublished** (planned tag `v0.1.7`).
+Its [baseline encoder measurements](benchmarking.md#017-baseline-encoding) and
+local verification prepare the authorized release. Its tagged build, index
+rehearsal and production checks remain pending.
+The completed 0.1.6 gates below are historical evidence for that release.
+
 Stable **0.1.6** is published on [PyPI](https://pypi.org/project/cjson5/0.1.6/)
 and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.6). It removes
 the restart and whole-graph conversion penalty in eligible synchronous encoding.
@@ -14,7 +20,7 @@ reuse a published tag or package filename.
 
 ## Rollout
 
-| Stage | Deliverable and exit criteria | Current status |
+| Stage | Deliverable and exit criteria | Latest completed release (0.1.6) |
 | --- | --- | --- |
 | R0: repository readiness | Current README, metadata, changelog and benchmark evidence; local checks and maintainer-authorized release. | 0.1.6 PR #53 and release-documentation PR #54 merged after green checks; local preflight passed 217 tests and fresh installs with exact README metadata. |
 | R1: release artifacts | Tested source archive, 25 portable wheels, complete manifest and matching immutable tag/build commit. | 0.1.6 [tagged build 50914215221](https://github.com/thomaspsk/cjson5/actions/runs/50914215221), attempt 1, passed all 32 checks and the complete 26-file matrix. |
@@ -143,19 +149,19 @@ The SPDX expression describes the existing CC0 project dedication and bundled
 Unicode License v3 data; both original license notices remain included.
 
 1. Complete the [documentation preflight](#documentation-preflight) for
-   `0.1.6`, then merge its preparation PR and any candidate fixes into `main`.
+   `0.1.7`, then merge its preparation PR and any candidate fixes into `main`.
    Published files cannot be replaced; later candidates must use a new version.
 2. Follow [verification setup](verification.md#setup), then retain the checked
    artifacts in a new or empty output directory:
 
    ```sh
-   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.6
+   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.7
    ```
 
 3. Review the green aggregate **CI** check, including its distribution builds.
    PR artifacts are previews and cannot be published. Build failures must be resolved rather
    than silently removing a platform or Python version from the advertised matrix.
-4. Create the new immutable tag `v0.1.6` on the reviewed main commit and push
+4. Create the new immutable tag `v0.1.7` on the reviewed main commit and push
    it. The tag, build-run head and artifact manifest must all identify that same
    commit. Do not move or reuse `v0.1.0rc1`; its current provenance mismatch is
    recorded below. Pushing the new tag starts
@@ -226,9 +232,9 @@ trusted publisher was missing; the maintainer configured it before retrying.
 Do not dispatch another upload of that published version.
 
 After the five production index-install jobs pass, publish GitHub release notes
-from the changelog, marking `0.1.6` as a stable release (candidates are prereleases). Record actual support
+from the changelog, marking `0.1.7` as a stable release (candidates are prereleases). Record actual support
 and publication evidence in this runbook and update the changelog status. Confirm
-the PyPI description matches the README approved before the build. For stable `0.1.6`, publish final release notes and record the completed gates.
+the PyPI description matches the README approved before the build. For stable `0.1.7`, publish final release notes and record the completed gates.
 For later candidates, request installation, compatibility and API feedback.
 
 For a stable release, select an unused version, update `project.version` and the
@@ -254,7 +260,18 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 
 <a id="planned-stable-release--016"></a>
 
-### Published stable release — 0.1.6
+### Planned stable release — 0.1.7
+
+Publication is authorized by the maintainer's request to commit, merge after CI
+and release 0.1.7. The candidate's [baseline encoder evidence](benchmarking.md#017-baseline-encoding)
+and [fresh eight-library comparison](benchmarking.md#017-candidate) are retained.
+Local verification passed 222 root tests on CPython 3.15.3 and 3.12.8, the full
+instrumented binding suite, native ASan/UBSan and fresh wheel/source installs.
+The full README, release links and install examples identify 0.1.7 before the
+release build. PR CI, immutable tag/build, TestPyPI and PyPI evidence remain pending.
+No prior release's matrix establishes this candidate's publication or compatibility.
+
+## Published stable release — 0.1.6
 
 Acceptance evidence checked on 2026-12-21 UTC. The alias above preserves links
 from the approved pre-publication README.

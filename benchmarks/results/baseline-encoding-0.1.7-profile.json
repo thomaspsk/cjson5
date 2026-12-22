@@ -1,0 +1,229 @@
+{
+  "metadata_redacted": true,
+  "package_version": "0.1.7",
+  "planned_tag": "v0.1.7",
+  "publication": "pending",
+  "method": "macOS sample, four seconds, one millisecond intervals; isolated 1000-record plain page",
+  "caveat": "Stack distributions are diagnostic, not elapsed-time speedups; profiling does not overlap timing/builds/tests.",
+  "profiles": {
+    "before": {
+      "raw_sha256": "43cbf7bfbe31cce0228ea2e50ef7ba459ab1b692e5b3736f095b5c23fb5d56cb",
+      "extension_sha256": "88f011a83eec1f36b891544f88e45ac3c4159a3de1d19f0c7f7956b2db38b83f",
+      "thread_samples": 2814,
+      "top_self_samples": [
+        {
+          "symbol": "cjson5::render_builtins<std::basic_string<char>>(cjson5::Builtins const&, cjson5::EncodeOptions const&)::'lambda'(cjson5::Builtins::Token const&, bool)::operator()(cjson5::Builtins::Token const&, bool) const",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 854
+        },
+        {
+          "symbol": "_platform_memmove",
+          "image": "libsystem_platform.dylib",
+          "samples": 358
+        },
+        {
+          "symbol": "(anonymous namespace)::copy_mixed(_object*, unsigned long, cjson5::Builtins&, bool&, _object*, _object*, bool, _object*, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 203
+        },
+        {
+          "symbol": "std::basic_string<char>::append(char const*, unsigned long)",
+          "image": "libc++.1.dylib",
+          "samples": 194
+        },
+        {
+          "symbol": "_PyDict_Next",
+          "image": "libpython3.15.dylib",
+          "samples": 179
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Output<std::basic_string<char>>::room(unsigned long) const",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 136
+        },
+        {
+          "symbol": "find_first_nonascii",
+          "image": "libpython3.15.dylib",
+          "samples": 112
+        },
+        {
+          "symbol": "(anonymous namespace)::copy_mixed(_object*, unsigned long, cjson5::Builtins&, bool&, _object*, _object*, bool, _object*, bool)::$_1::operator()(_object*, cjson5::Kind) const",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 99
+        },
+        {
+          "symbol": "cjson5::render_builtins<std::basic_string<char>>(cjson5::Builtins const&, cjson5::EncodeOptions const&)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 96
+        },
+        {
+          "symbol": "cjson5::Builtins::append(cjson5::Builtins::Token)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 92
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Output<std::basic_string<char>>::ascii(char32_t)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 83
+        },
+        {
+          "symbol": "std::basic_string<char>::push_back(char)",
+          "image": "libc++.1.dylib",
+          "samples": 76
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Output<std::basic_string<char>>::ascii(char const*, unsigned long)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 55
+        },
+        {
+          "symbol": "cjson5::render_builtins<std::basic_string<char>>(cjson5::Builtins const&, cjson5::EncodeOptions const&)::'lambda'()::operator()() const",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 53
+        },
+        {
+          "symbol": "DYLD-STUB$$std::basic_string<char>::append(char const*, unsigned long)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 45
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Output<std::basic_string<char>>::item(bool, unsigned long)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 40
+        },
+        {
+          "symbol": "DYLD-STUB$$std::basic_string<char>::push_back(char)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 39
+        },
+        {
+          "symbol": "DYLD-STUB$$PyDict_Next",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 16
+        },
+        {
+          "symbol": "mach_absolute_time",
+          "image": "libsystem_kernel.dylib",
+          "samples": 6
+        }
+      ]
+    },
+    "after": {
+      "raw_sha256": "fd97578a836271df76e9184b88d02ceeb8543a67202f29df3ea9e0f6c519c2de",
+      "extension_sha256": "6083b082262bbcf376b2ea106822cdeb2c7d5ac67c3e5f6669eb250d629de46b",
+      "thread_samples": 2777,
+      "top_self_samples": [
+        {
+          "symbol": "cjson5::render_builtins_impl<std::basic_string<char>, true>(cjson5::Builtins const&, cjson5::EncodeOptions const&)::'lambda'(cjson5::Builtins::Token const&, bool)::operator()(cjson5::Builtins::Token const&, bool) const",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 779
+        },
+        {
+          "symbol": "_platform_memmove",
+          "image": "libsystem_platform.dylib",
+          "samples": 339
+        },
+        {
+          "symbol": "(anonymous namespace)::copy_mixed(_object*, unsigned long, cjson5::Builtins&, bool&, _object*, _object*, bool, _object*, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 266
+        },
+        {
+          "symbol": "_PyDict_Next",
+          "image": "libpython3.15.dylib",
+          "samples": 238
+        },
+        {
+          "symbol": "cjson5::render_builtins_impl<std::basic_string<char>, true>(cjson5::Builtins const&, cjson5::EncodeOptions const&)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 155
+        },
+        {
+          "symbol": "(anonymous namespace)::copy_mixed(_object*, unsigned long, cjson5::Builtins&, bool&, _object*, _object*, bool, _object*, bool)::$_1::operator()(_object*, cjson5::Kind) const",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 152
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::ByteBuffer::room(unsigned long)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 141
+        },
+        {
+          "symbol": "find_first_nonascii",
+          "image": "libpython3.15.dylib",
+          "samples": 128
+        },
+        {
+          "symbol": "std::basic_string<char>::append(char const*, unsigned long)",
+          "image": "libc++.1.dylib",
+          "samples": 112
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Output<std::basic_string<char>, true>::separator(std::basic_string<char32_t> const&)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 98
+        },
+        {
+          "symbol": "cjson5::Builtins::append(cjson5::Builtins::Token)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 90
+        },
+        {
+          "symbol": "cjson5::render_builtins_impl<std::basic_string<char>, true>(cjson5::Builtins const&, cjson5::EncodeOptions const&)::'lambda'()::operator()() const",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 86
+        },
+        {
+          "symbol": "DYLD-STUB$$PyDict_Next",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 32
+        },
+        {
+          "symbol": "DYLD-STUB$$std::basic_string<char>::append(char const*, unsigned long)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 30
+        },
+        {
+          "symbol": "__bzero",
+          "image": "libsystem_platform.dylib",
+          "samples": 27
+        },
+        {
+          "symbol": "cjson5::Builtins::try_fixed(double)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 17
+        },
+        {
+          "symbol": "mach_absolute_time",
+          "image": "libsystem_kernel.dylib",
+          "samples": 10
+        },
+        {
+          "symbol": "PyLong_AsLongLongAndOverflow",
+          "image": "libpython3.15.dylib",
+          "samples": 9
+        },
+        {
+          "symbol": "_tlv_get_addr",
+          "image": "libdyld.dylib",
+          "samples": 8
+        },
+        {
+          "symbol": "(anonymous namespace)::copy_mixed(_object*, unsigned long, cjson5::Builtins&, bool&, _object*, _object*, bool, _object*, bool)::$_4::operator()(_object*) const",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 7
+        },
+        {
+          "symbol": "DYLD-STUB$$frexp",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 5
+        },
+        {
+          "symbol": "_PyEval_EvalFrameDefault",
+          "image": "libpython3.15.dylib",
+          "samples": 5
+        }
+      ]
+    }
+  }
+}

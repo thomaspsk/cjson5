@@ -212,6 +212,26 @@ each buffer to end exactly with the root value. Both use explicit stacks,
 shared identifier tables and checked output growth, including indentation
 multiplication. Scalar text reuses the parser's scanner. The built-in path
 reuses one scratch string to validate fallback float spellings.
+Planned, unpublished **0.1.7** (tag `v0.1.7`) prevalidates a conservative
+output budget for compact, quoted-key builtin rendering with short separators.
+The budget allows six output units per ASCII byte, twelve per wide character
+and sixty-four per token for numeric spelling, delimiters, quotes and separators.
+Division and subtraction prove both the configured character cap and native
+storage cap without overflowing. Since this byte/unit bound also bounds logical
+characters, a successful proof removes repeated per-write accounting. Pretty,
+bare-key and longer-separator formats, and caps that cannot be proved, keep the
+checked renderer. Token kinds, text lengths, payloads and final buffer consumption
+are still validated in both modes.
+
+The prevalidated UTF-8 writer keeps std::string storage initialized up to its
+writable extent and tracks the produced prefix separately. Checked geometric
+growth precedes every direct write; finish shrinks to the prefix and moves the
+string without copying the complete output again. ASCII validation and copying
+can share one pass; only safe spelling commits the tentative suffix. Escaping
+retries from the same produced prefix. Wider output and the cooperative general
+renderer retain their storage/cancellation policy. All of this runs only over
+owned native buffers, after Python traversal and callback protection finish.
+
 For larger built-in graphs the renderer estimates an initial output capacity
 from the number of entries and the lengths of the text buffers. It reserves
 at most 8 MiB up front. The buffer can grow as needed, subject to the usual

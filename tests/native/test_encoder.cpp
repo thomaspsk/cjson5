@@ -121,6 +121,55 @@ int main() {
         fails<OutputSizeError>([&]{ render(ascii, options); });
         options = EncodeOptions{};
     }
+    // Differential limits exercise prevalidated and per-write paths, including
+    // UTF-8 byte counts that differ from the character-based output cap.
+    for (const auto count : {0, 1, 15, 22, 31, 32, 33, 255, 256, 257, 4096, 65537}) {
+        for (const auto special : {U'"', U'\\', U'\0', U'\n', U'é', U'😀', static_cast<char32_t>(0xd800), U'\u2028'}) {
+            Document reference;
+            std::u32string value(static_cast<std::size_t>(count), U'x');
+            value.insert(value.begin() + count / 2, special);
+            reference.nodes.push_back({Kind::string, value, {}, {}});
+            Builtins input{{{Kind::string, static_cast<long long>(value.size())}}, value};
+            for (bool ascii : {false, true}) for (bool single : {false, true}) {
+                options = EncodeOptions{}; options.ensure_ascii = ascii; options.single_quotes = single;
+                const auto wide = render(reference, options);
+                const auto bytes = render_utf8(reference, options);
+                for (const auto cap : {std::size_t{0}, wide.size() - 1, wide.size(), wide.size() + 1,
+                                       wide.size() * 16 + 256}) {
+                    options.max_size = cap;
+                    if (cap < wide.size()) {
+                        fails<OutputSizeError>([&]{ render(input, options); });
+                        fails<OutputSizeError>([&]{ render_utf8(input, options); });
+                    } else {
+                        check(render(input, options) == wide);
+                        check(render_utf8(input, options) == bytes);
+                    }
+                }
+            }
+        }
+    }
+    // An abandoned ASCII spelling must not leak its tentative suffix, even
+    // when the retry grows the buffer or follows an empty string.
+    for (const auto count : {0, 1, 15, 22, 31, 32, 33, 255, 256, 257, 4096, 65537}) {
+        for (const auto special : {char{0}, '\b', '\f', '\n', '\r', '\t', '"', '\\', char{0x1f}}) {
+            Builtins input;
+            input.append({Kind::array, 3});
+            std::string value(static_cast<std::size_t>(count), 'x');
+            value.insert(value.begin() + count / 2, special);
+            input.append({Builtins::ascii_tag, static_cast<long long>(value.size())});
+            input.append({Builtins::ascii_tag, 0}); input.append({Builtins::ascii_tag, 4});
+            input.ascii = value + "tail";
+            Document reference;
+            reference.nodes.push_back({Kind::array, {}, {1, 2, 3}, {}});
+            reference.nodes.push_back({Kind::string, {value.begin(), value.end()}, {}, {}});
+            reference.nodes.push_back({Kind::string, {}, {}, {}});
+            reference.nodes.push_back({Kind::string, U"tail", {}, {}});
+            options = EncodeOptions{};
+            check(render(input, options) == render(reference, options));
+            check(render_utf8(input, options) == render_utf8(reference, options));
+        }
+    }
+    options = EncodeOptions{};
     auto deep = snapshot(parse(std::u32string(10000, U'[') + U"null" + std::u32string(10000, U']'), 10000));
     check(render(deep, options).size() == 20004);
     auto bad = original;

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.7 — planned, unpublished (tag `v0.1.7`)
+
+- Optimize compact native rendering after separately measuring traversal and
+  rendering costs. Prove a conservative output bound once, and retain per-write
+  accounting when limits or formatting require it.
+- Fill initialized UTF-8 output storage directly and fuse safe ASCII validation
+  with copying; escaped strings retain the shared spelling policy.
+- Preserve owned native buffers, callback ordering/protection, exact Unicode and
+  character-limit behavior, and the 0.1.6 single-traversal native-value path.
+- Retain [baseline profiles and before/after measurements](docs/benchmarking.md#017-baseline-encoding),
+  boundary/limit checks and a fresh full eight-library README comparison.
+
+Publication and tagged cross-platform release verification remain pending.
+
 ## 0.1.6 — PyPI stable release
 
 - Continue compact encoding at the first native value instead of discarding and
