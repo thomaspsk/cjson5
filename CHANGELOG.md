@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.7 — planned, unpublished (tag `v0.1.7`)
+## 0.1.7 — PyPI stable release
 
 - Optimize compact native rendering after separately measuring traversal and
   rendering costs. Prove a conservative output bound once, and retain per-write
@@ -12,7 +12,10 @@
 - Retain [baseline profiles and before/after measurements](docs/benchmarking.md#017-baseline-encoding),
   boundary/limit checks and a fresh full eight-library README comparison.
 
-Publication and tagged cross-platform release verification remain pending.
+The tagged build passed all 32 checks, including all 25 tested portable wheels
+and the sdist. Exact-file TestPyPI rehearsal and PyPI promotion passed all five
+architecture installation suites. Both index file sets and README descriptions
+match the approved manifest. See [release evidence](docs/releasing.md#published-stable-release--017).
 
 ## 0.1.6 — PyPI stable release
 
