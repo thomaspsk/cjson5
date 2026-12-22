@@ -494,8 +494,11 @@ bool copy_builtins(PyObject* value, std::size_t max_depth, cjson5::Builtins& doc
             doc.append({cjson5::Builtins::ascii_tag, length});
             return true;
         }
-        if (kind == Kind::string && !PyUnicode_IS_ASCII(obj))
-            doc.text_width = std::max(doc.text_width, static_cast<unsigned>(PyUnicode_KIND(obj)));
+        if (kind == Kind::string && !PyUnicode_IS_ASCII(obj)) {
+            // MSVC cannot bind std::max's reference parameter to CPython's bit field.
+            const unsigned width = PyUnicode_KIND(obj);
+            doc.text_width = std::max(doc.text_width, width);
+        }
         if (!append_unicode(obj, doc.text, &large_unicode)) return false;
         if (PyUnicode_KIND(obj) == PyUnicode_4BYTE_KIND) {
             wide_chars += static_cast<std::size_t>(length);
@@ -886,8 +889,10 @@ bool copy_mixed(PyObject* value, std::size_t max_depth, cjson5::Builtins& doc,
             append_native_ascii(doc, reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(item)),
                                 static_cast<std::size_t>(length));
         } else {
-            if (kind == Kind::string && !PyUnicode_IS_ASCII(item))
-                doc.text_width = std::max(doc.text_width, static_cast<unsigned>(PyUnicode_KIND(item)));
+            if (kind == Kind::string && !PyUnicode_IS_ASCII(item)) {
+                const unsigned width = PyUnicode_KIND(item);
+                doc.text_width = std::max(doc.text_width, width);
+            }
             if (!append_unicode(item, doc.text, &large_unicode)) return false;
             if (PyUnicode_KIND(item) == PyUnicode_4BYTE_KIND) {
                 wide_chars += static_cast<std::size_t>(length);

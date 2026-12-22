@@ -42,19 +42,21 @@ escaping of surrogates and U+2028/U+2029. Payload creation/validation occurs out
 timing. Five calibrated 50 ms samples alternate case order.
 
 The immutable baseline uses the 0.1.7 implementation at `470e8d0`, with
-`project.version` advanced to 0.1.8 before building. The candidate measures this
-branch's working diff on the same commit. Both use CPython 3.15.3 on macOS arm64 /
+`project.version` advanced to 0.1.8 before building. The final candidate measures
+the working diff on `8a437a0`, including the MSVC bit-field portability fix; no
+rendering policy changed for that fix. Both use CPython 3.15.3 on macOS arm64 /
 M1 Max 64 GB, without overlapping builds, tests, timing or profiling. Source,
 extension, fixture, harness/dependency and build-log hashes identify both variants;
 no historical measurement has been relabelled.
 
 The initial phase experiment attributed most of the sparse Unicode penalty to
 constructing the returned Python string. Final matched diagnostics for the
-1,000-entity accented page show traversal 344.06 → 352.05 µs, rendering
-390.22 → 356.90 µs, and Python result construction **144.93 → 14.84 µs**.
-The CJK result-construction phase is **229.44 → 35.12 µs**; the astral phase is
-244.18 → 76.04 µs. The ASCII result phase remains 50.32 / 50.43 µs. Traversal
-is slightly slower in these diagnostics; it is not the optimized phase.
+1,000-entity accented page show traversal 344.06 → 360.81 µs,
+rendering 390.22 → 357.19 µs, and Python result construction
+**144.93 → 15.08 µs**. The CJK result-construction phase is
+**229.44 → 35.49 µs**; the astral phase is
+244.18 → 72.43 µs. The ASCII result phase is
+50.32 → 50.06 µs. Traversal is not the optimized phase.
 
 The standalone [phase driver](../benchmarks/unicode_phases.cpp) embeds CPython and
 calls the actual binding copier and renderer. Baseline builds use UTF-8 transport;
@@ -98,20 +100,21 @@ Matched `dumps` medians in microseconds, macOS arm64 / CPython 3.15.3:
 
 | Payload | 0.1.7 code baseline | 0.1.8 candidate |
 | --- | ---: | ---: |
-| 100 entities, ASCII control | 77.51 | 78.53 |
-| 100 entities, accented text | 92.27 | 76.67 |
-| 1,000 entities, accented text | 881.36 | 728.42 |
-| 1,000 entities, CJK text | 974.00 | 771.45 |
-| 1,000 entities, emoji | 1004.61 | 888.53 |
-| 1,000 entities, native values + accents | 1044.48 | 901.84 |
-| 200 fields, 650 accented characters each | 608.25 | 111.84 |
-| One 100,000-character accented field | 198.21 | 61.39 |
-| Small accented response | 1.63 | 1.59 |
+| 100 entities, ASCII control | 76.79 | 77.53 |
+| 100 entities, accented text | 92.23 | 75.68 |
+| 1,000 entities, accented text | 885.70 | 720.42 |
+| 1,000 entities, CJK text | 976.18 | 756.33 |
+| 1,000 entities, emoji | 1003.01 | 893.39 |
+| 1,000 entities, native values + accents | 1038.74 | 875.92 |
+| 200 fields, 650 accented characters each | 608.00 | 107.87 |
+| One 100,000-character accented field | 197.26 | 60.11 |
+| Small accented response | 1.62 | 1.58 |
 
-Five alternating samples. Accented pages take about 17% less time, CJK pages
-21% less, and emoji pages 12–16% less. The ASCII controls move by about +1%;
-small-response changes are only a few percent. The baseline uses 0.1.7 code
-with version metadata advanced to 0.1.8 before building.
+Five alternating samples. Accented pages take about 18–19% less time, CJK pages
+22–23% less, and the 1,000-entity emoji page 11% less. ASCII controls are unchanged
+at 1,000 entities and about 1% slower at 100; small-response gains are only a few
+percent. The baseline uses 0.1.7 code with version metadata advanced to 0.1.8
+before building. These fresh measurements include the MSVC portability fix.
 
 The [before](../benchmarks/results/unicode-encoding-0.1.8-before.json) and
 [after](../benchmarks/results/unicode-encoding-0.1.8-after.json) reports retain all
@@ -123,16 +126,18 @@ hashes and measured identities. Redacted API build logs identify the
 [candidate](../benchmarks/results/unicode-encoding-0.1.8-phases-after-build.txt)
 logs include the actual build-time transport flag.
 
-One accented field in the first/last entity now takes 738.14 / 752.85 µs at 1,000
-entities, against 750.65 µs for ASCII-only data. There is no remaining whole-page
-UTF-8-decoding penalty for these text cases. The all-accented page is 728.42 µs;
-Python's native-width constructor can identify a non-ASCII result early. These
-position differences do not indicate graph traversal restarting.
+One accented field in the first/last entity now takes 714.72 /
+740.07 µs at 1,000 entities, against 743.07 µs for ASCII-only data.
+There is no material whole-page UTF-8-decoding penalty for these text cases.
+The all-accented page is 720.42 µs; Python's native-width constructor
+can identify a non-ASCII result early. These position differences do not indicate
+graph traversal restarting.
 
-Byte output remains a gap: the accented 1,000-entity page takes 765.90 µs against
-MeteorJSON's 284.42 µs. `dumps_bytes`, ASCII escaping, explicit-limit general paths,
-decoding and type policies are not accelerated by the new text transport. Tiny
-responses move only a few percent. Native BMP/astral buffers also widen ASCII
+Byte output remains a gap: the accented 1,000-entity page takes
+757.09 µs against MeteorJSON's 268.40 µs.
+`dumps_bytes`, ASCII escaping, explicit-limit general paths, decoding and type
+policies are not accelerated by the new text transport. Tiny responses move only
+a few percent. Native BMP/astral buffers also widen ASCII
 regions of a graph, which can increase peak storage; full-suite memory probes
 below quantify this independently. Focused timing does not measure memory, HTTP
 throughput, or other-runtime/platform performance.
@@ -194,8 +199,9 @@ uses all eight pinned libraries, 100,000-value large fixtures, five timing round
 50 ms target batches and three isolated memory probes per row. All 368 rows
 supply the [current README comparison](../README.md#018-comparison).
 The [reviewed report](../benchmarks/results/v0.1.8-2026-12-22.json) records
-17:19–17:26 UTC on 2026-12-22, CPython 3.15.3 / macOS arm64 and the dirty candidate
-based on `470e8d0`. Source/build/reference/harness hashes were captured before
+18:08–18:15 UTC on 2026-12-22, CPython 3.15.3 / macOS arm64 and the dirty final
+candidate based on `8a437a0`, including the MSVC portability fix.
+Source/build/reference/harness hashes were captured before
 timing and verified unchanged afterward. The extension hash matches the focused
 after report. The [forced build log](../benchmarks/results/unicode-encoding-0.1.8-after-build.txt)
 retains actual compiler invocations with local paths redacted. Every source/output
@@ -204,17 +210,17 @@ fingerprint matches the historical 0.1.7 report across all five samples of all
 
 References remain stdlib json 3.15.3, MeteorJSON/orjson 3.13.0, ujson 6.1.0,
 python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. For 10,000 ordinary nested
-records, the current UTF-8 adapter measures 5.09 ms against MeteorJSON's 2.18 ms
-and stdlib's 8.91 ms. Byte decoding is 10.15 / 6.57 / 12.44 ms respectively;
+records, the current UTF-8 adapter measures 5.11 ms against MeteorJSON's 2.16 ms
+and stdlib's 8.88 ms. Byte decoding is 10.01 / 6.58 / 12.27 ms respectively;
 decoding code is unchanged. This cross-library adapter uses text plus UTF-8
 conversion for cjson5; direct `dumps_bytes` and native-width text are measured
 separately above. Ordinary records are ASCII and do not target this optimization.
 
 Native-width output can increase peak storage on sparse Unicode: a BMP/astral
 character also widens ASCII regions of its native output buffer. In the full
-Unicode-string case, text peak is 74.02 MiB against 70.80 MiB in the historical
-0.1.7 run; retained text remains 6.06 MiB. The UTF-8 adapter peaks at 73.91 versus
-71.00 MiB, retaining the same 1.90 MiB of bytes. Long-string text peak is 54.94
+Unicode-string case, text peak is 72.66 MiB against 70.80 MiB in the historical
+0.1.7 run; retained text remains 6.06 MiB. The UTF-8 adapter peaks at 72.47 versus
+71.00 MiB, retaining the same 1.90 MiB of bytes. Long-string text peak is 55.14
 versus 53.36 MiB, with retained text unchanged at 4.96 MiB. These are independent
 whole-process probes including the interpreter, input and allocator variation;
 they are not matched memory deltas or a uniform memory guarantee. No memory
@@ -1023,7 +1029,7 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-21 | 0.1.5 preparation at `c63df55`, released as tag `v0.1.5` | 3.15.3 | All seven pinned references; full 368-row suite | [Historical 0.1.5 results](#015-candidate) |
 | 2026-12-21 | 0.1.6 candidate working diff on `7ac862b`, planned tag `v0.1.6` | 3.15.3 | All seven pinned references; full 368-row suite and mixed-graph cases | [Historical 0.1.6 results](#016-candidate) |
 | 2026-12-22 | 0.1.7 candidate working diff on `0e3804d`, planned tag `v0.1.7`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and baseline encoder profiling | [Historical 0.1.7 results](#017-candidate) |
-| 2026-12-22 | 0.1.8 candidate working diff on `470e8d0`, planned tag `v0.1.8`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and Unicode phase/API profiles | [Current 0.1.8 results](#018-candidate) |
+| 2026-12-22 | 0.1.8 candidate working diff on `8a437a0`, planned tag `v0.1.8`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and Unicode phase/API profiles, refreshed after the MSVC fix | [Current 0.1.8 results](#018-candidate) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links

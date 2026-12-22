@@ -8,6 +8,8 @@
   fused safe-field copying. Keep UTF-8 byte output and shared escape policies.
 - Preserve callback ownership, reentry/error behavior, character limits and the
   single traversal; extend native width/boundary checks and installed Unicode tests.
+- Copy CPython's Unicode-kind bit field before passing it by reference, preserving
+  MSVC compatibility; refresh measurements after this portability fix.
 - Retain [matched profiles and measurements](docs/benchmarking.md#018-unicode-encoding)
   and refresh the full eight-library README comparison for 0.1.8.
 
