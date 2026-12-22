@@ -1,0 +1,119 @@
+{
+  "package_version": "0.1.8",
+  "planned_tag": "v0.1.8",
+  "publication": "pending",
+  "metadata_redacted": true,
+  "platform": "macOS 27.2.1 arm64",
+  "python_versions": [
+    "3.15.3",
+    "3.12.8"
+  ],
+  "compiler": "AppleClang 21.0.0",
+  "based_on_commit": "8a437a0a11a9387ba7f55e387bad2b3a9faa1203",
+  "working_diff": true,
+  "source_hashes": {
+    "benchmarks/libraries.py": "7000cb48c449cd9a9cec77b4714361d832b8c71be8f18a0e3486c023587e2e05",
+    "pyproject.toml": "df1b08ad19e040e0a9c6ba57ce6cd69b79239d8d3be35e697f3c9638621be666",
+    "requirements/benchmarks.txt": "56a34299d037fcd56a96d765454c40c943e9592be29ec0fa8b5fc26ea934ad24",
+    "requirements/build.txt": "6e1be31c3b7bb517f8482ccf35ebc070537bea705a9f347f0323587cd5668b70",
+    "setup.py": "6b25ad4e074c470671f7aa64cd9196e68922563439a49a0881693883e137d323",
+    "src/cjson5/__init__.py": "a219789534b14d5f47a348be5413a125b4ce1701c5fda8f3d7e181fcd4af23ee",
+    "src/cjson5/__init__.pyi": "d188c17dfc90199ca5ad2225b0d279131ecfc2b3562d14d1ba2c889597fc8cbd",
+    "src/cjson5/_async.py": "2c8ba9e16a1e2abf8c08f851a6df75dbc26530002bbec925fcb4ded415353f69",
+    "src/cjson5/_encoder.py": "c12c7f410591a50a63b240ccd99307128c20ebd3cffeec79d925f091940fffb4",
+    "src/native/async.cpp": "452703f20e36d71c77c918ad0f6829f5c41662567d2f50bc3b4e407b6b423a14",
+    "src/native/encoder.cpp": "75d60f0ec2abd21bce01958caab7149a964bc78adcd1ca1333f125c63545924a",
+    "src/native/encoder.hpp": "2b0fc34e25f301161723f7a4420367887ee466059476bd4549f224afbed2d12e",
+    "src/native/parser.cpp": "cd0f5785c12c229a18bf6d600040bd6a0f9ea301e7124a29f89b4c7bd8d0ceae",
+    "src/native/parser.hpp": "2a0d6bda41c2dd28155a1501d84f2691523c2e8f2d898461995ce6469cf9061e",
+    "src/native/python.cpp": "633f4caba59a7f964f19c133c01970b85a13b6503ef25441d57a601e8275b797",
+    "src/native/unicode.hpp": "472d23e22e3627a0946a661321253680dcf7b2ccab172891b158d9173d350c25"
+  },
+  "test_tool_hashes": {
+    "tests/test_unicode_encoding.py": "f68b538111f2306394d57e7ebdbffc23e2438e5cd9a098e7ea8fdda55b345a36",
+    "tests/native/test_encoder.cpp": "3276adb0eaa169eaaccc6ca0400d4df11e265db5b71050bbb21e64df83f9488a",
+    "tools/test_installed.py": "3cccf483bfee6af827f0723b20fc57c0983fe592e03b6f888f0856161d233fb3"
+  },
+  "checks": {
+    "shared_verifier": {
+      "exit_code": 0,
+      "tests": 229,
+      "raw_log_sha256": "53ec36f0d101429665f7c64eea9347269013bebf07d36878c717a3fec017b7ba",
+      "includes": [
+        "checkout facade/core identity",
+        "root unittest discovery",
+        "benchmark smoke",
+        "C++14 core build/tests",
+        "sdist and wheel-from-sdist",
+        "archive and strict metadata checks",
+        "fresh wheel/source installation suites including new Unicode tests",
+        "git diff --check"
+      ]
+    },
+    "python312_root": {
+      "exit_code": 0,
+      "tests": 229,
+      "raw_log_sha256": "31372dbd698b5e77b8c6ac6769bedbf7cc9b6cfdc5a405fbb66c95b2283016d2"
+    },
+    "asan_ubsan_binding_root": {
+      "exit_code": 0,
+      "tests": 229,
+      "raw_log_sha256": "d68f7ad3ad4ffffc5834b0332b3bff00975269aaac51c7d39e09e931cae22bc2",
+      "leak_detection": "disabled for unsanitized host Python",
+      "runtime_propagation": "external sitecustomize helper re-exports DYLD_INSERT_LIBRARIES for subprocess tests",
+      "raw_build_log_sha256": "effa94bd2210855ab71e894c1788168c05620350c72c89dea41049cb7500d19f"
+    },
+    "asan_ubsan_parser": {
+      "exit_code": 0,
+      "tests": null,
+      "raw_log_sha256": "6aa0b167f3fb48168a8a1463060d0b9fadd4c216fa79704514550c300d54cbe2",
+      "seeded_cases": 80000
+    },
+    "asan_ubsan_encoder": {
+      "exit_code": 0,
+      "tests": null,
+      "raw_log_sha256": "10372475c59d5dddd36dd759f07927d539458d002ed8dd791ac5205985821278",
+      "seeded_cases": 20000
+    },
+    "offline_links": {
+      "exit_code": 0,
+      "tests": null,
+      "raw_log_sha256": "45596d78f18166b8d46024fbf056f72c7ee0b21048109b65bbff165ad67ea8fb"
+    },
+    "actionlint": {
+      "exit_code": 0,
+      "tests": null,
+      "raw_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "readme_freshness": {
+      "exit_code": 0,
+      "tests": null,
+      "raw_log_sha256": "26cdae166be5f2e52ee99bc25621e868e464b3a157441f00cf03a32f1bdba235"
+    }
+  },
+  "local_artifact_sha256": {
+    "cjson5-0.1.8-cp315-cp315-macosx_27_0_arm64.whl": "bbadd41ef029a4bce0f6c32f4fc9ad8a20b10d5292ec1219b8976f0e7bdceceb",
+    "cjson5-0.1.8.tar.gz": "b850791a8c22b47d0b51ef6e22328c822998955a971ec8252f03e77485af59b8"
+  },
+  "native_sanitizer_binary_sha256": {
+    "parser-asan": "9ad97c9f8c75d5c217084e7e9d9572ecc72f914b208fe6e40d83a0ae38915c3a",
+    "encoder-asan-final": "0331bd32f7a99c782eed3ec207dc8750fa7bc19772a8c15f5fb803a9e98a767f"
+  },
+  "readme_matches_sdist_and_wheel": true,
+  "approved_readme_sha256": "9ad9af0945593e12c88fe343f2a9f47d42ddd65ccc88dcb290bc3ca3b6542a44",
+  "limits": [
+    "Local checks only; PR CI, portable wheels and tagged release checks remain pending",
+    "Bounded fuzzing/sanitizers do not exhaustively test allocation failure",
+    "Focused timings do not measure memory or HTTP throughput; full suite measures process peaks independently"
+  ],
+  "commands": [
+    "PIP_NO_INDEX=1 PIP_FIND_LINKS=<wheelhouse> .venv/bin/python tools/verify.py --output-dir <artifacts>",
+    "<Python 3.12 / ASan Python> <runner asserting checkout imports, adding repository root to sys.path and calling unittest.defaultTestLoader.discover(root/tests)>",
+    "clang++ -std=c++14 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc/native src/native/parser.cpp src/native/encoder.cpp tests/native/test_parser.cpp -o <parser-asan>",
+    "clang++ -std=c++14 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc/native src/native/parser.cpp src/native/encoder.cpp tests/native/test_encoder.cpp -o <encoder-asan-final>",
+    "python tools/update_readme.py --check",
+    "actionlint",
+    "lychee --offline --include-fragments <repository Markdown>",
+    "git diff --check"
+  ]
+}

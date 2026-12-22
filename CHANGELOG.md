@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.8 — planned, unpublished (tag `v0.1.8`)
+
+- Profile Unicode traversal, native rendering and Python result construction;
+  avoid a complete UTF-8 round trip for eligible non-ASCII text results.
+- Render into owned Latin-1/BMP/wider native units with checked growth and
+  fused safe-field copying. Keep UTF-8 byte output and shared escape policies.
+- Preserve callback ownership, reentry/error behavior, character limits and the
+  single traversal; extend native width/boundary checks and installed Unicode tests.
+- Copy CPython's Unicode-kind bit field before passing it by reference, preserving
+  MSVC compatibility; refresh measurements after this portability fix.
+- Retain [matched profiles and measurements](docs/benchmarking.md#018-unicode-encoding)
+  and refresh the full eight-library README comparison for 0.1.8.
+
+Publication and tagged cross-platform release verification remain pending.
+
+
 ## 0.1.7 — PyPI stable release
 
 - Optimize compact native rendering after separately measuring traversal and

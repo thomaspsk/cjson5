@@ -24,9 +24,10 @@ bool identifier(TextView text, bool ascii, const std::atomic<bool>* cancel) {
     }
     return true;
 }
-// Keep writable characters inside std::string's initialized size, and track
+// Keep writable units inside the native string's initialized size, and track
 // the produced prefix separately. Bulk growth amortizes string-library calls;
 // finish shrinks to that prefix and moves it without a second output copy.
+// Preserve the existing UTF-8 writer specialization on its established hot path.
 class ByteBuffer {
     std::string storage;
     std::size_t used = 0;
@@ -77,26 +78,144 @@ public:
     }
     std::string finish() { storage.resize(used); return std::move(storage); }
 };
+template<class Text>
+class UnitBuffer {
+    using Unit = typename Text::value_type;
+    Text storage;
+    std::size_t used = 0;
+    const std::size_t limit = storage.max_size();
+    void grow(std::size_t required) {
+        if (required > limit) throw std::bad_alloc();
+        const auto capacity = storage.size();
+        const auto doubled = capacity > limit - capacity ? limit : capacity * 2;
+        storage.resize(std::max(required, doubled));
+    }
+    void room(std::size_t count) {
+        if (count > limit - used) throw std::bad_alloc();
+        if (count > storage.size() - used) grow(used + count);
+    }
+public:
+    UnitBuffer() { storage.resize(storage.capacity()); }
+    std::size_t size() const { return used; }
+    std::size_t max_size() const { return limit; }
+    void reserve(std::size_t count) { if (count > storage.size()) grow(count); }
+    void push_back(Unit value) { room(1); storage[used++] = value; }
+    void append(const Unit* data, std::size_t count) {
+        room(count);
+        if (count) std::memcpy(&storage[used], data, count * sizeof(Unit));
+        used += count;
+    }
+    void append(std::size_t count, Unit value) {
+        room(count);
+        if (count) std::fill_n(storage.begin() + used, count, value);
+        used += count;
+    }
+    void append_ascii(const char* data, std::size_t count) {
+        room(count);
+        std::copy_n(data, count, storage.begin() + used);
+        used += count;
+    }
+    void append_units(const char32_t* data, std::size_t count) {
+        room(count);
+        const auto maximum = std::numeric_limits<typename std::make_unsigned<Unit>::type>::max();
+        for (std::size_t i = 0; i < count; ++i) {
+            if (data[i] > maximum) throw std::invalid_argument("Character exceeds native output width");
+            storage[used + i] = static_cast<Unit>(data[i]);
+        }
+        used += count;
+    }
+    bool quoted_units(TextView input, char32_t quote, bool ascii) {
+        if (input.size > limit || 2 > limit - input.size) throw std::bad_alloc();
+        room(input.size + 2);
+        auto* field = &storage[used];
+        field[0] = static_cast<Unit>(quote);
+        const auto maximum = std::numeric_limits<typename std::make_unsigned<Unit>::type>::max();
+        unsigned special = 0;
+        for (std::size_t i = 0; i < input.size; ++i) {
+            const auto c = input.data[i];
+            special |= (c < 0x20) | (c == quote) | (c == U'\\') |
+                (c >= 0xd800 && c <= 0xdfff) | (c == 0x2028) | (c == 0x2029) |
+                (c > 0x10ffff) | (c > maximum) | (ascii && c > 0x7f);
+            field[i + 1] = static_cast<Unit>(c);
+        }
+        if (special) return false;
+        field[input.size + 1] = static_cast<Unit>(quote);
+        used += input.size + 2;
+        return true;
+    }
+    bool quoted_ascii(const char* data, std::size_t count, char quote) {
+        if (count > limit || 2 > limit - count) throw std::bad_alloc();
+        room(count + 2);
+        auto* field = &storage[used];
+        field[0] = quote;
+        unsigned special = 0;
+        for (std::size_t i = 0; i < count; ++i) {
+            const auto c = static_cast<unsigned char>(data[i]);
+            special |= (c < 0x20) | (c > 0x7f) | (c == quote) | (c == '\\');
+            field[i + 1] = static_cast<char>(c);
+        }
+        // Commit only safe spelling; the ordinary escaper overwrites the
+        // tentative suffix on a miss. All storage is initialized and owned.
+        if (special) return false;
+        field[count + 1] = quote;
+        used += count + 2;
+        return true;
+    }
+    Text finish() { storage.resize(used); return std::move(storage); }
+};
 bool try_quoted_ascii(ByteBuffer& text, const char* data, std::size_t count, char quote) {
     return text.quoted_ascii(data, count, quote);
 }
 template<class Text>
+bool try_quoted_ascii(UnitBuffer<Text>& text, const char* data, std::size_t count, char quote) {
+    return text.quoted_ascii(data, count, quote);
+}
+template<class Text>
 bool try_quoted_ascii(Text&, const char*, std::size_t, char) { return false; }
+template<class Text>
+bool try_quoted_units(UnitBuffer<Text>& text, TextView input, char32_t quote, bool ascii) {
+    return text.quoted_units(input, quote, ascii);
+}
+template<class Text>
+bool try_quoted_units(Text&, TextView, char32_t, bool) { return false; }
 std::string finish_output(ByteBuffer&& text) { return text.finish(); }
 template<class Text>
+Text finish_output(UnitBuffer<Text>&& text) { return text.finish(); }
+template<class Text>
 Text finish_output(Text&& text) { return std::move(text); }
-void append_range(std::u32string& text, const char32_t* data, std::size_t count) {
+void append_ascii(ByteBuffer& text, const char* data, std::size_t count) {
     text.append(data, count);
 }
-template<class ByteText>
-void append_ascii(ByteText& text, const char* data, std::size_t count) {
+template<class Text>
+void append_ascii(UnitBuffer<Text>& text, const char* data, std::size_t count) {
+    text.append_ascii(data, count);
+}
+void append_ascii(std::string& text, const char* data, std::size_t count) {
     text.append(data, count);
 }
-void append_ascii(std::u32string& text, const char* data, std::size_t count) {
+template<class Unit>
+void append_ascii(std::basic_string<Unit>& text, const char* data, std::size_t count) {
     const auto start = text.size();
     text.resize(start + count);
-    // The caller has validated every byte as ASCII.
     std::copy_n(data, count, text.begin() + start);
+}
+template<class Text>
+void append_units(UnitBuffer<Text>& text, const char32_t* data, std::size_t count) {
+    text.append_units(data, count);
+}
+void append_units(std::u32string& text, const char32_t* data, std::size_t count) {
+    text.append(data, count);
+}
+template<class Unit>
+void append_units(std::basic_string<Unit>& text, const char32_t* data, std::size_t count) {
+    if (count > text.max_size() - text.size()) throw std::bad_alloc();
+    const auto start = text.size();
+    text.resize(start + count);
+    const auto maximum = std::numeric_limits<typename std::make_unsigned<Unit>::type>::max();
+    for (std::size_t i = 0; i < count; ++i) {
+        if (data[i] > maximum) throw std::invalid_argument("Character exceeds native output width");
+        text[start + i] = static_cast<Unit>(data[i]);
+    }
 }
 template<class ByteText>
 void append_range(ByteText& text, const char32_t* data, std::size_t count) {
@@ -126,11 +245,21 @@ void append_range(ByteText& text, const char32_t* data, std::size_t count) {
     }
     flush();
 }
-template<class Text, bool Prechecked = false>
+template<class Text>
+void append_text(Text& text, const char32_t* data, std::size_t count, std::true_type) {
+    append_units(text, data, count);
+}
+template<class Text>
+void append_text(Text& text, const char32_t* data, std::size_t count, std::false_type) {
+    append_range(text, data, count);
+}
+template<class Text, bool Prechecked = false,
+         bool NativeUnits = !std::is_same<Text, std::string>::value>
 class Output {
     using Unit = typename Text::value_type;
     const EncodeOptions& opts;
-    typename std::conditional<Prechecked && std::is_same<Text, std::string>::value, ByteBuffer, Text>::type text;
+    using Buffer = typename std::conditional<NativeUnits, UnitBuffer<Text>, ByteBuffer>::type;
+    typename std::conditional<Prechecked, Buffer, Text>::type text;
     std::size_t characters = 0;
     const std::atomic<bool>* cancel;
     std::size_t until_check = 0;
@@ -173,7 +302,8 @@ public:
         room(size);
         for (std::size_t at = 0; at < size; at += 65536) {
             check_cancel(cancel);
-            append_range(text, data + at, std::min<std::size_t>(65536, size - at));
+            append_text(text, data + at, std::min<std::size_t>(65536, size - at),
+                        std::integral_constant<bool, NativeUnits>{});
         }
         if (!Prechecked) characters += size;
     }
@@ -260,6 +390,7 @@ public:
     }
     void quoted(TextView s, bool bare = false) {
         const auto quote = opts.single_quotes ? U'\'' : U'"';
+        if (NativeUnits && Prechecked && !bare && try_quoted_units(text, s, quote, opts.ensure_ascii)) return;
         if (!bare && short_ascii(s.data, s.size, quote)) return;
         if (!bare) ascii(quote);
         std::size_t start = 0;
@@ -511,10 +642,10 @@ bool Builtins::try_fixed(double value) {
 
 // Each container consumes exactly its declared children. Preorder avoids
 // storing edges or validating a second graph of arbitrary child indexes.
-template<class Text, bool Prechecked>
+template<class Text, bool Prechecked, bool NativeUnits>
 Text render_builtins_impl(const Builtins& doc, const EncodeOptions& opts) {
     validate_format(opts, nullptr);
-    Output<Text, Prechecked> out(opts, nullptr);
+    Output<Text, Prechecked, NativeUnits> out(opts, nullptr);
     out.reserve(doc);
     struct Frame { bool object; long long remaining; bool first; };
     std::vector<Frame> stack;
@@ -648,12 +779,18 @@ bool prechecked_output(const Builtins& doc, const EncodeOptions& opts) {
     };
     return fits(doc.ascii.size(), 6) && fits(doc.text.size(), 12) && fits(doc.tokens.size(), 64);
 }
-template<class Text>
+template<class Text, bool NativeUnits = !std::is_same<Text, std::string>::value>
 Text render_builtins(const Builtins& doc, const EncodeOptions& opts) {
-    if (prechecked_output<Text>(doc, opts)) return render_builtins_impl<Text, true>(doc, opts);
-    return render_builtins_impl<Text, false>(doc, opts);
+    if (prechecked_output<Text>(doc, opts)) return render_builtins_impl<Text, true, NativeUnits>(doc, opts);
+    return render_builtins_impl<Text, false, NativeUnits>(doc, opts);
 }
 
+std::string render_latin1(const Builtins& doc, const EncodeOptions& opts) {
+    return render_builtins<std::string, true>(doc, opts);
+}
+std::u16string render_bmp(const Builtins& doc, const EncodeOptions& opts) {
+    return render_builtins<std::u16string>(doc, opts);
+}
 std::string render_utf8(const Builtins& doc, const EncodeOptions& opts) {
     return render_builtins<std::string>(doc, opts);
 }

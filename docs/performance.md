@@ -4,6 +4,10 @@ M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
 build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
 adds opt-in service APIs documented in [API semantics](api.md).
 
+Version **0.1.8** (tag `v0.1.8`) targets non-ASCII text encoding.
+See the [phase profiles and matched Unicode results](benchmarking.md#018-unicode-encoding)
+and [fresh eight-library comparison](benchmarking.md#018-candidate).
+
 Version **0.1.7** (tag `v0.1.7`) optimizes baseline encoding after
 separate traversal/rendering measurements. See the [profiles and matched results](benchmarking.md#017-baseline-encoding)
 and [fresh eight-library comparison](benchmarking.md#017-candidate).
@@ -18,7 +22,7 @@ on CPython 3.15 and 3.12, plus a fresh full-suite comparison.
 
 For a quick comparison across eight libraries, see the
 [README](../README.md#speed-and-memory) and its
-[0.1.7 candidate report](benchmarking.md#017-candidate).
+[0.1.8 candidate report](benchmarking.md#018-candidate).
 Released **0.1.4** (tag `v0.1.4`) has a focused
 [response-encoding comparison](benchmarking.md#014-response-encoding),
 including the unused-option overhead fix and the measured ASCII bottleneck.

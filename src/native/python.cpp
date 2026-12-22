@@ -494,6 +494,11 @@ bool copy_builtins(PyObject* value, std::size_t max_depth, cjson5::Builtins& doc
             doc.append({cjson5::Builtins::ascii_tag, length});
             return true;
         }
+        if (kind == Kind::string && !PyUnicode_IS_ASCII(obj)) {
+            // MSVC cannot bind std::max's reference parameter to CPython's bit field.
+            const unsigned width = PyUnicode_KIND(obj);
+            doc.text_width = std::max(doc.text_width, width);
+        }
         if (!append_unicode(obj, doc.text, &large_unicode)) return false;
         if (PyUnicode_KIND(obj) == PyUnicode_4BYTE_KIND) {
             wide_chars += static_cast<std::size_t>(length);
@@ -884,6 +889,10 @@ bool copy_mixed(PyObject* value, std::size_t max_depth, cjson5::Builtins& doc,
             append_native_ascii(doc, reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(item)),
                                 static_cast<std::size_t>(length));
         } else {
+            if (kind == Kind::string && !PyUnicode_IS_ASCII(item)) {
+                const unsigned width = PyUnicode_KIND(item);
+                doc.text_width = std::max(doc.text_width, width);
+            }
             if (!append_unicode(item, doc.text, &large_unicode)) return false;
             if (PyUnicode_KIND(item) == PyUnicode_4BYTE_KIND) {
                 wide_chars += static_cast<std::size_t>(length);
@@ -1173,6 +1182,8 @@ PyObject* encode_impl(PyObject* args, bool direct) {
         bool large_unicode = false;
         std::string output;
         std::u32string wide_output;
+        std::u16string bmp_output;
+        unsigned native_width = 0;
         // Avoid a UTF-8 round trip for large unescaped Unicode fields.
         bool wide = false, small_builtin = false;
         auto render = [&](const auto& doc) {
@@ -1193,11 +1204,27 @@ PyObject* encode_impl(PyObject* args, bool direct) {
             small_builtin = doc.tokens.size() <= 64 && doc.text.size() <= 4096 &&
                 doc.ascii.size() <= 4096 - doc.text.size() && !opts.pretty &&
                 opts.item_separator.size() <= 4 && opts.key_separator.size() <= 4;
-            render(doc);
+            // Render owned code units at the source width. Python strings are
+            // constructed only after detaching ends; no Python buffer is borrowed.
+            if (binary != Py_True && !opts.ensure_ascii && doc.text_width) {
+                native_width = doc.text_width;
+                Detached detached(!small_builtin);
+                if (native_width == 1) output = cjson5::render_latin1(doc, opts);
+                else if (native_width == 2) bmp_output = cjson5::render_bmp(doc, opts);
+                else { wide_output = cjson5::render(doc, opts); wide = true; }
+            } else render(doc);
         } else {
             cjson5::Document doc;
             if (!copy_snapshot(snapshot, doc, large_unicode)) return nullptr;
             render(doc);
+        }
+        if (native_width == 1) {
+            if (output.size() > static_cast<std::size_t>(PY_SSIZE_T_MAX)) throw std::bad_alloc();
+            return unicode(cjson5::BasicTextView<char>{output.data(), output.size()}).release();
+        }
+        if (native_width == 2) {
+            if (bmp_output.size() > static_cast<std::size_t>(PY_SSIZE_T_MAX)) throw std::bad_alloc();
+            return unicode(cjson5::BasicTextView<char16_t>{bmp_output.data(), bmp_output.size()}).release();
         }
         if (wide) return unicode({wide_output.data(), wide_output.size()}).release();
         if (output.size() > static_cast<std::size_t>(PY_SSIZE_T_MAX)) throw std::bad_alloc();
