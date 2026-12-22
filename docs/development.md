@@ -32,7 +32,8 @@ historical reports do not establish support for an untested runtime or platform.
   [Unicode evidence](benchmarking.md#018-unicode-encoding) records matched
   ASCII/Latin-1/BMP/astral cases, callback/limit checks and memory tradeoffs.
   The [full comparison](benchmarking.md#018-candidate) supplies the current README.
-  Publication and tagged runtime/platform verification remain pending.
+  The tagged matrix and both five-architecture index suites passed; see
+  [release evidence](releasing.md#published-stable-release--018).
 
 - Version **0.1.7** (tag `v0.1.7`) optimizes baseline compact
   rendering with one conservative output proof, initialized byte storage and
