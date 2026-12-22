@@ -1,9 +1,12 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-Version **0.1.6** (tag `v0.1.6`) has
-[mixed-graph encoding evidence](#016-mixed-graph-encoding) and a
-[fresh full comparison](#016-candidate) supplying the README's current table.
+Planned, unpublished **0.1.7** (planned tag `v0.1.7`) has
+[baseline encoder evidence](#017-baseline-encoding) and a
+[fresh full comparison](#017-candidate) supplying the README's current table.
+Released **0.1.6** retains its historical
+[mixed-graph encoding evidence](#016-mixed-graph-encoding) and
+[full comparison](#016-candidate).
 Released [0.1.5 native-type measurements](#015-native-type-encoding)
 profile datetime/date/UUID encoding and compare the same frozen harness on
 CPython 3.15 and the CPython 3.12 integer-export fallback.
@@ -19,6 +22,174 @@ separately labelled.
 You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
 also covers async calls and how to choose limits for your own data.
+
+## 0.1.7 baseline encoding
+
+**Planned, unpublished; planned tag `v0.1.7`.** Profiling the plain 1,000-entity
+response separated actual binding traversal from native rendering. Before the
+change, medians were 346.00 µs traversal, 639.72 µs rendering and 987.27 µs
+combined. Afterward they were 340.54, 362.75 and 714.33 µs respectively: rendering
+took 43% less time, while traversal was essentially unchanged. The standalone
+[phase driver](../benchmarks/encoder_phases.cpp) embeds CPython and calls the
+actual binding copier and native renderer. Rendering reuses a prebuilt owned
+document; combined measurements construct/destroy it per call. Facade argument
+parsing and Python result transport are excluded, so phase sums are diagnostic.
+API timings below establish the user-visible improvement.
+
+Four-second macOS native profiles at one millisecond intervals identified string
+quoting, memory copies and repeated string/output accounting as the main rendering
+work. The [profile summary](../benchmarks/results/baseline-encoding-0.1.7-profile.json)
+retains raw profile digests, extension identity and self samples. Sampling
+frequencies are diagnostic, not elapsed-time speedup ratios. The
+[phase report](../benchmarks/results/baseline-encoding-0.1.7-phases.json) retains
+five calibrated alternating samples for eight cases, source/driver hashes and
+binary/build digests. Redacted [before](../benchmarks/results/baseline-encoding-0.1.7-phases-before-build.txt)
+and [after](../benchmarks/results/baseline-encoding-0.1.7-phases-after-build.txt)
+logs retain actual compiler invocations.
+
+Eligible compact builtin rendering now proves a conservative output budget once:
+six units per ASCII input byte, twelve per wide character and sixty-four per
+token cover escaping, numeric spelling, delimiters and separators. Checked
+division/subtraction prevents overflow. Pretty output, bare keys, long separators
+and budgets that cannot prove the configured cap retain per-write checks.
+Token kinds/counts, arena boundaries, Unicode validity and final consumption
+checks remain active. The prechecked UTF-8 writer fills initialized owned
+`std::string` storage with checked geometric growth and a separate produced
+prefix. ASCII validation and copying happen together; a quoted field commits
+only after validation, otherwise the shared escaper overwrites its tentative
+suffix. Finishing shrinks and moves the owned string. No writes target reserved
+but uninitialized capacity.
+
+The Python traversal, strong-reference callback protection and GIL boundary are
+unchanged. The renderer receives owned native buffers only. Default hooks,
+mutable UUID lookup, timezone callbacks, parent mutation, GC/reentry and error
+identity keep the existing semantics. Cooperative rendering retains its checked
+cancellation policy. The first/last UUID tests retain the single traversal:
+a last UUID measures 764.08 µs against 761.44 µs plain at 1,000 entities.
+
+The [frozen API harness](../benchmarks/baseline_encoding.py) has 23 fixtures and
+115 timed variants: native/plain-configured `dumps` and `dumps_bytes`, plus pinned
+MeteorJSON where compatible. Five calibrated 50 ms samples alternate case order.
+Payload construction and oracle formatting occur outside timing. All outputs
+match the Python JSON oracle; compatible bytes also match MeteorJSON 3.13.0.
+The immutable baseline uses the 0.1.6 implementation from `0e3804d`, with version
+metadata advanced to 0.1.7 before building. The candidate is the working diff on
+that commit. Both use CPython 3.15.3 on macOS arm64 / M1 Max 64 GB. Before/after
+harness and fixture hashes match. Timing, builds, tests and profiles ran
+separately. Historical reports have not been relabelled.
+
+Matched `dumps` medians in microseconds, macOS arm64 / CPython 3.15.3:
+
+| Payload | 0.1.6 code baseline | 0.1.7 candidate |
+| --- | ---: | ---: |
+| Plain 100-entity page | 105.70 | 80.13 |
+| Plain 1,000-entity response | 1043.83 | 761.44 |
+| 1,000 entities, UUID last | 1040.93 | 764.08 |
+| 100 entities, 400 native values | 124.76 | 94.88 |
+| 1,000 entities, accented names | 1178.51 | 905.96 |
+| 1,000 entities, escaped text | 2437.69 | 2062.55 |
+| 2,000 short escaped strings | 116.99 | 90.60 |
+| Small plain response | 1.36 | 1.32 |
+| Native UTC log line | 2.52 | 2.43 |
+
+Five alternating samples. Plain pages take 24–27% less time, fully typed pages
+23–24% less, and escaped workloads 15–23% less. Tiny-call changes are only a few
+percent; they do not establish a reliable HTTP improvement. The baseline uses
+0.1.6 code with version metadata advanced to 0.1.7 before building.
+
+The [before](../benchmarks/results/baseline-encoding-0.1.7-before.json) and
+[after](../benchmarks/results/baseline-encoding-0.1.7-after.json) reports retain all
+raw samples, calibration counts, compatibility checks, source/extension hashes
+and raw build-log digests. Redacted API build logs are retained for the
+[baseline](../benchmarks/results/baseline-encoding-0.1.7-before-build.txt) and
+[candidate](../benchmarks/results/baseline-encoding-0.1.7-after-build.txt).
+
+Matched direct-byte medians still show a baseline gap: a plain 100-entity page
+takes 76.94 µs against MeteorJSON's 34.11 µs (2.26×), and the fully typed
+page takes 92.50 / 56.32 µs (1.64×). The native log line is 2.45 / 0.32 µs;
+per-call overhead remains significant.
+
+Accented names are faster in absolute time, but their relative cost remains:
+905.96 µs versus 758.21 µs for the matched ASCII control at 1,000 entities,
+about 19.5% extra. Small responses and native log lines move only a few percent.
+These results do not establish HTTP throughput or other-platform performance.
+Decoding, datetime.time/Enum support, nonfinite numbers and large-integer policies
+are unchanged. Focused timing does not measure memory; the full suite below
+measures process peaks and retained results independently.
+
+On macOS arm64, `.venv/bin/python tools/verify.py` passed all **222 root tests**,
+benchmark smoke, independent C++14 builds/tests, sdist/wheel builds, archive and
+strict metadata checks, and both fresh wheel/source installation suites. Imports
+resolved to the intended facade and extension. The wheel METADATA, sdist
+PKG-INFO and sdist README exactly match the approved README after normalizing
+line endings. Five new Python regressions cover growth/escaping boundaries,
+tentative suffix recovery, Unicode character caps, seeded graph equivalence and
+large native callbacks that mutate parents, reenter, collect and raise.
+
+A separate CPython 3.12.8 source tree passed all 222 root tests. Clang ASan/UBSan
+native parser/encoder checks passed, including 80,000 seeded parser fuzz/mutation
+cases and expanded encoder boundary/limit differential checks. A disposable
+instrumented binding build passed all 222 root tests with import identity checked;
+no sanitizer diagnostics occurred. LeakSanitizer was disabled for the unsanitized
+host Python. An external helper propagates its ASan runtime to subprocess tests
+without changing measured source files. The disposable runner initially lacked
+the repository root on its import path; adding it allowed full discovery.
+
+README freshness, actionlint, offline repository links/fragments and
+`git diff --check` passed. The
+[verification record](../benchmarks/results/baseline-encoding-0.1.7-verification.json)
+retains tested source/test hashes, raw log digests and local artifact hashes.
+These are local checks; PR CI, portable wheels and tagged release verification
+remain pending.
+
+To reproduce after a forced build, retain a new report for each source variant:
+
+```sh
+.venv/bin/python setup.py build_ext --inplace --force > /tmp/baseline-build.txt 2>&1
+.venv/bin/python benchmarks/baseline_encoding.py --label v0.1.7-after --build-log /tmp/baseline-build.txt --meteorjson --output /tmp/baseline-after.json
+.venv/bin/python benchmarks/build_encoder_phases.py --output /tmp/encoder-phases
+/tmp/encoder-phases "$PWD" 1000/plain
+```
+
+The phase builder requires a Unix-like C++14 compiler and the current Python's
+embedding library. Use the same frozen tools/fixtures on the baseline source.
+For a separate native profile use `--profile 1000/plain --seconds 120` instead of
+`--output`, then `sample PID 4 1 -file /tmp/baseline-profile.txt`. Omit
+`--meteorjson` when only cjson5 is installed. hs-utils should rerun plain/typed
+100/1,000-entity pages, first/last UUID controls, accented text and the log line,
+using its existing saturated and single-client protocol.
+
+## 0.1.7 candidate
+
+**Planned, unpublished; planned tag `v0.1.7`.** The fresh full default suite
+uses all eight pinned libraries, 100,000-value large fixtures, five timing rounds,
+50 ms target batches and three isolated memory probes per row. All 368 rows
+supply the [current README comparison](../README.md#017-comparison).
+The [reviewed report](../benchmarks/results/v0.1.7-2026-12-22.json) records
+00:28–00:35 UTC on 2026-12-22, CPython 3.15.3 / macOS arm64 and the dirty
+candidate based on `0e3804d`. Source/build/reference/harness hashes were captured
+before timing and verified unchanged afterward; the report retains that snapshot.
+The extension hash matches the focused after report. The
+[forced build log](../benchmarks/results/baseline-encoding-0.1.7-after-build.txt)
+retains actual compiler invocations with local paths redacted. All source/output
+fingerprints match the historical 0.1.6 report across every sample in all 368
+rows. This identity check does not establish cross-run speed changes.
+
+References remain stdlib json 3.15.3, MeteorJSON/orjson 3.13.0, ujson 6.1.0,
+python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. For 10,000 ordinary
+nested records, the current UTF-8 encode adapter measures 5.10 ms against
+MeteorJSON's 2.14 ms and stdlib's 8.95 ms. Byte decoding is 10.10 / 6.46 / 12.17 ms
+respectively; decoding code is unchanged. The adapter retains text-to-UTF-8
+conversion for cjson5; focused direct-byte timing above uses `dumps_bytes`.
+
+Memory is a tradeoff: initialized writable slack can touch more pages than
+`std::string::reserve` alone. For the records UTF-8 adapter, whole-process peak
+is 48.55 MiB versus 47.95 MiB in the historical 0.1.6 run, while retained output
+remains 1.21 MiB. Numeric-array text peak is 57.77 versus 54.61 MiB. These separate
+process measurements include the interpreter/input/temporary objects and allocator
+variation; they are not matched memory deltas or proof of a uniform increase.
+No memory reduction is claimed. The raw report retains every peak and retained
+sample. Timing, memory, profiling and verification did not overlap.
 
 ## 0.1.6 mixed-graph encoding
 
@@ -156,7 +327,7 @@ single-client protocol; this repository has not rerun their HTTP workload.
 [release evidence](releasing.md#published-stable-release--016). The fresh full default suite
 uses the pinned eight libraries, 100,000-value large fixtures, five timing rounds,
 50 ms target batches and three isolated memory probes per row. All 368 rows
-supply the [current README comparison](../README.md#016-comparison).
+supply the retained historical comparison; the current README uses 0.1.7.
 The [reviewed report](../benchmarks/results/v0.1.6-2026-12-21.json) records
 21:40–21:47 UTC on 2026-12-21, CPython 3.15.3 / macOS arm64 and the dirty
 candidate based on `7ac862b`. A source/build/reference/harness hash snapshot was
@@ -649,7 +820,8 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-19 | 0.1.3 candidate at `0ce22f8`, planned tag `v0.1.3` | 3.15.3 | All seven pinned references; full 368-row suite | [Current 0.1.3 results](#013-candidate) |
 | 2026-12-20 | 0.1.4 at `15ff5c0`, tag `v0.1.4` | 3.15.3 | All seven pinned references; full 368-row suite | [Historical 0.1.4 results](#014-candidate) |
 | 2026-12-21 | 0.1.5 preparation at `c63df55`, released as tag `v0.1.5` | 3.15.3 | All seven pinned references; full 368-row suite | [Historical 0.1.5 results](#015-candidate) |
-| 2026-12-21 | 0.1.6 candidate working diff on `7ac862b`, planned tag `v0.1.6` | 3.15.3 | All seven pinned references; full 368-row suite and mixed-graph cases | [Current 0.1.6 results](#016-candidate) |
+| 2026-12-21 | 0.1.6 candidate working diff on `7ac862b`, planned tag `v0.1.6` | 3.15.3 | All seven pinned references; full 368-row suite and mixed-graph cases | [Historical 0.1.6 results](#016-candidate) |
+| 2026-12-22 | 0.1.7 candidate working diff on `0e3804d`, planned tag `v0.1.7`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and baseline encoder profiling | [Current 0.1.7 results](#017-candidate) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links

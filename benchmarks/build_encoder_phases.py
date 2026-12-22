@@ -1,0 +1,35 @@
+"""Build the standalone phase diagnostic with this Python's embedding library.
+
+Use a Unix-style C++14 compiler; measured here on macOS/CPython 3.15. This is
+not part of the package build. Build separately from timing/profiling commands.
+"""
+import argparse
+from pathlib import Path
+import shlex
+import subprocess
+import sysconfig
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--repo', type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    root = args.repo.resolve()
+    command = shlex.split(sysconfig.get_config_var('CXX'))
+    command += ['-std=c++14', '-O3', '-g', '-fno-omit-frame-pointer', '-Wall', '-Wextra',
+                '-Wno-unused-variable', '-I' + sysconfig.get_path('include'),
+                str(root / 'benchmarks/encoder_phases.cpp')]
+    command += [str(root / 'src/native' / name) for name in ('parser.cpp', 'encoder.cpp', 'async.cpp')]
+    command += ['-L' + sysconfig.get_config_var('LIBDIR'),
+                '-Wl,-rpath,' + sysconfig.get_config_var('LIBDIR'),
+                '-lpython' + sysconfig.get_config_var('LDVERSION')]
+    command += shlex.split(sysconfig.get_config_var('LIBS') or '')
+    command += shlex.split(sysconfig.get_config_var('SYSLIBS') or '')
+    command += ['-o', str(args.output.resolve())]
+    print(shlex.join(command), flush=True)
+    subprocess.run(command, check=True)
+
+
+if __name__ == '__main__':
+    main()
