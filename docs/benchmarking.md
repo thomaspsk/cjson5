@@ -1,7 +1,7 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-Planned, unpublished **0.1.7** (planned tag `v0.1.7`) has
+Version **0.1.7** (tag `v0.1.7`) has
 [baseline encoder evidence](#017-baseline-encoding) and a
 [fresh full comparison](#017-candidate) supplying the README's current table.
 Released **0.1.6** retains its historical
@@ -25,7 +25,8 @@ also covers async calls and how to choose limits for your own data.
 
 ## 0.1.7 baseline encoding
 
-**Planned, unpublished; planned tag `v0.1.7`.** Profiling the plain 1,000-entity
+**Prepared for tag `v0.1.7`.** Publication status is tracked in the
+[live release evidence](releasing.md#planned-stable-release--017). Profiling the plain 1,000-entity
 response separated actual binding traversal from native rendering. Before the
 change, medians were 346.00 µs traversal, 639.72 µs rendering and 987.27 µs
 combined. Afterward they were 340.54, 362.75 and 714.33 µs respectively: rendering
@@ -161,7 +162,8 @@ using its existing saturated and single-client protocol.
 
 ## 0.1.7 candidate
 
-**Planned, unpublished; planned tag `v0.1.7`.** The fresh full default suite
+**Prepared for tag `v0.1.7`.** Publication status is tracked in the
+[live release evidence](releasing.md#planned-stable-release--017). The fresh full default suite
 uses all eight pinned libraries, 100,000-value large fixtures, five timing rounds,
 50 ms target batches and three isolated memory probes per row. All 368 rows
 supply the [current README comparison](../README.md#017-comparison).

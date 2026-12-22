@@ -212,7 +212,7 @@ each buffer to end exactly with the root value. Both use explicit stacks,
 shared identifier tables and checked output growth, including indentation
 multiplication. Scalar text reuses the parser's scanner. The built-in path
 reuses one scratch string to validate fallback float spellings.
-Planned, unpublished **0.1.7** (tag `v0.1.7`) prevalidates a conservative
+Version **0.1.7** (tag `v0.1.7`) prevalidates a conservative
 output budget for compact, quoted-key builtin rendering with short separators.
 The budget allows six output units per ASCII byte, twelve per wide character
 and sixty-four per token for numeric spelling, delimiters, quotes and separators.

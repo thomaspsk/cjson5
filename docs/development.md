@@ -27,7 +27,7 @@ historical reports do not establish support for an untested runtime or platform.
 
 ## Known limits and follow-up work
 
-- Planned, unpublished **0.1.7** (tag `v0.1.7`) optimizes baseline compact
+- Version **0.1.7** (tag `v0.1.7`) optimizes baseline compact
   rendering with one conservative output proof, initialized byte storage and
   fused ASCII copying. [Baseline encoding evidence](benchmarking.md#017-baseline-encoding)
   separates traversal/rendering and records boundary, callback and limit checks.

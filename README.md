@@ -32,21 +32,19 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-Version **0.1.7** is the planned stable release (tag `v0.1.7`). It optimizes
-baseline encoding in the native renderer; the [measurements below](#speed-and-memory)
-and full eight-library comparison measure this candidate. Publication and tagged
-release verification remain pending. The
-[live release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#planned-stable-release--017)
-records current status, artifact hashes and completed checks.
+Version **0.1.7** (tag `v0.1.7`) optimizes baseline encoding in the native
+renderer. See the [matched measurements below](#speed-and-memory) and the
+refreshed [eight-library comparison](#017-comparison).
+Package and release pages: [PyPI](https://pypi.org/project/cjson5/0.1.7/)
+and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.7).
+The [live release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#planned-stable-release--017)
+records publication status, artifact hashes and completed verification results;
+release gates remain pending until their results are recorded there.
+The previous [0.1.6 release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#published-stable-release--016)
+and [traversal measurements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#016-mixed-graph-encoding)
+remain historical.
 
-Release pages: [PyPI 0.1.7](https://pypi.org/project/cjson5/0.1.7/)
-and [GitHub v0.1.7](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.7).
-These pages and index installs become available after publication. The latest
-completed release is [0.1.6](https://pypi.org/project/cjson5/0.1.6/), with
-[historical release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#published-stable-release--016)
-and [traversal measurements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#016-mixed-graph-encoding).
-
-Install the exact release version once published:
+Install the exact version:
 
 ```sh
 python -m pip install cjson5==0.1.7
@@ -65,7 +63,7 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-The TestPyPI rehearsal uses the same pinned version after its upload:
+The TestPyPI rehearsal uses the same pinned version:
 
 ```sh
 python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.7
@@ -181,7 +179,7 @@ role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/a
 
 ## Speed and memory
 
-### 0.1.7 baseline encoding (planned, unpublished)
+### 0.1.7 baseline encoding (source measurements)
 
 Profiling separated graph traversal from native rendering. The largest cost
 was rendering, especially string quoting and repeated output writes. Eligible
