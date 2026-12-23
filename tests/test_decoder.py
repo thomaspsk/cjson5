@@ -219,7 +219,7 @@ class DecoderTests(unittest.TestCase):
                     self.assertEqual({'π': ['😀', 1]}, cjson5.loads(data))
         for data in (b'\xff', b'"\xc0\x80"', b'\xff\xfe\x00', b'\xff\xfe\x00\xd8',
                      b'\x00\x00\xfe\xff\x00\x11\x00\x00', b'"\xed\xa0\x80"'):
-            with self.subTest(data=data), self.assertRaises(UnicodeDecodeError):
+            with self.subTest(data=data), self.assertRaises(cjson5.JSON5DecodeError):
                 cjson5.loads(data)
         data = bytearray(b'[1,2]')
         def mutate(token):
@@ -583,7 +583,7 @@ class DecoderTests(unittest.TestCase):
             for source in (data, text):
                 try:
                     cjson5.loads(source)
-                except (cjson5.JSON5DecodeError, UnicodeDecodeError):
+                except cjson5.JSON5DecodeError:
                     pass
         self.assertEqual({'a': 1}, cjson5.loads('{a:1}'))
 

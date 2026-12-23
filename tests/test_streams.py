@@ -61,7 +61,7 @@ class StreamTests(unittest.TestCase):
         reader = Reader(['1234'])
         with self.assertRaises(cjson5.JSON5LimitError): cjson5.load(reader, max_size=3)
         self.assertEqual(1, reader.calls)
-        with self.assertRaises(UnicodeDecodeError): cjson5.load(io.BytesIO(b'"\xff"'))
+        with self.assertRaises(cjson5.JSON5DecodeError): cjson5.load(io.BytesIO(b'"\xff"'))
         error = OSError('read failure')
         class Failing:
             def read(self, size): raise error

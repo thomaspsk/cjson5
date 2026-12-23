@@ -7,7 +7,7 @@ import json
 import sys
 import warnings
 
-from . import (_core, _decode_options, _decode_policy, _object_policy, _GeneratorStop,
+from . import (_core, _decode_options, _decode_policy, _decode_binary, _object_policy, _GeneratorStop,
                _input_data, _write_count, JSON5DecodeError, JSON5LimitError, JSON5Warning)
 from ._encoder import _snapshot, _options
 
@@ -72,7 +72,7 @@ async def _source(s, max_size, job, budget):
             try:
                 part = decoder.decode(s[at:at + 65536], final=False)
             except UnicodeDecodeError:
-                s.decode(json.detect_encoding(s), errors='strict')
+                _decode_binary(s)
                 raise
             parts.append(part)
             _core.job('source', job, part)
@@ -80,7 +80,7 @@ async def _source(s, max_size, job, budget):
         try:
             part = decoder.decode(b'', final=True)
         except UnicodeDecodeError:
-            s.decode(json.detect_encoding(s), errors='strict')
+            _decode_binary(s)
             raise
         parts.append(part)
         _core.job('source', job, part)

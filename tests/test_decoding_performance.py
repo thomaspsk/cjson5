@@ -32,6 +32,10 @@ class DecodingPerformanceTests(unittest.TestCase):
                 for source in sources:
                     for strict in (False, True):
                         with self.subTest(value=repr(value), escaped=ensure_ascii, strict=strict):
+                            if strict and value == '\ud800':
+                                with self.assertRaises(cjson5.JSON5DecodeError):
+                                    cjson5.loads(source, strict_json=True)
+                                continue
                             self.assertEqual(cjson5.loads(source, strict_json=strict), graph)
         for text, expected in [(r'{"x":"\xff"}', {'x': 'ÿ'}),
                                (r'{"x":"\u0100"}', {'x': 'Ā'}),

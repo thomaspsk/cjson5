@@ -27,9 +27,19 @@ historical reports do not establish support for an untested runtime or platform.
 
 ## Known limits and follow-up work
 
+- Source candidate **0.1.10** (planned tag `v0.1.10`, unpublished) normalizes
+  malformed binary input to JSON5DecodeError and validates strict-mode string/key
+  scalar values before hooks. The [API contract](api.md#strict-json-decoding)
+  records the compatibility change and diagnostic representation.
+  All 241 tests passed on CPython 3.15.3 and 3.11.5, including an instrumented
+  binding build on 3.15.3. Fresh wheel/source installs, native ASan/UBSan and the
+  full eight-library comparison passed; see the
+  [local evidence](../benchmarks/results/decoding-correctness-0.1.10-verification.json).
+  Remote CI and publication remain pending.
+
 - Released **0.1.9** (tag `v0.1.9`) optimizes decoding construction and parser
   dispatch. Its [measurements](benchmarking.md#019-decoding) and
-  [full comparison](benchmarking.md#019-candidate) supply the current README.
+  [full comparison](benchmarking.md#019-candidate) remain historical.
   The tagged matrix and both five-architecture index suites passed; see
   [release evidence](releasing.md#published-stable-release--019).
 

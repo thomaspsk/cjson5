@@ -320,6 +320,29 @@ Owned decoded_text(PyObject* input) {
     return Owned(Py_NewRef(input));
 }
 
+void binary_decode_error(PyObject* error_class, PyObject* input) {
+    // Only normalize source codec failures here. Callback exceptions later in
+    // conversion must propagate unchanged, even if they are UnicodeDecodeError.
+    if (!PyErr_ExceptionMatches(PyExc_UnicodeDecodeError)) return;
+#if PY_VERSION_HEX >= 0x030C0000
+    Owned original(PyErr_GetRaisedException());
+#else
+    PyObject *kind = nullptr, *value = nullptr, *trace = nullptr;
+    PyErr_Fetch(&kind, &value, &trace);
+    PyErr_NormalizeException(&kind, &value, &trace);
+    Owned original(value), owned_kind(kind), owned_trace(trace);
+    if (original && trace && PyException_SetTraceback(original.get(), trace) < 0) return;
+#endif
+    if (!original) return;
+    if (!PyErr_GivenExceptionMatches(reinterpret_cast<PyObject*>(Py_TYPE(original.get())),
+                                    PyExc_UnicodeDecodeError)) {
+        PyErr_SetObject(reinterpret_cast<PyObject*>(Py_TYPE(original.get())), original.get());
+        return;
+    }
+    Owned wrapped(PyObject_CallMethod(error_class, "_from_encoding_error", "OO", input, original.get()));
+    if (wrapped) PyErr_SetObject(error_class, wrapped.get());
+}
+
 // The facade passes immutable text or plain ASCII bytes for direct decoding.
 PyObject* decode_impl(PyObject* input, Py_ssize_t depth, PyObject* policy_arg,
                       PyObject* decode_error, PyObject* limit_error,
@@ -336,7 +359,10 @@ PyObject* decode_impl(PyObject* input, Py_ssize_t depth, PyObject* policy_arg,
     try {
         if (binary) {
             normalized = normalize_binary(input);
-            if (!normalized) return nullptr;
+            if (!normalized) {
+                binary_decode_error(decode_error, input);
+                return nullptr;
+            }
             source_input = normalized.get();
             binary = PyBytes_CheckExact(source_input);
         }

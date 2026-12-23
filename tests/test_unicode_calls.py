@@ -14,11 +14,20 @@ class UnicodeCallTests(unittest.TestCase):
             graph = {value: [value, 10, 1.25]}
             for ascii in (False, True):
                 text = json.dumps(graph, ensure_ascii=ascii)
+                expected = json.loads(text)
+                decoded_value = next(iter(expected.values()))[0]
                 for strict in (False, True):
                     with self.subTest(value=repr(value), ascii=ascii, strict=strict):
-                        self.assertEqual(cjson5.loads(text, strict_json=strict), json.loads(text))
+                        if strict and any(0xd800 <= ord(c) <= 0xdfff for c in decoded_value):
+                            with self.assertRaises(cjson5.JSON5DecodeError):
+                                cjson5.loads(text, strict_json=True)
+                            if not any(0xd800 <= ord(c) <= 0xdfff for c in text):
+                                with self.assertRaises(cjson5.JSON5DecodeError):
+                                    cjson5.loads(text.encode(), strict_json=True)
+                            continue
+                        self.assertEqual(cjson5.loads(text, strict_json=strict), expected)
                         if not any(0xd800 <= ord(c) <= 0xdfff for c in text):
-                            self.assertEqual(cjson5.loads(text.encode(), strict_json=strict), json.loads(text))
+                            self.assertEqual(cjson5.loads(text.encode(), strict_json=strict), expected)
         self.assertEqual(cjson5.loads('"\\uD800\\uDFFF"'), '\U000103ff')
         self.assertEqual(cjson5.loads('"\\uD800\udfff"'), '\ud800\udfff')
         self.assertEqual(cjson5.loads('"\ud800\\uDFFF"'), '\ud800\udfff')
@@ -70,9 +79,9 @@ class UnicodeCallTests(unittest.TestCase):
                     try:
                         source.decode(json.detect_encoding(source), 'strict')
                     except UnicodeDecodeError as expected:
-                        with self.assertRaises(UnicodeDecodeError) as cm:
+                        with self.assertRaises(cjson5.JSON5DecodeError) as cm:
                             cjson5.loads(source)
-                        actual = cm.exception
+                        actual = cm.exception.__cause__
                         self.assertEqual((actual.encoding, actual.object, actual.start, actual.end, actual.reason),
                                          (expected.encoding, expected.object, expected.start, expected.end, expected.reason))
 
@@ -83,7 +92,7 @@ class UnicodeCallTests(unittest.TestCase):
             with self.subTest(encoding=encoding):
                 self.assertEqual(cjson5.loads(text.encode(encoding)), {'測試': 'π😀'})
         for source in (b'\xff\xfe\x00', b'\x00\x00\xfe\xff\x00', b'\xef\xbb\xbf\xff'):
-            with self.assertRaises(UnicodeDecodeError):
+            with self.assertRaises(cjson5.JSON5DecodeError):
                 cjson5.loads(source)
 
     def test_lazy_policy_and_unicode_warning_coordinates(self):

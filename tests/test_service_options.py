@@ -151,7 +151,7 @@ class ServiceOptionsTests(unittest.TestCase):
     def test_strict_json_accepted(self):
         documents = ['0', '-0', '1.25e+10', 'true', 'null', '[]', '{}',
                      '{"key":[1,-2,0.3,"a\\n\\uD83D\\uDE00\\/b"]}',
-                     ' \t\n\r["π","😀","\u2028","\\ud800"]']
+                     ' \t\n\r["π","😀","\u2028","\\ud800\\udc00"]']
         for doc in documents:
             for value in (doc, doc.encode('utf-8'), bytearray(doc.encode('utf-8'))):
                 with self.subTest(doc=doc, kind=type(value)):

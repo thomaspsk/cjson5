@@ -59,6 +59,7 @@ void complete(CompactDocument<Char>& doc, const Frame& frame) {
     doc.nodes.at(frame.slot).size = static_cast<unsigned>(frame.node.size);
 }
 bool digit(char32_t c) { return c >= U'0' && c <= U'9'; }
+bool surrogate(char32_t c) { return c >= 0xd800 && c <= 0xdfff; }
 bool key_character(char32_t c, bool first) {
     if (c < 128)
         return (c >= U'A' && c <= U'Z') || (c >= U'a' && c <= U'z') ||
@@ -165,7 +166,8 @@ class Parser {
                 for (auto it = begin; it != end; ++it) {
                     const auto c = static_cast<char32_t>(*it);
                     flags |= (strict ? c < 0x20 : c == U'\r' || c == U'\n') |
-                        ((!strict && (c == 0x2028 || c == 0x2029)) ? 2u : 0u);
+                        ((!strict && (c == 0x2028 || c == 0x2029)) ? 2u : 0u) |
+                        ((strict && surrogate(c)) ? 4u : 0u);
                 }
                 if (flags) {
                     for (auto it = begin; it != end; ++it) {
@@ -173,6 +175,7 @@ class Parser {
                         const auto at = static_cast<std::size_t>(it - source.begin());
                         if (strict ? c < 0x20 : c == U'\r' || c == U'\n')
                             throw ParseError("Unescaped control character", at);
+                        if (strict && surrogate(c)) throw ParseError("Unpaired surrogate", at);
                         if (!strict && (c == 0x2028 || c == 0x2029) && doc.raw_separator == std::u32string::npos)
                             doc.raw_separator = at;
                     }
@@ -192,6 +195,7 @@ class Parser {
             if (c == U'\r' || c == U'\n') throw ParseError("Unescaped line break", at);
             if (strict && c < 0x20) throw ParseError("Unescaped control character", at);
             if (c != U'\\') {
+                if (strict && surrogate(c)) throw ParseError("Unpaired surrogate", at);
                 if ((c == 0x2028 || c == 0x2029) && !strict && doc.raw_separator == std::u32string::npos)
                     doc.raw_separator = at;
                 // Escapes only shorten the token. Leave plain runs untouched
@@ -242,6 +246,7 @@ class Parser {
                 default:
                     if (digit(c)) throw ParseError("Invalid decimal escape", pos - 1);
             }
+            if (strict && surrogate(c)) throw ParseError("Unpaired surrogate", at);
             if ((sizeof(typename Source::value_type) == 1 && c > 0xff) ||
                 (sizeof(typename Source::value_type) == 2 && c > 0xffff)) throw RequiresUnicode();
             doc.source[write++] = static_cast<typename Source::value_type>(c);

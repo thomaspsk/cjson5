@@ -31,6 +31,20 @@ class JSON5DecodeError(json.JSONDecodeError):
         self.lineno, self.colno = _coordinates(doc, pos)
         ValueError.__init__(self, f'{msg}: line {self.lineno} column {self.colno} (char {pos})')
 
+    @classmethod
+    def _from_encoding_error(cls, source, error):
+        # Undecodable input has no exact text representation. Replacement text
+        # is diagnostic only; the original codec error retains bytes/offsets.
+        encoding = json.detect_encoding(source)
+        doc = source.decode(encoding, errors='replace')
+        # utf-8-sig removes its BOM before creating UnicodeDecodeError;
+        # UTF-16/32 codecs retain theirs in error.object.
+        byte_pos = len(source) - len(error.object) + error.start
+        pos = len(source[:byte_pos].decode(encoding, errors='replace'))
+        result = cls(f'Invalid {encoding} input: {error.reason}', doc, pos)
+        result.__cause__ = error
+        return result
+
 
 JSONDecodeError = JSON5DecodeError
 
@@ -124,6 +138,13 @@ def _write_count(written, size):
     return count
 
 
+def _decode_binary(source):
+    try:
+        return source.decode(json.detect_encoding(source), errors='strict')
+    except UnicodeDecodeError as error:
+        raise JSON5DecodeError._from_encoding_error(source, error) from error
+
+
 def loads(s, *, object_hook=None, object_pairs_hook=None, parse_float=None,
           parse_int=None, parse_constant=None, allow_duplicate_keys=True,
           max_depth=512, max_size=None, max_int_digits=None, strict_json=False):
@@ -150,7 +171,7 @@ def _loads(s, *, max_size, max_depth, allow_duplicate_keys, strict_json=False, *
         return _core.decode(s, min(max_depth, sys.maxsize), _decode_policy,
                             JSON5DecodeError, JSON5LimitError, True, strict_json, True)
     if isinstance(s, bytes):
-        s = s.decode(json.detect_encoding(s), errors='strict')
+        s = _decode_binary(s)
     policy = _decode_policy(s, allow_duplicate_keys=allow_duplicate_keys, **policy_options)
     return _core.decode(s, min(max_depth, sys.maxsize), policy, JSON5DecodeError,
                         JSON5LimitError, False, strict_json)
