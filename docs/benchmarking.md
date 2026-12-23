@@ -1,9 +1,12 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-Version **0.1.8** (tag `v0.1.8`) has
+Source candidate **0.1.9** (planned tag `v0.1.9`, unpublished) has
+[decoder measurements](#019-decoding) and a
+[fresh full comparison](#019-candidate) supplying the current README.
+Released **0.1.8** (tag `v0.1.8`) has
 [Unicode encoder evidence](#018-unicode-encoding) and a
-[fresh full comparison](#018-candidate) supplying the current README table.
+[historical full comparison](#018-candidate).
 Released **0.1.7** retains its historical
 [baseline encoder evidence](#017-baseline-encoding) and [full comparison](#017-candidate).
 Released **0.1.6** retains its historical
@@ -24,6 +27,159 @@ separately labelled.
 You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
 also covers async calls and how to choose limits for your own data.
+
+## 0.1.9 decoding
+
+Planned tag `v0.1.9`; unpublished. See the
+[scope and acceptance plan](decoder-0.1.9-plan.md).
+
+The [frozen API harness](../benchmarks/decoding.py) covers ten fixtures and
+90 timed variants per build: text/bytes, JSON5/strict JSON, MeteorJSON/stdlib
+references and a direct native-entry control. It validates every result against
+stdlib JSON outside timing, with identical source fingerprints and harness hashes
+before/after. Source, extension, raw build-log and fixture identities are retained
+in the [before](../benchmarks/results/decoding-0.1.9-before.json) and
+[after](../benchmarks/results/decoding-0.1.9-after.json) reports. The
+[redacted before](../benchmarks/results/decoding-0.1.9-before-build.txt) and
+[after](../benchmarks/results/decoding-0.1.9-after-build.txt) logs retain actual
+compiler commands. All measurements use CPython 3.15.3 / macOS arm64 / M1 Max
+64 GB, without overlapping builds, tests, profiles or memory/timing runs.
+
+Strict-JSON byte decoding, microseconds; CPython 3.15.3 / macOS arm64:
+
+| Payload | 0.1.8 code baseline | 0.1.9 candidate |
+| --- | ---: | ---: |
+| Tiny response | 0.690 | 0.683 |
+| 200-entity bulk body | 199.124 | 182.976 |
+| Bulk body, distinct descriptions | 210.727 | 188.435 |
+| 2,000-entity body | 2227.261 | 1961.758 |
+| 2,000 unique-field objects | 347.592 | 302.584 |
+| 20,000 integers | 770.431 | 733.738 |
+| 20,000 floats | 922.292 | 910.903 |
+| Bulk with Latin-1/CJK/emoji | 309.795 | 307.899 |
+| Bulk with escaped fields | 202.364 | 194.377 |
+
+Five calibrated rounds per build, alternating fixture order. Bulk byte decoding
+takes 8–11% less time, the larger body 12% less, and unique-field objects 13%
+less. Tiny calls, floats and Unicode-heavy bodies have little measurable gain.
+The baseline is frozen 0.1.8 code with metadata advanced to 0.1.9 before building;
+the candidate is the working diff on `5bd6a20`, identified by retained hashes.
+
+The [phase driver](../benchmarks/decoder_phases.cpp) embeds CPython and calls the
+actual parser and binding converter on six ASCII/unescaped fixtures, with five
+alternating calibrated samples per phase. Parsing includes arena destruction;
+construction reuses a parsed arena and includes result destruction. Native decode
+includes normalization and cleanup but excludes the Python facade/extension-call
+dispatch. Phase sums are diagnostic, not an exact decomposition of API time.
+The candidate conversion diagnostic receives the same proven-ASCII hint as the
+production path; baseline builds omit that flag. The
+[phase report](../benchmarks/results/decoding-0.1.9-phases.json) retains samples,
+source/driver/binary/build identities, and the actual build-time flag. Redacted
+[before](../benchmarks/results/decoding-0.1.9-phases-before-build.txt) and
+[after](../benchmarks/results/decoding-0.1.9-phases-after-build.txt) logs are retained.
+
+| Bulk phase | Before (µs) | After (µs) |
+| --- | ---: | ---: |
+| Parsing and arena cleanup | 83.436 | 75.306 |
+| Object construction and cleanup | 105.161 | 91.859 |
+| Native decoding and result cleanup | 200.330 | 177.907 |
+
+Object construction was the largest measured phase. The candidate avoids a
+redundant Unicode-width scan by directly allocating/copying spans only when the
+complete unescaped input is proven ASCII. Empty/single-character reuse remains.
+Escaped and Latin-1/BMP/astral input retain checked constructors; no per-string
+assumption is inferred from an ASCII prefix. The parser also consumes each object
+key, trivia, colon and value as one production, preserving EOF/error positions,
+depth/child counts and native cancellation checks. No Python callback runs during
+parsing; list placeholders, owned references and lazy policy handling remain.
+The final candidate uses public CPython construction APIs.
+
+Separate four-second, one-millisecond native profiles identify repeated string
+construction, dict growth and scanner/dispatch work. The ASCII candidate removes
+`PyUnicode_FromKindAndData` from the bulk string-building hot path. The
+[profile summaries](../benchmarks/results/decoding-0.1.9-profile.json) retain
+symbols, counts, raw-log digests and measured extension identity. Self samples
+are not elapsed-time ratios.
+
+The tiny-byte native-entry control is 0.495 → 0.484 µs;
+the public API is 0.690 → 0.683 µs.
+Their difference is roughly 0.2 µs in this harness; call shape and attribute lookup
+also contribute, so this is not a pure wrapper benchmark. Per-call overhead
+remains. Unicode normalization/construction, escaped inputs and float conversion
+remain important gaps; this patch does not accelerate every decoding workload.
+No HTTP throughput or all-platform speed claim follows from local timings.
+
+All **234 root tests** passed on CPython 3.15.3, a separate CPython 3.12.8
+installation and an instrumented binding build. Five new semantic regressions
+cover ASCII span/key/cache boundaries, escaped/Latin-1/wider fallbacks, object
+member trivia/EOF errors, GC/reentry/exception identity and mutable-input snapshots,
+limits, hooks and async parity. The Unicode single-character/empty-string behavior
+and existing list initialization/ownership are retained.
+
+The [frozen differential driver](../benchmarks/decoding_differential.py) ran the
+old and new decoders, producing identical values, errors/coordinates,
+hook events and warnings across **36,176 observations** on **2,261** seeded
+valid/invalid/truncated/mutated inputs, including text/bytes, strict/JSON5, hooks,
+duplicates and limits. The shared verifier passed native checks, archive/strict
+metadata validation and fresh wheel/source semantic installs. Native Clang
+ASan/UBSan passed **80,000** seeded parser fuzz/mutation cases and **20,000**
+randomized encoder cases plus boundaries. No sanitizer diagnostics occurred.
+LeakSanitizer was disabled for the unsanitized host Python; an external helper
+propagates the runtime to subprocess tests. Bounded checks do not exhaustively
+test allocation failure or establish other-platform support.
+
+The [verification record](../benchmarks/results/decoding-0.1.9-verification.json)
+retains tested identities, log digests and local artifact hashes, including final
+README metadata validation. Tagged portable-wheel/runtime CI and publication are
+pending. Source/benchmark code did not change after timing.
+
+Reproduce after setting project.version and forcing a build:
+
+```sh
+.venv/bin/python setup.py build_ext --inplace --force > /tmp/decoder-build.txt 2>&1
+.venv/bin/python benchmarks/decoding.py --label v0.1.9-after --build-log /tmp/decoder-build.txt --output /tmp/decoder-after.json
+.venv/bin/python benchmarks/build_decoder_phases.py --ascii-construction --output /tmp/decoder-phases
+/tmp/decoder-phases "$PWD" bulk
+```
+
+Use the same harness on the frozen baseline, with its metadata advanced before
+building and without `--ascii-construction`. The embedding diagnostic requires
+Unix-like compiler/Python embedding-library support; only this host was measured.
+For native profiling run `benchmarks/decoding.py --label v0.1.9-profile --profile bulk`
+and sample its printed PID separately from timings. hs-utils should rerun bulk
+body decoding, tiny inputs, distinct-field bodies, escaped/Unicode controls,
+strict rejection checks and its saturated/single-client endpoints. This repository
+has not rerun that HTTP workload.
+
+
+## 0.1.9 candidate
+
+Planned tag `v0.1.9`; unpublished. The fresh full default suite uses eight
+pinned libraries, 100,000-value fixtures, five timing rounds (50 ms batches) and
+three isolated memory probes per row. All 368 rows supply the
+[current README](../README.md#019-comparison).
+The [reviewed report](../benchmarks/results/v0.1.9-2026-12-22.json) records 2026-12-22T22:39:38.847579+00:00 through
+2026-12-22T22:46:42.348999+00:00, CPython 3.15.3 / macOS arm64, working diff on `5bd6a20`.
+Source/build/reference/harness hashes were captured before timing and checked
+unchanged afterward; the extension matches the focused after report. All source
+and output fingerprints match the historical 0.1.8 report across all five samples
+of all 368 rows; this identity check is separate from cross-run speed claims.
+
+For 10,000 ordinary nested records decoded from bytes, cjson5 takes
+9.38 ms, against MeteorJSON's
+6.51 ms and stdlib's
+12.03 ms. Current cjson5 peak RSS is
+51.05 MiB and retained decoded size
+7.03 MiB. Memory probes include
+interpreter/input/allocator variation; they are not matched memory deltas or
+uniform bounds. Encoder code and output policies are unchanged. The full suite's
+JSON5/Unicode/escaped/numeric rows and raw memory samples remain in the report.
+
+References are stdlib json 3.15.3, MeteorJSON/orjson 3.13.0, ujson 6.1.0,
+python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. Publication, portable-wheel
+and tagged runtime verification remain pending; see
+[candidate evidence](releasing.md#planned-stable-release--019).
+
 
 ## 0.1.8 Unicode encoding
 
@@ -198,7 +354,7 @@ repository has not rerun that HTTP workload.
 [release evidence](releasing.md#published-stable-release--018). The fresh full default suite
 uses all eight pinned libraries, 100,000-value large fixtures, five timing rounds,
 50 ms target batches and three isolated memory probes per row. All 368 rows
-supply the [current README comparison](../README.md#018-comparison).
+supply the [0.1.8 README comparison](https://github.com/thomaspsk/cjson5/blob/v0.1.8/README.md#018-comparison).
 The [reviewed report](../benchmarks/results/v0.1.8-2026-12-22.json) records
 18:08–18:15 UTC on 2026-12-22, CPython 3.15.3 / macOS arm64 and the dirty final
 candidate based on `8a437a0`, including the MSVC portability fix.
@@ -372,7 +528,7 @@ using its existing saturated and single-client protocol.
 [release evidence](releasing.md#published-stable-release--017). The fresh full default suite
 uses all eight pinned libraries, 100,000-value large fixtures, five timing rounds,
 50 ms target batches and three isolated memory probes per row. All 368 rows
-supply the retained historical comparison; the current README uses 0.1.8.
+supply the retained historical comparison; the current README uses 0.1.9.
 The [reviewed report](../benchmarks/results/v0.1.7-2026-12-22.json) records
 00:28–00:35 UTC on 2026-12-22, CPython 3.15.3 / macOS arm64 and the dirty
 candidate based on `0e3804d`. Source/build/reference/harness hashes were captured
@@ -1031,6 +1187,7 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-21 | 0.1.6 candidate working diff on `7ac862b`, planned tag `v0.1.6` | 3.15.3 | All seven pinned references; full 368-row suite and mixed-graph cases | [Historical 0.1.6 results](#016-candidate) |
 | 2026-12-22 | 0.1.7 candidate working diff on `0e3804d`, planned tag `v0.1.7`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and baseline encoder profiling | [Historical 0.1.7 results](#017-candidate) |
 | 2026-12-22 | 0.1.8 candidate working diff on `8a437a0`, planned tag `v0.1.8`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and Unicode phase/API profiles, refreshed after the MSVC fix | [Current 0.1.8 results](#018-candidate) |
+| 2026-12-22 | 0.1.9 candidate working diff on `5bd6a20`, planned tag `v0.1.9`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite, 90 focused API variants and decoder phase/profiles | [Current 0.1.9 results](#019-candidate) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links

@@ -4,6 +4,14 @@ M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
 build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
 adds opt-in service APIs documented in [API semantics](api.md).
 
+Source candidate **0.1.9** (planned tag `v0.1.9`, unpublished) targets decoding.
+See [parsing/construction/per-call measurements](benchmarking.md#019-decoding)
+and the [full eight-library comparison](benchmarking.md#019-candidate).
+Matched local bulk byte decoding takes 8–11% less time; the larger synthetic body
+12% less and unique-field objects 13% less. Tiny calls and Unicode-heavy bodies
+have little gain. These are serialization measurements on one host, not an
+hs-utils HTTP rerun or a cross-platform speed guarantee.
+
 Version **0.1.8** (tag `v0.1.8`) targets non-ASCII text encoding.
 See the [phase profiles and matched Unicode results](benchmarking.md#018-unicode-encoding)
 and [fresh eight-library comparison](benchmarking.md#018-candidate).
@@ -22,7 +30,7 @@ on CPython 3.15 and 3.12, plus a fresh full-suite comparison.
 
 For a quick comparison across eight libraries, see the
 [README](../README.md#speed-and-memory) and its
-[0.1.8 candidate report](benchmarking.md#018-candidate).
+[0.1.9 candidate report](benchmarking.md#019-candidate).
 Released **0.1.4** (tag `v0.1.4`) has a focused
 [response-encoding comparison](benchmarking.md#014-response-encoding),
 including the unused-option overhead fix and the measured ASCII bottleneck.

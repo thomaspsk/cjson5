@@ -1,0 +1,499 @@
+{
+  "package_version": "0.1.9",
+  "planned_tag": "v0.1.9",
+  "publication": "pending",
+  "metadata_redacted": true,
+  "method": "Actual native parser, compact conversion and native decode; six ASCII/unescaped fixtures, strict JSON, five calibrated alternating phase-order samples. Input/fixture construction excluded.",
+  "limits": "Construction includes result cleanup; parsing includes native arena destruction. Native decode includes input checks and Python cleanup, excluding facade/extension dispatch. Phase sums are diagnostic. Before uses frozen 0.1.8 source with 0.1.9 metadata. Driver supplies the same ASCII proof as production in the candidate.",
+  "harness_sha256": {
+    "benchmarks/decoder_phases.cpp": "ae85285c0a31ad52e9dc30793a8e7e831b85a89eb6a7ddf06d12b292eab60ecf",
+    "benchmarks/build_decoder_phases.py": "b1ff399847e2079ce4d9c6cf5458f7037df08d84584db9bddbc4ae8b2ae04d55",
+    "benchmarks/decoding.py": "2079feaa16a754af340082a3d4560225f673f41a3fe7286155f918fbba051502"
+  },
+  "stages": {
+    "before": {
+      "binary_sha256": "61a25a74a944195702f0ae4e69afdbddc1cec2ddc3e0d5f107ce5170cd2e4976",
+      "build_log_sha256": "4460e86f7a0e0b57d073b37f05f9e8b117f7faeb509c84f120e9ab10e712497d",
+      "ascii_construction": false,
+      "source_hashes": {
+        "src/cjson5/__init__.py": "a219789534b14d5f47a348be5413a125b4ce1701c5fda8f3d7e181fcd4af23ee",
+        "src/cjson5/__init__.pyi": "d188c17dfc90199ca5ad2225b0d279131ecfc2b3562d14d1ba2c889597fc8cbd",
+        "src/cjson5/_async.py": "2c8ba9e16a1e2abf8c08f851a6df75dbc26530002bbec925fcb4ded415353f69",
+        "src/cjson5/_encoder.py": "c12c7f410591a50a63b240ccd99307128c20ebd3cffeec79d925f091940fffb4",
+        "src/native/async.cpp": "452703f20e36d71c77c918ad0f6829f5c41662567d2f50bc3b4e407b6b423a14",
+        "src/native/encoder.cpp": "75d60f0ec2abd21bce01958caab7149a964bc78adcd1ca1333f125c63545924a",
+        "src/native/encoder.hpp": "2b0fc34e25f301161723f7a4420367887ee466059476bd4549f224afbed2d12e",
+        "src/native/parser.cpp": "cd0f5785c12c229a18bf6d600040bd6a0f9ea301e7124a29f89b4c7bd8d0ceae",
+        "src/native/parser.hpp": "2a0d6bda41c2dd28155a1501d84f2691523c2e8f2d898461995ce6469cf9061e",
+        "src/native/python.cpp": "633f4caba59a7f964f19c133c01970b85a13b6503ef25441d57a601e8275b797",
+        "src/native/unicode.hpp": "472d23e22e3627a0946a661321253680dcf7b2ccab172891b158d9173d350c25"
+      },
+      "results": [
+        {
+          "case": "tiny",
+          "bytes": 20,
+          "nodes": 5,
+          "phases": {
+            "parsing": {
+              "loops": 234863,
+              "samples_us": [
+                0.212327,
+                0.20946,
+                0.20846,
+                0.209658,
+                0.208538
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 267462,
+              "samples_us": [
+                0.184911,
+                0.181298,
+                0.184153,
+                0.18315,
+                0.182078
+              ]
+            },
+            "native_decode_and_cleanup": {
+              "loops": 117229,
+              "samples_us": [
+                0.420964,
+                0.421271,
+                0.419042,
+                0.42279,
+                0.41932
+              ]
+            }
+          }
+        },
+        {
+          "case": "bulk",
+          "bytes": 167291,
+          "nodes": 3801,
+          "phases": {
+            "parsing": {
+              "loops": 612,
+              "samples_us": [
+                83.8625,
+                83.4359,
+                83.1493,
+                82.791,
+                83.4658
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 465,
+              "samples_us": [
+                105.584,
+                105.175,
+                104.511,
+                104.051,
+                105.161
+              ]
+            },
+            "native_decode_and_cleanup": {
+              "loops": 248,
+              "samples_us": [
+                200.639,
+                201.395,
+                199.385,
+                200.33,
+                199.138
+              ]
+            }
+          }
+        },
+        {
+          "case": "large",
+          "bytes": 1674891,
+          "nodes": 38001,
+          "phases": {
+            "parsing": {
+              "loops": 60,
+              "samples_us": [
+                831.737,
+                837.146,
+                832.14,
+                835.072,
+                830.298
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 45,
+              "samples_us": [
+                1108.01,
+                1115.35,
+                1096.74,
+                1111.55,
+                1109.2
+              ]
+            },
+            "native_decode_and_cleanup": {
+              "loops": 23,
+              "samples_us": [
+                2064.89,
+                2059.65,
+                2030.89,
+                2039.73,
+                2053.62
+              ]
+            }
+          }
+        },
+        {
+          "case": "integers",
+          "bytes": 108891,
+          "nodes": 20001,
+          "phases": {
+            "parsing": {
+              "loops": 134,
+              "samples_us": [
+                366.139,
+                365.634,
+                368.299,
+                363.246,
+                362.652
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 122,
+              "samples_us": [
+                409.246,
+                409.96,
+                407.494,
+                408.62,
+                401.814
+              ]
+            },
+            "native_decode_and_cleanup": {
+              "loops": 62,
+              "samples_us": [
+                781.402,
+                786.879,
+                776.95,
+                782.631,
+                775.41
+              ]
+            }
+          }
+        },
+        {
+          "case": "floats",
+          "bytes": 156121,
+          "nodes": 20001,
+          "phases": {
+            "parsing": {
+              "loops": 122,
+              "samples_us": [
+                411.871,
+                420.441,
+                422.182,
+                410.236,
+                412.12
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 95,
+              "samples_us": [
+                525.805,
+                531.168,
+                532.079,
+                526.446,
+                528.369
+              ]
+            },
+            "native_decode_and_cleanup": {
+              "loops": 53,
+              "samples_us": [
+                946.989,
+                951.244,
+                957.179,
+                949.756,
+                958.002
+              ]
+            }
+          }
+        },
+        {
+          "case": "unique",
+          "bytes": 45781,
+          "nodes": 6001,
+          "phases": {
+            "parsing": {
+              "loops": 515,
+              "samples_us": [
+                96.4735,
+                97.5497,
+                97.9427,
+                96.6397,
+                97.3122
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 199,
+              "samples_us": [
+                253.719,
+                253.436,
+                255.524,
+                257.71,
+                254.723
+              ]
+            },
+            "native_decode_and_cleanup": {
+              "loops": 143,
+              "samples_us": [
+                352.361,
+                350.684,
+                359.527,
+                356.125,
+                354.891
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "after": {
+      "binary_sha256": "4f86fa0b27cb08c983f6bb2437215a402cdebcdcdf021dd8a306adc97864b81e",
+      "build_log_sha256": "d82a08ddc12b065f580f02cf517c861ad7daa63b6526e7e6ce4097515ca94a9d",
+      "ascii_construction": true,
+      "source_hashes": {
+        "src/cjson5/__init__.py": "a219789534b14d5f47a348be5413a125b4ce1701c5fda8f3d7e181fcd4af23ee",
+        "src/cjson5/__init__.pyi": "d188c17dfc90199ca5ad2225b0d279131ecfc2b3562d14d1ba2c889597fc8cbd",
+        "src/cjson5/_async.py": "2c8ba9e16a1e2abf8c08f851a6df75dbc26530002bbec925fcb4ded415353f69",
+        "src/cjson5/_encoder.py": "c12c7f410591a50a63b240ccd99307128c20ebd3cffeec79d925f091940fffb4",
+        "src/native/async.cpp": "452703f20e36d71c77c918ad0f6829f5c41662567d2f50bc3b4e407b6b423a14",
+        "src/native/encoder.cpp": "75d60f0ec2abd21bce01958caab7149a964bc78adcd1ca1333f125c63545924a",
+        "src/native/encoder.hpp": "2b0fc34e25f301161723f7a4420367887ee466059476bd4549f224afbed2d12e",
+        "src/native/parser.cpp": "9278f9998ba40c94a6398f45d9d4fdacd9734bbd12bd92b3965d419afafe1a90",
+        "src/native/parser.hpp": "2a0d6bda41c2dd28155a1501d84f2691523c2e8f2d898461995ce6469cf9061e",
+        "src/native/python.cpp": "eb13ec68c9b7afe4275ab2cc693f6c744811bb1980703f09d592f0e9eedce970",
+        "src/native/unicode.hpp": "472d23e22e3627a0946a661321253680dcf7b2ccab172891b158d9173d350c25"
+      },
+      "results": [
+        {
+          "case": "tiny",
+          "bytes": 20,
+          "nodes": 5,
+          "phases": {
+            "parsing": {
+              "loops": 249920,
+              "samples_us": [
+                0.19982,
+                0.201061,
+                0.201395,
+                0.199819,
+                0.200166
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 272681,
+              "samples_us": [
+                0.185861,
+                0.187949,
+                0.186415,
+                0.184916,
+                0.185628
+              ]
+            },
+            "native_decode_and_cleanup": {
+              "loops": 117988,
+              "samples_us": [
+                0.41238,
+                0.414682,
+                0.420183,
+                0.414253,
+                0.416426
+              ]
+            }
+          }
+        },
+        {
+          "case": "bulk",
+          "bytes": 167291,
+          "nodes": 3801,
+          "phases": {
+            "parsing": {
+              "loops": 659,
+              "samples_us": [
+                75.3063,
+                75.2427,
+                75.462,
+                74.6541,
+                75.4093
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 541,
+              "samples_us": [
+                92.1597,
+                91.8585,
+                92.434,
+                91.7431,
+                91.5064
+              ]
+            },
+            "native_decode_and_cleanup": {
+              "loops": 282,
+              "samples_us": [
+                177.907,
+                176.508,
+                178.107,
+                178.76,
+                177.479
+              ]
+            }
+          }
+        },
+        {
+          "case": "large",
+          "bytes": 1674891,
+          "nodes": 38001,
+          "phases": {
+            "parsing": {
+              "loops": 68,
+              "samples_us": [
+                749.133,
+                748.878,
+                760.599,
+                758.735,
+                751.222
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 50,
+              "samples_us": [
+                1005.02,
+                1013.15,
+                1035.61,
+                1020.86,
+                1019.06
+              ]
+            },
+            "native_decode_and_cleanup": {
+              "loops": 27,
+              "samples_us": [
+                1858.56,
+                1886.52,
+                1907.9,
+                1914.08,
+                1885.09
+              ]
+            }
+          }
+        },
+        {
+          "case": "integers",
+          "bytes": 108891,
+          "nodes": 20001,
+          "phases": {
+            "parsing": {
+              "loops": 149,
+              "samples_us": [
+                336.319,
+                335.863,
+                333.112,
+                336.853,
+                335.083
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 124,
+              "samples_us": [
+                407.039,
+                408.772,
+                407.347,
+                407.995,
+                405.45
+              ]
+            },
+            "native_decode_and_cleanup": {
+              "loops": 66,
+              "samples_us": [
+                752.173,
+                755.701,
+                756.493,
+                759.83,
+                742.037
+              ]
+            }
+          }
+        },
+        {
+          "case": "floats",
+          "bytes": 156121,
+          "nodes": 20001,
+          "phases": {
+            "parsing": {
+              "loops": 136,
+              "samples_us": [
+                371.952,
+                371.962,
+                371.733,
+                374.894,
+                373.589
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 92,
+              "samples_us": [
+                535.833,
+                536.563,
+                534.743,
+                543.742,
+                537.513
+              ]
+            },
+            "native_decode_and_cleanup": {
+              "loops": 53,
+              "samples_us": [
+                915.185,
+                907.429,
+                919.284,
+                923.643,
+                914.84
+              ]
+            }
+          }
+        },
+        {
+          "case": "unique",
+          "bytes": 45781,
+          "nodes": 6001,
+          "phases": {
+            "parsing": {
+              "loops": 592,
+              "samples_us": [
+                81.6372,
+                82.4352,
+                81.9434,
+                82.7629,
+                83.9373
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 227,
+              "samples_us": [
+                220.578,
+                220.443,
+                219.382,
+                221.879,
+                223.933
+              ]
+            },
+            "native_decode_and_cleanup": {
+              "loops": 163,
+              "samples_us": [
+                304.97,
+                304.792,
+                304.901,
+                305.72,
+                309.917
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

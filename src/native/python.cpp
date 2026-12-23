@@ -118,8 +118,18 @@ template<class Char>
 class StringCache {
     struct Slot { cjson5::BasicTextView<Char> text{}; Owned value; };
     Slot slots[64];
+    const bool ascii;
 public:
+    explicit StringCache(bool known_ascii = false) : ascii(known_ascii) {}
     Owned make(cjson5::BasicTextView<Char> text) {
+        // The caller proves ASCII for the complete unescaped input. Escaped
+        // spans and Latin-1/wider input retain the width-checking constructor.
+        // Keep CPython's empty/single-character reuse for those small strings.
+        if (sizeof(Char) == 1 && ascii && text.size > 1) {
+            Owned result(PyUnicode_New(static_cast<Py_ssize_t>(text.size), 127));
+            if (result) std::memcpy(PyUnicode_1BYTE_DATA(result.get()), text.data, text.size);
+            return result;
+        }
         return unicode(text);
     }
     std::size_t probes = 0, hits = 0;
@@ -155,13 +165,14 @@ public:
 
 template<class Char>
 PyObject* convert_compact(const cjson5::CompactDocument<Char>& doc, DecodePolicy& policy,
-                          cjson5::BasicTextView<Char> input, bool unicode_values = sizeof(Char) > 1) {
+                          cjson5::BasicTextView<Char> input, bool unicode_values = sizeof(Char) > 1,
+                          bool ascii_strings = false) {
     using cjson5::Kind;
     if (doc.raw_separator != std::u32string::npos &&
         !callback(policy, "warning", Py_None, doc.raw_separator)) return nullptr;
     struct Frame { Owned container, key; std::size_t remaining; };
     std::vector<Frame> stack;
-    StringCache<Char> strings;
+    StringCache<Char> strings(ascii_strings);
     std::unique_ptr<StringCache<Char>> values;
     if (unicode_values && doc.nodes.size() >= 64) values.reset(new StringCache<Char>);
     Owned result;
@@ -351,7 +362,8 @@ PyObject* decode_impl(PyObject* input, Py_ssize_t depth, PyObject* policy_arg,
                 }
                 const bool unicode_values = !binary && !PyUnicode_IS_ASCII(source_input);
                 if (escaped) return convert_compact(compact, policy, {compact.source.data(), compact.source.size()}, unicode_values);
-                return convert_compact(compact, policy, {data, size}, unicode_values);
+                return convert_compact(compact, policy, {data, size}, unicode_values,
+                                       binary || PyUnicode_IS_ASCII(source_input));
             } catch (const cjson5::RequiresUnicode&) {
                 // A bounded representation hint avoids allocating a full BMP
                 // copy for common ASCII documents with early astral escapes.

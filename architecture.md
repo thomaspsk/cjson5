@@ -63,6 +63,16 @@ low-reuse value workloads discard that cache. A bounded lookahead after a narrow
 retry can skip BMP allocation for early astral escapes; it chooses storage only
 and never changes grammar validation.
 
+Version **0.1.9** (planned tag `v0.1.9`, unpublished) constructs multi-character
+ASCII strings with `PyUnicode_New` and copies their validated spans directly.
+This proof is supplied only for a complete, unescaped source known to be ASCII:
+binary normalization validates bytes, and Python's ASCII flag validates text.
+Escaped/Latin-1/wider documents keep the width-checking constructors; empty and
+single-character strings retain CPython's reuse. Span bounds, per-call caches,
+owned input, GIL-held object construction and initialized list slots remain intact.
+Object keys, intervening trivia, colon and value are consumed as one parser
+production, with the same EOF checks and source/cancellation accounting.
+
 The shared native parser selects a JSON5 or strict-JSON template instance once
 per parse, across compact, general and async paths. The grammar implementation
 is shared; mode checks fold out of its inner scanner loops. It restricts scanner productions without rewriting input
