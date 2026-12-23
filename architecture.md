@@ -63,7 +63,7 @@ low-reuse value workloads discard that cache. A bounded lookahead after a narrow
 retry can skip BMP allocation for early astral escapes; it chooses storage only
 and never changes grammar validation.
 
-Version **0.1.9** (planned tag `v0.1.9`, unpublished) constructs multi-character
+Version **0.1.9** (tag `v0.1.9`) constructs multi-character
 ASCII strings with `PyUnicode_New` and copies their validated spans directly.
 This proof is supplied only for a complete, unescaped source known to be ASCII:
 binary normalization validates bytes, and Python's ASCII flag validates text.

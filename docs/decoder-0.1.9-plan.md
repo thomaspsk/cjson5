@@ -1,6 +1,7 @@
 # 0.1.9 decoding optimization
 
-Planned tag `v0.1.9`; unpublished. Scope: measure parsing, Python object
+Released as tag `v0.1.9`; [publication evidence](releasing.md#published-stable-release--019)
+records the completed release gates. Original implementation scope: measure parsing, Python object
 construction/cleanup and per-call overhead, then optimize measured costs without
 changing public syntax, conversion policies or runtime support.
 
@@ -30,5 +31,5 @@ Acceptance covers SYN-01–08, DEC-01–12, ERR-01/02, SAFE-01–04, ASY-03–08
 
 Encoder policy and type support remain outside this implementation scope.
 The subsequent maintainer request authorizes commit/PR, CI fixes, merge and
-publication using the release runbook. Remote CI/platform claims remain
-pending until actually exercised.
+publication using the release runbook. The completed tagged matrix and both
+index installation suites are recorded separately from local benchmark evidence.
