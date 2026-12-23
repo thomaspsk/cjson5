@@ -62,8 +62,8 @@ def render(report, report_path, version):
              f'(tag name `v{version}`) was measured from source commit `{commit[:7]}`.',
              'Publication status is recorded in [installation and release status](#installation-and-release-status).',
              'Each encode produces compact UTF-8 bytes. This cross-library harness',
-             'retains its text-to-UTF-8 adapter for cjson5; direct `dumps_bytes`',
-             'and native types are measured separately above.', '',
+             'retains its text-to-UTF-8 adapter for cjson5. The benchmark guide',
+             'separately records direct `dumps_bytes` and native-type workloads.', '',
              '| Library | Decode | Decode peak | Decoded size | Encode | Encode peak |',
              '| --- | ---: | ---: | ---: | ---: | ---: |']
     def mib(value):

@@ -1,0 +1,306 @@
+{
+  "package_version": "0.1.9",
+  "planned_tag": "v0.1.9",
+  "publication": "pending",
+  "metadata_redacted": true,
+  "method": "macOS sample, separate four-second / one-millisecond profiles of bulk strict-byte API decoding. No overlapping builds/tests/timings.",
+  "limits": "Self-sample distributions diagnose work, not elapsed speed ratios.",
+  "profiles": {
+    "before": {
+      "raw_sha256": "ee3f91ebacd040e0ef787c6b16312f3a15226c23f5717ae6a8f3bf16ab199e6f",
+      "extension_sha256": "f89c2dbac8215432a45f13cccd842ebf11066eea72f0a5a197de94f278a900ba",
+      "fixture_sha256": "f78d43be3337e0b28121248f7861a922858b2e2b64ddf6256f1897880a827f50",
+      "harness_sha256": "2079feaa16a754af340082a3d4560225f673f41a3fe7286155f918fbba051502",
+      "top_self_samples": [
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char>, true>::string()",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 341
+        },
+        {
+          "symbol": "_platform_memchr",
+          "image": "libsystem_platform.dylib",
+          "samples": 269
+        },
+        {
+          "symbol": "(anonymous namespace)::convert_compact<char>(cjson5::CompactDocument<char> const&, (anonymous namespace)::DecodePolicy&, cjson5::BasicTextView<char>, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 198
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char>, true>::run()",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 185
+        },
+        {
+          "symbol": "_tlv_get_addr",
+          "image": "libdyld.dylib",
+          "samples": 168
+        },
+        {
+          "symbol": "PyUnicode_FromKindAndData",
+          "image": "libpython3.15.dylib",
+          "samples": 152
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char>, true>::trivia()",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 150
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char>, true>::value()",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 124
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::record<char>(cjson5::CompactDocument<char>&, cjson5::ParsedNode const&, cjson5::(anonymous namespace)::InputView<char>)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 113
+        },
+        {
+          "symbol": "(anonymous namespace)::StringCache<char>::get(cjson5::BasicTextView<char>)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 99
+        },
+        {
+          "symbol": "(anonymous namespace)::decode_impl(_object*, long, _object*, _object*, _object*, bool, bool, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 87
+        },
+        {
+          "symbol": "_platform_memcmp",
+          "image": "libsystem_platform.dylib",
+          "samples": 86
+        },
+        {
+          "symbol": "_platform_memmove",
+          "image": "libsystem_platform.dylib",
+          "samples": 71
+        },
+        {
+          "symbol": "unicodekeys_lookup_unicode",
+          "image": "libpython3.15.dylib",
+          "samples": 52
+        },
+        {
+          "symbol": "insert_combined_dict",
+          "image": "libpython3.15.dylib",
+          "samples": 50
+        },
+        {
+          "symbol": "_Py_dict_lookup",
+          "image": "libpython3.15.dylib",
+          "samples": 41
+        },
+        {
+          "symbol": "setitem_take2_lock_held",
+          "image": "libpython3.15.dylib",
+          "samples": 39
+        },
+        {
+          "symbol": "_PyObject_Free",
+          "image": "libpython3.15.dylib",
+          "samples": 28
+        },
+        {
+          "symbol": "dictkeys_decref",
+          "image": "libpython3.15.dylib",
+          "samples": 28
+        },
+        {
+          "symbol": "insertdict",
+          "image": "libpython3.15.dylib",
+          "samples": 28
+        },
+        {
+          "symbol": "_xzm_free_main",
+          "image": "libsystem_malloc.dylib",
+          "samples": 27
+        },
+        {
+          "symbol": "build_indices_unicode",
+          "image": "libpython3.15.dylib",
+          "samples": 26
+        },
+        {
+          "symbol": "PyUnicode_New",
+          "image": "libpython3.15.dylib",
+          "samples": 25
+        },
+        {
+          "symbol": "siphash13",
+          "image": "libpython3.15.dylib",
+          "samples": 25
+        },
+        {
+          "symbol": "_platform_memset",
+          "image": "libsystem_platform.dylib",
+          "samples": 21
+        },
+        {
+          "symbol": "_xzm_xzone_malloc_tiny",
+          "image": "libsystem_malloc.dylib",
+          "samples": 17
+        },
+        {
+          "symbol": "DYLD-STUB$$memchr",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 16
+        },
+        {
+          "symbol": "_free",
+          "image": "libsystem_malloc.dylib",
+          "samples": 16
+        }
+      ]
+    },
+    "after": {
+      "raw_sha256": "9568c8192c878b08b195ba0793fa990c4d9dbf84cdccf7d6a4b2e12d45ad4eb9",
+      "extension_sha256": "6d82b40c09a9d3d872e73ae89869d985e69898f528891c2abb4b276959a7d48d",
+      "fixture_sha256": "f78d43be3337e0b28121248f7861a922858b2e2b64ddf6256f1897880a827f50",
+      "harness_sha256": "2079feaa16a754af340082a3d4560225f673f41a3fe7286155f918fbba051502",
+      "top_self_samples": [
+        {
+          "symbol": "_platform_memchr",
+          "image": "libsystem_platform.dylib",
+          "samples": 347
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char>, true>::string()",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 344
+        },
+        {
+          "symbol": "(anonymous namespace)::convert_compact<char>(cjson5::CompactDocument<char> const&, (anonymous namespace)::DecodePolicy&, cjson5::BasicTextView<char>, bool, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 233
+        },
+        {
+          "symbol": "_tlv_get_addr",
+          "image": "libdyld.dylib",
+          "samples": 188
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char>, true>::run()",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 131
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char>, true>::value()",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 129
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::record<char>(cjson5::CompactDocument<char>&, cjson5::ParsedNode const&, cjson5::(anonymous namespace)::InputView<char>)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 129
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char>, true>::trivia()",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 114
+        },
+        {
+          "symbol": "(anonymous namespace)::StringCache<char>::get(cjson5::BasicTextView<char>)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 93
+        },
+        {
+          "symbol": "(anonymous namespace)::decode_impl(_object*, long, _object*, _object*, _object*, bool, bool, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 93
+        },
+        {
+          "symbol": "_platform_memmove",
+          "image": "libsystem_platform.dylib",
+          "samples": 90
+        },
+        {
+          "symbol": "_platform_memcmp",
+          "image": "libsystem_platform.dylib",
+          "samples": 79
+        },
+        {
+          "symbol": "_Py_dict_lookup",
+          "image": "libpython3.15.dylib",
+          "samples": 54
+        },
+        {
+          "symbol": "insert_combined_dict",
+          "image": "libpython3.15.dylib",
+          "samples": 51
+        },
+        {
+          "symbol": "unicodekeys_lookup_unicode",
+          "image": "libpython3.15.dylib",
+          "samples": 48
+        },
+        {
+          "symbol": "insertdict",
+          "image": "libpython3.15.dylib",
+          "samples": 41
+        },
+        {
+          "symbol": "_PyObject_Free",
+          "image": "libpython3.15.dylib",
+          "samples": 37
+        },
+        {
+          "symbol": "siphash13",
+          "image": "libpython3.15.dylib",
+          "samples": 36
+        },
+        {
+          "symbol": "dictkeys_decref",
+          "image": "libpython3.15.dylib",
+          "samples": 33
+        },
+        {
+          "symbol": "_xzm_free_main",
+          "image": "libsystem_malloc.dylib",
+          "samples": 31
+        },
+        {
+          "symbol": "build_indices_unicode",
+          "image": "libpython3.15.dylib",
+          "samples": 24
+        },
+        {
+          "symbol": "_platform_memset",
+          "image": "libsystem_platform.dylib",
+          "samples": 23
+        },
+        {
+          "symbol": "setitem_take2_lock_held",
+          "image": "libpython3.15.dylib",
+          "samples": 22
+        },
+        {
+          "symbol": "DYLD-STUB$$memcmp",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 19
+        },
+        {
+          "symbol": "_Py_Dealloc",
+          "image": "libpython3.15.dylib",
+          "samples": 19
+        },
+        {
+          "symbol": "DYLD-STUB$$memchr",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 18
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char>, true>::word<5ul>(char32_t const (&) [5ul])",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 16
+        },
+        {
+          "symbol": "PyDict_SetItem",
+          "image": "libpython3.15.dylib",
+          "samples": 15
+        }
+      ]
+    }
+  }
+}

@@ -27,6 +27,12 @@ historical reports do not establish support for an untested runtime or platform.
 
 ## Known limits and follow-up work
 
+- Source candidate **0.1.9** (planned tag `v0.1.9`, unpublished) targets
+  decoding construction and parser dispatch. Its
+  [measurements](benchmarking.md#019-decoding) and
+  [full comparison](benchmarking.md#019-candidate) distinguish local evidence
+  from pending tagged runtime/platform and package-index verification.
+
 - Version **0.1.8** (tag `v0.1.8`) optimizes native-width Unicode
   text output after profiling the complete UTF-8 round trip. Its
   [Unicode evidence](benchmarking.md#018-unicode-encoding) records matched

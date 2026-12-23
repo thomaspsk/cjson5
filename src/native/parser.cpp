@@ -6,7 +6,7 @@
 
 namespace cjson5 {
 namespace {
-enum class Phase { first, key, colon, value, comma };
+enum class Phase { first, key, comma };
 struct Frame { ParsedNode node; Phase phase; Key pending; std::size_t slot; };
 
 template<class Char> class InputView {
@@ -399,17 +399,20 @@ public:
                 if (object) {
                     const auto start = pos;
                     stack.back().pending = {start, key()};
-                    stack.back().phase = Phase::colon;
+                    // A member's key, colon and value form one production.
+                    // Preserve trivia/EOF checks without revisiting the outer
+                    // state dispatch twice for every object member.
+                    trivia();
+                    if (pos == source.size()) throw ParseError("Unclosed container", pos);
+                    if (!take(U':')) throw ParseError("Expected ':'", pos);
+                    trivia();
+                    if (pos == source.size()) throw ParseError("Unclosed container", pos);
+                    stack.back().phase = Phase::comma;
+                    value();
                 } else {
                     stack.back().phase = Phase::comma;
                     value();
                 }
-            } else if (phase == Phase::colon) {
-                if (!take(U':')) throw ParseError("Expected ':'", pos);
-                stack.back().phase = Phase::value;
-            } else if (phase == Phase::value) {
-                stack.back().phase = Phase::comma;
-                value();
             } else {
                 if (c == end) close();
                 else if (take(U',')) stack.back().phase = Phase::key;

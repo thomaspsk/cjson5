@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.9 — planned, unpublished (tag `v0.1.9`)
+
+- Profile parsing, Python object construction/cleanup and per-call overhead.
+- Build proven unescaped ASCII strings directly without redundant Unicode
+  width scans; escaped and non-ASCII input retain checked constructors.
+- Consume each object member in one parser production while preserving trivia,
+  EOF diagnostics, syntax-before-hooks, limits, ordering and cancellation.
+- Add ASCII/fallback, callback reentry/GC/exception and object-production checks;
+  retain matched measurements and refresh the full eight-library README table.
+
+Tagged platform verification and publication remain pending.
+
 ## 0.1.8 — PyPI stable release
 
 - Profile Unicode traversal, native rendering and Python result construction;
