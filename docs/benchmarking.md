@@ -1,7 +1,7 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-Source candidate **0.1.9** (planned tag `v0.1.9`, unpublished) has
+Released **0.1.9** (tag `v0.1.9`) has
 [decoder measurements](#019-decoding) and a
 [fresh full comparison](#019-candidate) supplying the current README.
 Released **0.1.8** (tag `v0.1.8`) has
@@ -30,7 +30,8 @@ also covers async calls and how to choose limits for your own data.
 
 ## 0.1.9 decoding
 
-Planned tag `v0.1.9`; unpublished. See the
+**Released as tag `v0.1.9`.** Publication and tagged verification are recorded in
+[release evidence](releasing.md#published-stable-release--019). See the
 [scope and acceptance plan](decoder-0.1.9-plan.md).
 
 The [frozen API harness](../benchmarks/decoding.py) covers ten fixtures and
@@ -130,8 +131,9 @@ test allocation failure or establish other-platform support.
 
 The [verification record](../benchmarks/results/decoding-0.1.9-verification.json)
 retains tested identities, log digests and local artifact hashes, including final
-README metadata validation. Tagged portable-wheel/runtime CI and publication are
-pending. Source/benchmark code did not change after timing.
+README metadata validation. The tagged portable-wheel/runtime matrix and both
+five-architecture index suites passed; see [release evidence](releasing.md#published-stable-release--019).
+Source/benchmark code did not change after timing.
 
 Reproduce after setting project.version and forcing a build:
 
@@ -154,7 +156,7 @@ has not rerun that HTTP workload.
 
 ## 0.1.9 candidate
 
-Planned tag `v0.1.9`; unpublished. The fresh full default suite uses eight
+**Released as tag `v0.1.9`.** The pre-publication full default suite uses eight
 pinned libraries, 100,000-value fixtures, five timing rounds (50 ms batches) and
 three isolated memory probes per row. All 368 rows supply the
 [current README](../README.md#019-comparison).
@@ -177,8 +179,8 @@ JSON5/Unicode/escaped/numeric rows and raw memory samples remain in the report.
 
 References are stdlib json 3.15.3, MeteorJSON/orjson 3.13.0, ujson 6.1.0,
 python-rapidjson 1.26, msgspec 0.23.0 and pyjson5 2.0.1. Publication, portable-wheel
-and tagged runtime verification remain pending; see
-[candidate evidence](releasing.md#planned-stable-release--019).
+and tagged runtime verification passed; see
+[release evidence](releasing.md#published-stable-release--019).
 
 
 ## 0.1.8 Unicode encoding
@@ -1186,7 +1188,7 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-21 | 0.1.5 preparation at `c63df55`, released as tag `v0.1.5` | 3.15.3 | All seven pinned references; full 368-row suite | [Historical 0.1.5 results](#015-candidate) |
 | 2026-12-21 | 0.1.6 candidate working diff on `7ac862b`, planned tag `v0.1.6` | 3.15.3 | All seven pinned references; full 368-row suite and mixed-graph cases | [Historical 0.1.6 results](#016-candidate) |
 | 2026-12-22 | 0.1.7 candidate working diff on `0e3804d`, planned tag `v0.1.7`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and baseline encoder profiling | [Historical 0.1.7 results](#017-candidate) |
-| 2026-12-22 | 0.1.8 candidate working diff on `8a437a0`, planned tag `v0.1.8`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and Unicode phase/API profiles, refreshed after the MSVC fix | [Current 0.1.8 results](#018-candidate) |
+| 2026-12-22 | 0.1.8 candidate working diff on `8a437a0`, planned tag `v0.1.8`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and Unicode phase/API profiles, refreshed after the MSVC fix | [Historical 0.1.8 results](#018-candidate) |
 | 2026-12-22 | 0.1.9 candidate working diff on `5bd6a20`, planned tag `v0.1.9`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite, 90 focused API variants and decoder phase/profiles | [Current 0.1.9 results](#019-candidate) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;

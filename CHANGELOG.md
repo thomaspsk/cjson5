@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.9 — planned, unpublished (tag `v0.1.9`)
+## 0.1.9 — PyPI stable release
 
 - Profile parsing, Python object construction/cleanup and per-call overhead.
 - Build proven unescaped ASCII strings directly without redundant Unicode
@@ -10,7 +10,10 @@
 - Add ASCII/fallback, callback reentry/GC/exception and object-production checks;
   retain matched measurements and refresh the full eight-library README table.
 
-Tagged platform verification and publication remain pending.
+The tagged build passed all 32 checks, including all 25 tested portable wheels
+and the sdist. Exact-file TestPyPI rehearsal and PyPI promotion passed all five
+architecture installation suites. Both index file sets and README descriptions
+match the approved manifest. See [release evidence](docs/releasing.md#published-stable-release--019).
 
 ## 0.1.8 — PyPI stable release
 
