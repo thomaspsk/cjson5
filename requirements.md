@@ -77,10 +77,10 @@ including CRLF as a unit. See [ES5 §§7.6 and 7.8.4](https://262.ecma-internati
 | DEC-05 | Preserve arbitrary-size integer values within configured/interpreter limits. Decimal and hex integer spellings produce int; decimal points/exponents produce float. Preserve floating negative zero; integer `-0` becomes 0. | M1 |
 | DEC-06 | Default floating conversion uses Python-compatible binary64 behavior, including overflow to signed infinity and underflow; custom `parse_float` can retain precision. No locale-dependent conversion or silent integer truncation. | M1 |
 | DEC-07 | Expose synchronous numeric/object hooks with the exact token and precedence rules in the API contract. Propagate callback exceptions unchanged. | M1 |
-| DEC-08 | Accept str, bytes and bytearray. Decode binary input as UTF-8/16/32 with BOM/detection rules documented in the API. Reject malformed byte sequences. Never treat embedded NUL as end-of-input. | M1 |
-| DEC-09 | Combine adjacent escaped high/low surrogate pairs into one Python character. Preserve isolated escaped surrogates as Python code points; output must escape them. Do not normalize Unicode strings or keys. | M1 |
+| DEC-08 | Accept str, bytes and bytearray. Decode binary input as UTF-8/16/32 with BOM/detection rules documented in the API. Reject malformed byte sequences with JSON5DecodeError, retaining UnicodeDecodeError as its cause. Never treat embedded NUL as end-of-input. | M1 |
+| DEC-09 | Combine adjacent escaped high/low surrogate pairs into one Python character. Default JSON5 preserves isolated surrogates as Python code points; output must escape them. Strict JSON rejects surrogate code points in decoded input strings/keys before hooks. Do not normalize Unicode strings or keys. | M1/M4 |
 | DEC-10 | Accept raw U+2028/U+2029; emit one `JSON5Warning` per document containing either in a string, with the first occurrence's location. Always escape them when encoding. | M1/M2 |
-| DEC-12 | Opt-in strict_json=True validates JSON syntax before hooks, sharing conversion/limit policies across sync and async; default remains JSON5. | M4 |
+| DEC-12 | Opt-in strict_json=True validates JSON syntax and Unicode scalar string/key values before hooks, sharing conversion/limit policies across sync and async; default remains JSON5. | M4 |
 | DEC-11 | `load` reads one remaining document from the current stream position, returns the decoded value and leaves the caller's stream open. It is not a record-framing API. | M2 |
 
 DEC-03 is a strict JSON5 policy: no undocumented permissive mode. Literal control
@@ -135,7 +135,7 @@ for why worker placement alone is insufficient.
 | ID | Requirement | Due |
 | --- | --- | --- |
 | ERR-01 | Syntax failures raise JSON5DecodeError, a subclass of json.JSONDecodeError, carrying msg/doc/pos/lineno/colno. Positions are decoded Python character indices, never UTF-8 byte offsets. | M1 |
-| ERR-02 | Type/options errors use TypeError/ValueError; bad encodings use UnicodeDecodeError; configured limits use JSON5LimitError; allocation failure uses MemoryError. Preserve OSError and user exceptions. | M1/M2 |
+| ERR-02 | Type/options errors use TypeError/ValueError; bad encodings use JSON5DecodeError with the original UnicodeDecodeError as cause; configured limits use JSON5LimitError; allocation failure uses MemoryError. Preserve OSError and user exceptions, including callback-raised UnicodeDecodeError. | M1/M2 |
 | SAFE-01 | Use explicit lengths, checked arithmetic, bounded indexing, owned native resources and correct Python references. No C++ exception crosses the CPython ABI. | M0 onward |
 | SAFE-02 | Support max_depth=512, max_size=None and max_int_digits=None on decode/encode. Units and failure boundaries are specified in the API. Always prevent native stack exhaustion. | M1/M2 |
 | SAFE-03 | Respect active CPython decimal integer conversion limits by default; apply an explicit project digit cap to hexadecimal as well when requested. Never change interpreter-global limits. | M1/M2 |

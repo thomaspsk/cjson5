@@ -4,6 +4,16 @@ M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
 build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
 adds opt-in service APIs documented in [API semantics](api.md).
 
+Source candidate **0.1.10** (planned tag `v0.1.10`, unpublished) fixes
+malformed-binary error classification and strict-mode surrogate rejection.
+The [API contract](api.md#strict-json-decoding) records the compatibility policy;
+the [fresh full comparison and policy-cost measurements](benchmarking.md#0110-candidate)
+supply the candidate README. Strict Unicode checks add about 4% on the measured
+Unicode body; tiny/ASCII/escaped medians change about 1–2%.
+No new HTTP throughput gain is claimed. The latest hs-utils review reports
+unchanged 0.1.9 endpoint throughput and no non-ASCII decoding gain; these external
+results are kept separate from the historical local microbenchmarks.
+
 Released **0.1.9** (tag `v0.1.9`) optimizes decoding. Publication and tagged
 verification are recorded in [release evidence](releasing.md#published-stable-release--019).
 See [parsing/construction/per-call measurements](benchmarking.md#019-decoding)
@@ -31,7 +41,7 @@ on CPython 3.15 and 3.12, plus a fresh full-suite comparison.
 
 For a quick comparison across eight libraries, see the
 [README](../README.md#speed-and-memory) and its
-[0.1.9 measured report](benchmarking.md#019-candidate).
+[0.1.10 candidate report](benchmarking.md#0110-candidate).
 Released **0.1.4** (tag `v0.1.4`) has a focused
 [response-encoding comparison](benchmarking.md#014-response-encoding),
 including the unused-option overhead fix and the measured ASCII bottleneck.

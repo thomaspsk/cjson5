@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.10 — planned, unpublished (tag `v0.1.10`)
+
+- Raise `JSON5DecodeError` for malformed UTF-8/16/32 input across sync/async
+  decode and stream APIs, retaining the original `UnicodeDecodeError` as cause
+  and reporting decoded diagnostic coordinates, including BOM/chunk boundaries.
+- Reject unpaired surrogate escapes and raw surrogate code points in input
+  strings/keys with `strict_json=True`, before hooks. Valid escaped pairs and
+  default JSON5 surrogate behavior remain supported.
+- Preserve callback/I/O exception identity and arbitrary-size integer precision.
+  Callers previously catching codec errors for malformed bodies should catch
+  `JSON5DecodeError` or `json.JSONDecodeError`; codec details remain in `__cause__`.
+
+Local verification passed all 241 tests on CPython 3.15.3 and 3.11.5, fresh
+wheel/source installs and native/binding ASan/UBSan. The README comparison uses
+a fresh full eight-library report; focused checks measure the validation cost.
+Remote CI, portable wheels and publication remain pending.
+
 ## 0.1.9 — PyPI stable release
 
 - Profile parsing, Python object construction/cleanup and per-call overhead.

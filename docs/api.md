@@ -73,7 +73,9 @@ Identifier and whitespace categories are pinned to Unicode 15.0.0; see
 Text input is used as supplied. Binary input accepts UTF-8, UTF-16 and UTF-32,
 detecting a BOM first (UTF-32 before UTF-16), otherwise using the stdlib-json-style
 leading-byte zero patterns, then defaulting to UTF-8. Decode strictly; malformed
-encodings raise UnicodeDecodeError. Remove an encoding BOM during binary decoding;
+encodings raise `JSON5DecodeError` (also a `json.JSONDecodeError`), with the original
+`UnicodeDecodeError` as `__cause__`. This applies to every decode entry point,
+with or without strict JSON and hooks. Remove an encoding BOM during binary decoding;
 a textual U+FEFF is JSON5 whitespace and remains part of source coordinates.
 No `encoding=` keyword. Unsupported binary encodings must not be guessed from a
 system locale. Snapshot mutable bytearray input before native access.
@@ -110,8 +112,18 @@ points, JSON5 escapes/continuations and raw C0 string controls are rejected with
 warn in this mode. Textual BOMs are rejected; binary encoding detection still
 removes BOMs, as for the JSON5 decoder.
 
-This selects syntax only: duplicate-key policy, hooks, limits, arbitrary-size
-integers, escaped surrogates and numeric overflow behavior remain shared. For
+Strict mode also requires Unicode scalar values in input strings and keys:
+reject isolated escaped surrogates, raw surrogate code points in Python text,
+and mixed raw/escaped surrogate halves. Adjacent escaped high/low pairs combine
+into one scalar and remain accepted. Validation completes before any hooks run.
+This is an interoperability policy beyond JSON's escape grammar; see
+[RFC 8259 §8.2](https://www.rfc-editor.org/rfc/rfc8259#section-8.2).
+Default JSON5
+retains its documented surrogate support. Hook replacement values are not subject
+to additional string validation.
+
+Duplicate-key policy, hooks, limits, arbitrary-size
+integers and numeric overflow behavior remain shared. For
 example `1e9999` is valid JSON syntax and converts to infinity by default.
 `strict_json` is distinct from stdlib `json.loads(strict=...)`, which controls
 raw string controls only.
@@ -275,6 +287,15 @@ point to the second key's opening quote or first identifier character. Because
 JSON5 recognizes more line separators, line numbers intentionally extend stdlib
 JSON's convention. Warn once per document at the first raw separator inside a
 string; warning filters can turn that warning into an exception.
+
+For malformed binary encodings there is no exact decoded source. The error's
+`doc` is diagnostic text decoded with replacement characters, and `pos` points
+to the first malformed sequence in that representation, after BOM removal.
+The original codec error in `__cause__` retains its encoding, byte buffer,
+start/end offsets and reason; a codec may remove a BOM from that byte buffer.
+Replacement decoding is used only to report errors, never to accept a document.
+Exceptions raised by user hooks or stream I/O propagate unchanged, including
+`UnicodeDecodeError`.
 
 ## Async execution and cancellation
 

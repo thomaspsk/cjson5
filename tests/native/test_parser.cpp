@@ -122,6 +122,28 @@ void attempt(const std::u32string& text, bool strict = false) {
 }
 }  // namespace
 int main() {
+    // Strict JSON requires Unicode scalar values; JSON5 keeps its documented
+    // isolated-surrogate policy. Escaped pairs still combine into one scalar.
+    for (const auto spelling : {U"\"\\ud800\"", U"\"\\udfff\"", U"\"\\ud800x\\udc00\""}) {
+        const std::u32string text(spelling);
+        require(cjson5::parse(text).nodes.size() == 1);
+        try { cjson5::parse(text, 512, nullptr, true); require(false); }
+        catch (const cjson5::ParseError& error) { require(error.pos == 1); }
+        attempt(text); attempt(text, true);
+    }
+    for (const auto code : {0xd800u, 0xdbffu, 0xdc00u, 0xdfffu}) {
+        const auto value = U"\"" + std::u32string(1, static_cast<char32_t>(code)) + U"\"";
+        for (const auto& text : {value, U"{" + value + U":0}"}) {
+            require(!cjson5::parse(text).nodes.empty());
+            try { cjson5::parse(text, 512, nullptr, true); require(false); }
+            catch (const cjson5::ParseError& error) { require(error.pos == (text[0] == U'{' ? 2u : 1u)); }
+            attempt(text); attempt(text, true);
+        }
+    }
+    for (const auto text : {U"\"\\ud800\\udc00\"", U"\"\\udbff\\udfff\"", U"\"\U00010000\U0010ffff\""}) {
+        require(cjson5::parse(text, 512, nullptr, true).nodes.size() == 1);
+        attempt(text, true);
+    }
     // Borrowed input need not be NUL-terminated, and Latin-1 identifier scans
     // must never write to it (including on hosts where plain char is signed).
     const char input[] = {'{', static_cast<char>(0xe9), ':', '1', '}'};

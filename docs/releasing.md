@@ -1,5 +1,12 @@
 # PyPI rollout and release runbook
 
+Source candidate **0.1.10** (planned tag `v0.1.10`) is unpublished. It targets
+the two reported decode correctness problems. Local validation and the full
+README comparison are complete; remote CI, portable wheels and package-index
+publication remain pending. The maintainer has authorized merge after green CI
+and publication through the existing TestPyPI/PyPI workflow.
+See the [candidate record](#planned-stable-release--0110).
+
 Stable **0.1.9** is published on [PyPI](https://pypi.org/project/cjson5/0.1.9/)
 and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.9). It optimizes
 ASCII decoding construction and parser dispatch while preserving callback safety
@@ -143,19 +150,19 @@ The SPDX expression describes the existing CC0 project dedication and bundled
 Unicode License v3 data; both original license notices remain included.
 
 1. Complete the [documentation preflight](#documentation-preflight) for
-   `0.1.9`, then merge its preparation PR and any candidate fixes into `main`.
+   `0.1.10`, then merge its preparation PR and any candidate fixes into `main`.
    Published files cannot be replaced; later candidates must use a new version.
 2. Follow [verification setup](verification.md#setup), then retain the checked
    artifacts in a new or empty output directory:
 
    ```sh
-   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.9
+   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.10
    ```
 
 3. Review the green aggregate **CI** check, including its distribution builds.
    PR artifacts are previews and cannot be published. Build failures must be resolved rather
    than silently removing a platform or Python version from the advertised matrix.
-4. Create the new immutable tag `v0.1.9` on the reviewed main commit and push
+4. Create the new immutable tag `v0.1.10` on the reviewed main commit and push
    it. The tag, build-run head and artifact manifest must all identify that same
    commit. Do not move or reuse `v0.1.0rc1`; its current provenance mismatch is
    recorded below. Pushing the new tag starts
@@ -226,9 +233,9 @@ trusted publisher was missing; the maintainer configured it before retrying.
 Do not dispatch another upload of that published version.
 
 After the five production index-install jobs pass, publish GitHub release notes
-from the changelog, marking `0.1.9` as a stable release (candidates are prereleases). Record actual support
+from the changelog, marking `0.1.10` as a stable release (candidates are prereleases). Record actual support
 and publication evidence in this runbook and update the changelog status. Confirm
-the PyPI description matches the README approved before the build. For stable `0.1.9`, publish final release notes and record the completed gates.
+the PyPI description matches the README approved before the build. For stable `0.1.10`, publish final release notes and record the completed gates.
 For later candidates, request installation, compatibility and API feedback.
 
 For a stable release, select an unused version, update `project.version` and the
@@ -251,6 +258,22 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 [SECURITY.md](../SECURITY.md) and [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Release evidence
+
+<a id="planned-stable-release--0110"></a>
+
+### Planned stable release — 0.1.10
+
+Normalize malformed binary input failures to JSON5DecodeError, retaining the
+original UnicodeDecodeError as cause and diagnostic character coordinates.
+Strict mode rejects surrogate code points before hooks; valid escaped pairs
+and default JSON5 behavior remain supported. The [API contract](api.md)
+records compatibility changes. Local verification passed all 241 tests on
+CPython 3.15.3 and 3.11.5, the instrumented binding suite, native ASan/UBSan and
+fresh wheel/source installs. The full README comparison measures this candidate;
+the built sdist README/PKG-INFO and wheel METADATA match the approved README.
+See the [local evidence](../benchmarks/results/decoding-correctness-0.1.10-verification.json).
+PR CI, tagged distributions and publication remain pending.
+
 
 <a id="planned-stable-release--019"></a>
 

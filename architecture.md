@@ -84,14 +84,25 @@ control-character checks; documents containing escapes keep the scalar scanner.
 For default synchronous binary input the binding detects UTF-8/16/32 using the
 same BOM and leading-NUL precedence as `json.detect_encoding`. Ordinary ASCII
 UTF-8 needs no intermediate Python string or codec lookup. Other input is decoded
-strictly by CPython before parsing, preserving UnicodeDecodeError details and
-precedence. Mutable buffers are copied by the facade first. The compact parser
+strictly by CPython before parsing. Source codec failures are wrapped as
+JSON5DecodeError with replacement-text character coordinates and the original
+UnicodeDecodeError as cause. Wrapping occurs only during normalization, before
+policy construction or parsing; user callback/I/O exceptions remain unchanged.
+UTF-8 BOM removal in a codec's error buffer is accounted for when locating the
+failure. Mutable buffers are copied by the facade first. The compact parser
 borrows immutable unescaped Latin-1 input during parsing and conversion, avoiding
 a full native source copy. The native entry checks that the source has no
 backslashes before using this read-only path. Escaped documents retain an owned
 native source for in-place unescaping. Call arguments and owned normalized text
 keep the input alive, including on failure. Source offsets remain Python character indices.
 Syntax, depth and integer limit errors still carry decoded text.
+
+Source candidate **0.1.10** (planned tag `v0.1.10`, unpublished) also checks
+strict-mode string/key scalars in the shared scanner. Unpaired escapes are
+rejected after attempted adjacent escaped-pair combination and before a width
+retry. Raw surrogate code points are rejected in both the unescaped wide scan
+and scalar escape scan. JSON5 instantiations retain their surrogate policy;
+all strict input validation still precedes Python hooks, including async workers.
 
 The default synchronous entry points use vectorcall rather than packing/parsing
 the full option tuple. The decoder creates its Python policy only on the first

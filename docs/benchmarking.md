@@ -1,9 +1,11 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
+Source candidate **0.1.10** (planned tag `v0.1.10`, unpublished) has
+[local correctness and comparison evidence](#0110-candidate).
 Released **0.1.9** (tag `v0.1.9`) has
 [decoder measurements](#019-decoding) and a
-[fresh full comparison](#019-candidate) supplying the current README.
+[historical full comparison](#019-candidate).
 Released **0.1.8** (tag `v0.1.8`) has
 [Unicode encoder evidence](#018-unicode-encoding) and a
 [historical full comparison](#018-candidate).
@@ -27,6 +29,72 @@ separately labelled.
 You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
 also covers async calls and how to choose limits for your own data.
+
+## 0.1.10 candidate
+
+Planned tag `v0.1.10`; unpublished. This patch fixes decode correctness:
+malformed binary input now raises JSON5DecodeError with the original codec error
+as cause, and strict mode validates input string/key scalars before hooks.
+Default JSON5 surrogate behavior and callback/I/O exception identity are retained.
+The [API contract](api.md#strict-json-decoding) describes the compatibility change.
+
+The [fresh full report](../benchmarks/results/v0.1.10-2026-12-23.json) measures
+the 0.1.10 working diff based on `4fc2e70`, built before timing with the candidate
+version already set. All eight pinned libraries, 368 rows, 100,000-value fixtures,
+five timing rounds, 50 ms targets and three independent memory probes are included.
+All input/output fingerprints match the retained 0.1.9 report across all five samples.
+The source/build/harness snapshot remained unchanged. Encoder code/policy is unchanged.
+
+For nested records as UTF-8 bytes, cjson5 takes
+9.47 ms, versus MeteorJSON's
+6.49 ms and stdlib json's 12.16 ms.
+The full suite uses default JSON5 decoding; strict validation is measured separately below.
+Peak RSS is a whole-process observation, not a matched memory delta or a uniform limit.
+
+### Valid-input cost of the correctness policies
+
+Matched local source builds of 0.1.9 and the 0.1.10 candidate use the
+[same reproducible harness](../benchmarks/decode_validation.py) and frozen 0.1.9
+workloads. Each version has seven calibrated rounds, 50 ms targets and alternating
+fixture order; input construction and oracle validation are outside timing.
+These are valid inputs, measured on CPython 3.15.3 / macOS arm64 / M1 Max 64 GiB.
+
+| Strict JSON byte input | Rebuilt 0.1.9 | 0.1.10 candidate | Time change |
+| --- | ---: | ---: | ---: |
+| Tiny response | 0.682 µs | 0.687 µs | +0.8% |
+| 200-entity ASCII body | 179.076 µs | 182.931 µs | +2.2% |
+| Body with escapes | 193.330 µs | 195.387 µs | +1.1% |
+| Body with Unicode | 304.377 µs | 315.524 µs | +3.7% |
+
+The new strict scalar checks cost about 4% on this Unicode workload; tiny, ASCII
+and escaped-body medians change about 1–2%. These sequential version runs on one
+host do not establish an HTTP throughput change or a cross-platform guarantee.
+[Before](../benchmarks/results/decode-validation-0.1.10-before.json) and
+[after](../benchmarks/results/decode-validation-0.1.10-after.json) reports retain all
+16 variants, samples, source/build/harness hashes and input identities. Redacted
+[baseline](../benchmarks/results/decode-validation-0.1.10-before-build.txt) and
+[candidate](../benchmarks/results/decode-validation-0.1.10-after-build.txt) build
+logs are retained; reports keep the original raw-log digest. The baseline is a
+fresh local rebuild of published 0.1.9 source, not a reused published wheel.
+
+The [local verification record](../benchmarks/results/decoding-correctness-0.1.10-verification.json)
+retains evidence for all 241 tests on CPython 3.15.3 and 3.11.5, the 241-test
+instrumented binding suite, fresh wheel/source installs, 80,000 seeded native
+parser cases and 20,000 randomized encoder cases under ASan/UBSan. Across
+36,176 differential observations, 35,648 are unchanged, 464 now reject strict
+surrogates and 64 now wrap malformed binary input; there are no unexpected
+differences. Distribution README/metadata match the approved README. Remote CI,
+portable wheels and publication remain pending. No new throughput improvement
+is claimed.
+
+The external hs-utils 0.1.9 review reported no end-to-end change from 0.1.8:
+saturated throughput gaps versus MeteorJSON were 10% on POST /small, 21% on
+PUT /entity, 41% on GET /page, 44% on GET /large and 42% on POST /bulk.
+Its 200-entity body measurements were 429 µs for ASCII, 487 µs with escapes
+and 447 µs with non-ASCII, versus MeteorJSON's 221, 217 and 236 µs.
+Those are caller-supplied measurements of a separate service workload, not
+local candidate measurements or a rerun. They reinforce that the ASCII-only
+0.1.9 improvements do not establish realistic request-body throughput gains.
 
 ## 0.1.9 decoding
 
@@ -159,7 +227,7 @@ has not rerun that HTTP workload.
 **Released as tag `v0.1.9`.** The pre-publication full default suite uses eight
 pinned libraries, 100,000-value fixtures, five timing rounds (50 ms batches) and
 three isolated memory probes per row. All 368 rows supply the
-[current README](../README.md#019-comparison).
+[historical 0.1.9 README](https://github.com/thomaspsk/cjson5/blob/v0.1.9/README.md#019-comparison).
 The [reviewed report](../benchmarks/results/v0.1.9-2026-12-22.json) records 2026-12-22T22:39:38.847579+00:00 through
 2026-12-22T22:46:42.348999+00:00, CPython 3.15.3 / macOS arm64, working diff on `5bd6a20`.
 Source/build/reference/harness hashes were captured before timing and checked
@@ -530,7 +598,7 @@ using its existing saturated and single-client protocol.
 [release evidence](releasing.md#published-stable-release--017). The fresh full default suite
 uses all eight pinned libraries, 100,000-value large fixtures, five timing rounds,
 50 ms target batches and three isolated memory probes per row. All 368 rows
-supply the retained historical comparison; the current README uses 0.1.9.
+supply the retained historical comparison; the current README uses 0.1.10.
 The [reviewed report](../benchmarks/results/v0.1.7-2026-12-22.json) records
 00:28–00:35 UTC on 2026-12-22, CPython 3.15.3 / macOS arm64 and the dirty
 candidate based on `0e3804d`. Source/build/reference/harness hashes were captured
@@ -1189,7 +1257,8 @@ source hashes and check comparison failures without optional packages or speed g
 | 2026-12-21 | 0.1.6 candidate working diff on `7ac862b`, planned tag `v0.1.6` | 3.15.3 | All seven pinned references; full 368-row suite and mixed-graph cases | [Historical 0.1.6 results](#016-candidate) |
 | 2026-12-22 | 0.1.7 candidate working diff on `0e3804d`, planned tag `v0.1.7`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and baseline encoder profiling | [Historical 0.1.7 results](#017-candidate) |
 | 2026-12-22 | 0.1.8 candidate working diff on `8a437a0`, planned tag `v0.1.8`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and Unicode phase/API profiles, refreshed after the MSVC fix | [Historical 0.1.8 results](#018-candidate) |
-| 2026-12-22 | 0.1.9 candidate working diff on `5bd6a20`, planned tag `v0.1.9`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite, 90 focused API variants and decoder phase/profiles | [Current 0.1.9 results](#019-candidate) |
+| 2026-12-22 | 0.1.9 candidate working diff on `5bd6a20`, planned tag `v0.1.9`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite, 90 focused API variants and decoder phase/profiles | [Historical 0.1.9 results](#019-candidate) |
+| 2026-12-23 | 0.1.10 candidate working diff on `4fc2e70`, planned tag `v0.1.10`, unpublished | 3.15.3 | All seven pinned references; full 368-row suite and matched valid-input policy-cost checks | [Current 0.1.10 results](#0110-candidate) |
 
 Retain reviewed representative reports in dated directories under `benchmarks/results/`;
 keep scratch output elsewhere. Add a history row with actual versions/report links

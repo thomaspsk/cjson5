@@ -173,7 +173,7 @@ class RemainingServiceTests(unittest.TestCase):
 
     def test_ascii_escapes_narrow_storage_and_unicode_retry(self):
         docs=['{"\\u0061":"\\u0000\\n\\t\\\"\\\\"}',
-              '{"a":"\\uD83D\\uDE00"}', '{"a":"\\ud800"}',
+              '{"a":"\\uD83D\\uDE00"}', '{"a":"\\ud800\\udc00"}',
               '["\\u007f", "\\u0080", "\\u2028"]']
         for doc in docs:
             for value in (doc,doc.encode(),bytearray(doc.encode())):
