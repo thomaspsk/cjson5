@@ -1,7 +1,7 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-Source candidate **0.1.10** (planned tag `v0.1.10`, unpublished) has
+Released **0.1.10** (tag `v0.1.10`) has
 [local correctness and comparison evidence](#0110-candidate).
 Released **0.1.9** (tag `v0.1.9`) has
 [decoder measurements](#019-decoding) and a
@@ -32,7 +32,9 @@ also covers async calls and how to choose limits for your own data.
 
 ## 0.1.10 candidate
 
-Planned tag `v0.1.10`; unpublished. This patch fixes decode correctness:
+**Released as tag `v0.1.10`.**
+[Publication evidence](releasing.md#published-stable-release--0110) records
+completed release gates. This patch fixes decode correctness:
 malformed binary input now raises JSON5DecodeError with the original codec error
 as cause, and strict mode validates input string/key scalars before hooks.
 Default JSON5 surrogate behavior and callback/I/O exception identity are retained.
@@ -83,8 +85,9 @@ instrumented binding suite, fresh wheel/source installs, 80,000 seeded native
 parser cases and 20,000 randomized encoder cases under ASan/UBSan. Across
 36,176 differential observations, 35,648 are unchanged, 464 now reject strict
 surrogates and 64 now wrap malformed binary input; there are no unexpected
-differences. Distribution README/metadata match the approved README. Remote CI,
-portable wheels and publication remain pending. No new throughput improvement
+differences. Distribution README/metadata match the approved README. Tagged CI,
+portable wheels and both index installation suites passed; see
+[release evidence](releasing.md#published-stable-release--0110). No new throughput improvement
 is claimed.
 
 The external hs-utils 0.1.9 review reported no end-to-end change from 0.1.8:

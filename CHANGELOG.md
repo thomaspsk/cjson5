@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.10 — planned, unpublished (tag `v0.1.10`)
+## 0.1.10 — PyPI stable release
 
 - Raise `JSON5DecodeError` for malformed UTF-8/16/32 input across sync/async
   decode and stream APIs, retaining the original `UnicodeDecodeError` as cause
@@ -15,7 +15,9 @@
 Local verification passed all 241 tests on CPython 3.15.3 and 3.11.5, fresh
 wheel/source installs and native/binding ASan/UBSan. The README comparison uses
 a fresh full eight-library report; focused checks measure the validation cost.
-Remote CI, portable wheels and publication remain pending.
+The tagged 25-wheel/sdist matrix and both five-architecture index installation
+suites passed. All 26 files and README descriptions match the approved build.
+See [release evidence](docs/releasing.md#published-stable-release--0110).
 
 ## 0.1.9 — PyPI stable release
 

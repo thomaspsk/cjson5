@@ -32,20 +32,22 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-Source candidate **0.1.10** (planned tag `v0.1.10`) is unpublished. It fixes
+Version **0.1.10** (tag `v0.1.10`) is published on
+[PyPI](https://pypi.org/project/cjson5/0.1.10/). It fixes
 malformed-binary error classification and strict-mode surrogate acceptance;
 see [decode correctness](#0110-decoding-correctness) and the refreshed
 [eight-library comparison](#0110-comparison). The
-[live candidate evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#planned-stable-release--0110)
-tracks local verification and pending remote checks/publication.
+[release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#published-stable-release--0110)
+records the completed tagged build, exact-artifact promotion and index
+installation checks.
 
-Published **0.1.9** remains available on [PyPI](https://pypi.org/project/cjson5/0.1.9/)
+Earlier **0.1.9** remains available on [PyPI](https://pypi.org/project/cjson5/0.1.9/)
 and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.9), with
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#published-stable-release--019).
 Its [decoder measurements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#019-decoding)
-remain historical; the candidate below makes no new HTTP throughput claim.
+remain historical; this release makes no new HTTP throughput claim.
 
-After 0.1.10 publication is confirmed in the live evidence, install it with:
+Install this release:
 
 ```sh
 python -m pip install cjson5==0.1.10
@@ -64,7 +66,7 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-The planned TestPyPI rehearsal uses the same pinned version once uploaded:
+The successful TestPyPI rehearsal used the same pinned version:
 
 ```sh
 python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.10
@@ -182,9 +184,9 @@ role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/a
 
 ### 0.1.10 decoding correctness
 
-The unpublished candidate changes two input policies across sync and async APIs:
+Version 0.1.10 changes two input policies across sync and async APIs:
 
-| Input | Candidate behavior |
+| Input | 0.1.10 behavior |
 | --- | --- |
 | Malformed UTF-8/16/32 bytes | `JSON5DecodeError`, catchable as `json.JSONDecodeError`; original codec error is `__cause__`. |
 | Unpaired surrogate in a strict input string/key | Reject before hooks with `JSON5DecodeError`. |
