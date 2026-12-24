@@ -97,7 +97,7 @@ native source for in-place unescaping. Call arguments and owned normalized text
 keep the input alive, including on failure. Source offsets remain Python character indices.
 Syntax, depth and integer limit errors still carry decoded text.
 
-Source candidate **0.1.10** (planned tag `v0.1.10`, unpublished) also checks
+Released **0.1.10** (tag `v0.1.10`) also checks
 strict-mode string/key scalars in the shared scanner. Unpaired escapes are
 rejected after attempted adjacent escaped-pair combination and before a width
 retry. Raw surrogate code points are rejected in both the unescaped wide scan
