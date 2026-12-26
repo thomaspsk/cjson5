@@ -6,4 +6,4 @@ orjson==3.13.0
 ujson==6.1.0
 python-rapidjson==1.26
 msgspec==0.23.0
-pyjson5==2.0.1
+pyjson5==2.1.0
