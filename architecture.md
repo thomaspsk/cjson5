@@ -65,7 +65,7 @@ and never changes grammar validation.
 
 Version **0.1.9** (tag `v0.1.9`) constructs multi-character
 ASCII strings with `PyUnicode_New` and copies their validated spans directly.
-This proof is supplied only for a complete, unescaped source known to be ASCII:
+In 0.1.9 this proof was supplied only for a complete, unescaped source known to be ASCII:
 binary normalization validates bytes, and Python's ASCII flag validates text.
 Escaped/Latin-1/wider documents keep the width-checking constructors; empty and
 single-character strings retain CPython's reuse. Span bounds, per-call caches,
@@ -73,13 +73,28 @@ owned input, GIL-held object construction and initialized list slots remain inta
 Object keys, intervening trivia, colon and value are consumed as one parser
 production, with the same EOF checks and source/cancellation accounting.
 
+Planned **0.1.11** (tag `v0.1.11`, unpublished) also records whether every
+decoded string/key escape in one-byte compact storage remains ASCII. Only an
+independently proven ASCII source plus that parser proof enables direct ASCII
+construction for escaped documents. Non-ASCII escapes in quoted or bare keys
+disable the proof just as value escapes do; Latin-1/wider input keeps the checked
+constructors. No callback, ownership or GIL boundary changes.
+
 The shared native parser selects a JSON5 or strict-JSON template instance once
 per parse, across compact, general and async paths. The grammar implementation
 is shared; mode checks fold out of its inner scanner loops. It restricts scanner productions without rewriting input
 or delegating to a second parser. The one-byte scanner finds string closing quotes
 with memchr and checks raw control characters in a vectorizable pass, retaining
 explicit lengths and source positions. Unescaped wide documents use vectorizable
-control-character checks; documents containing escapes keep the scalar scanner.
+control-character checks. Planned 0.1.11 checks plain runs within escaped strings
+in bounded 32-unit blocks, then uses the scalar scanner for flagged blocks and
+tails. Quotes, backslashes, controls, strict surrogates and JSON5 separators flag
+a block, preserving error/warning order. A flagged block is consumed before
+another lookahead. Lookahead starts only after a scalar pass leaves the read/write
+gap unchanged, so short strings and dense escapes stay on the scalar scanner.
+Overlapping in-place compaction
+uses memmove; the original Python source stays unchanged. Cancellation polling
+continues between blocks. The established unescaped wide path remains in place.
 
 For default synchronous binary input the binding detects UTF-8/16/32 using the
 same BOM and leading-NUL precedence as `json.detect_encoding`. Ordinary ASCII

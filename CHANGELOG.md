@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.1.11 — planned, unpublished (tag `v0.1.11`)
+
+- Profile parsing, Python construction/cleanup, binary normalization and call
+  overhead separately for ASCII, escaped, Unicode and tiny documents.
+- Scan plain runs in escaped strings in bounded blocks, preserving scalar escape
+  validation, diagnostics, surrogate handling and cancellation. Keep the
+  existing unescaped wide-string path.
+- Construct proven ASCII spans directly when both the source and all decoded
+  string/key escapes are ASCII. Non-ASCII escapes retain checked constructors.
+- Preserve 0.1.10 malformed-body fixes, hooks, async parity, integer precision
+  and UTF-8/16/32 autodetection. No accepted-input or public API change.
+- Refresh focused measurements and the complete eight-library README comparison.
+- Refresh the universal development lock for docutils 0.23.2, markdown-it-py
+  4.4.0 and pygments 2.21.1; use pyjson5 2.1.0 for the new reference baseline
+  and Lychee 0.25.0 for Markdown maintenance. The
+  [dependency audit](docs/dependency-audit-0.1.11.md) covers all 44 Python pins,
+  seven CI action pins and the duplicate pyjson5 PRs #58/#59.
+
+Local verification passed all 246 tests on CPython 3.15.3 and 3.11.5 and under
+binding ASan/UBSan, fresh wheel/source installs and native fuzz/sanitizer checks.
+All 36,176 differential observations are unchanged. See the
+[measurements and verification evidence](docs/benchmarking.md#0111-decoding-strings).
+Publication and remote verification remain pending.
+
 ## 0.1.10 — PyPI stable release
 
 - Raise `JSON5DecodeError` for malformed UTF-8/16/32 input across sync/async

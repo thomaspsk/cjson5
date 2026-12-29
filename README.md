@@ -32,11 +32,18 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
+Version **0.1.11** (tag `v0.1.11`) targets escaped-string decoding; see
+[decoder measurements](#0111-decoder-strings) and the
+[current full eight-library comparison](#0111-comparison). This README describes
+release preparation; completed gates and index availability are recorded in the
+[live release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#planned-stable-release--0111).
+Run the version-pinned commands below **after that evidence confirms publication**.
+
 Version **0.1.10** (tag `v0.1.10`) is published on
 [PyPI](https://pypi.org/project/cjson5/0.1.10/). It fixes
 malformed-binary error classification and strict-mode surrogate acceptance;
-see [decode correctness](#0110-decoding-correctness) and the refreshed
-[eight-library comparison](#0110-comparison). The
+see [decode correctness](#0110-decoding-correctness) and its
+[historical comparison](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#0110-candidate). The
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#published-stable-release--0110)
 records the completed tagged build, exact-artifact promotion and index
 installation checks.
@@ -47,17 +54,17 @@ and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.9), with
 Its [decoder measurements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#019-decoding)
 remain historical; this release makes no new HTTP throughput claim.
 
-Install this release:
+After the 0.1.11 release is confirmed on PyPI:
 
 ```sh
-python -m pip install cjson5==0.1.10
+python -m pip install cjson5==0.1.11
 ```
 
 If `uv` reports that a newly published version is unavailable, refresh its
 cached package metadata:
 
 ```sh
-uv pip install --refresh-package cjson5 cjson5==0.1.10
+uv pip install --refresh-package cjson5 cjson5==0.1.11
 ```
 
 For a source checkout, use Python 3.11+ and a C++14 compiler:
@@ -66,10 +73,10 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-The successful TestPyPI rehearsal used the same pinned version:
+For the 0.1.11 TestPyPI rehearsal, once its upload is confirmed:
 
 ```sh
-python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.10
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.11
 ```
 
 The wheel targets are GIL-enabled CPython 3.11–3.15 on:
@@ -182,6 +189,26 @@ role. See [exact semantics](https://github.com/thomaspsk/cjson5/blob/main/docs/a
 
 ## Speed and memory
 
+### 0.1.11 decoder strings
+
+The **0.1.11 source candidate** reduces work on escaped input.
+Matched local strict-JSON UTF-8 decoding, seven calibrated rounds on CPython 3.15.3:
+
+| Body | 0.1.10 | 0.1.11 candidate | Less time |
+| --- | ---: | ---: | ---: |
+| Unicode with newline escapes | 418 µs | 274 µs | 34% |
+| One late escape in a BMP body | 414 µs | 279 µs | 33% |
+| Long fields with trailing escapes | 358 µs | 209 µs | 42% |
+| Short quote/backslash/newline escapes | 195 µs | 181 µs | 7% |
+
+Plain ASCII, unescaped Unicode and tiny calls stay within about 2% in these
+measurements. The change targets plain-run scanning and redundant ASCII width
+checks; byte normalization, general Unicode construction and per-call overhead
+remain. Dense escaping costs about 3–7% more in the focused controls; short strings
+stay within 1–3%. Syntax, callback safety, strict scalar validation and encoding detection
+are preserved. These are serialization measurements, not hs-utils HTTP results.
+See [profiles, complete samples and verification](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#0111-decoding-strings).
+
 ### 0.1.10 decoding correctness
 
 Version 0.1.10 changes two input policies across sync and async APIs:
@@ -200,16 +227,16 @@ exact. See [API compatibility and coordinates](https://github.com/thomaspsk/cjso
 Strict Unicode checks add about 4% on the measured Unicode body; tiny, ASCII
 and escaped-body medians change about 1–2%. See the
 [matched policy-cost measurements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#valid-input-cost-of-the-correctness-policies).
-This is a correctness patch; the results below are local serialization
-measurements, not a rerun of hs-utils HTTP endpoints.
+The 0.1.10 correctness patch did not establish new HTTP throughput gains;
+the current source comparison below measures 0.1.11 separately.
 
 <!-- BEGIN GENERATED BENCHMARK COMPARISON -->
-<!-- benchmark-report: benchmarks/results/v0.1.10-2026-12-23.json -->
+<!-- benchmark-report: benchmarks/results/v0.1.11-2026-12-29.json -->
 
-### 0.1.10 comparison
+### 0.1.11 comparison
 
-For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.10**
-(tag name `v0.1.10`) was measured from source commit `4fc2e70`.
+For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.11**
+(tag name `v0.1.11`) was measured from source commit `fe14d4c`.
 Publication status is recorded in [installation and release status](#installation-and-release-status).
 Each encode produces compact UTF-8 bytes. This cross-library harness
 retains its text-to-UTF-8 adapter for cjson5. The benchmark guide
@@ -217,22 +244,22 @@ separately records direct `dumps_bytes` and native-type workloads.
 
 | Library | Decode | Decode peak | Decoded size | Encode | Encode peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| orjson | 5.87 ms | 49.25 MiB | 7.39 MiB | 1.43 ms | 38.52 MiB |
-| msgspec | 6.45 ms | 45.75 MiB | 7.55 MiB | 1.88 ms | 38.92 MiB |
-| MeteorJSON | 6.49 ms | 49.30 MiB | 7.39 MiB | 2.16 ms | 39.16 MiB |
-| ujson | 8.74 ms | 48.73 MiB | 11.08 MiB | 6.91 ms | 39.77 MiB |
-| **cjson5 (0.1.10)** | 9.47 ms | 51.09 MiB | 7.03 MiB | 4.99 ms | 48.67 MiB |
-| python-rapidjson | 12.08 ms | 47.78 MiB | 7.55 MiB | 6.20 ms | 40.66 MiB |
-| Python’s `json` | 12.16 ms | 46.19 MiB | 7.55 MiB | 8.89 ms | 39.98 MiB |
-| pyjson5 | 13.57 ms | 49.16 MiB | 11.08 MiB | 11.33 ms | 39.12 MiB |
+| orjson | 5.76 ms | 49.36 MiB | 7.39 MiB | 1.42 ms | 38.50 MiB |
+| msgspec | 6.21 ms | 45.53 MiB | 7.55 MiB | 1.80 ms | 39.61 MiB |
+| MeteorJSON | 6.42 ms | 49.44 MiB | 7.39 MiB | 2.11 ms | 38.84 MiB |
+| ujson | 8.56 ms | 48.86 MiB | 11.08 MiB | 6.90 ms | 39.48 MiB |
+| **cjson5 (0.1.11)** | 9.18 ms | 51.05 MiB | 7.03 MiB | 5.00 ms | 48.78 MiB |
+| python-rapidjson | 11.80 ms | 47.72 MiB | 7.55 MiB | 6.19 ms | 40.64 MiB |
+| Python’s `json` | 12.05 ms | 46.20 MiB | 7.55 MiB | 8.83 ms | 39.98 MiB |
+| pyjson5 | 13.45 ms | 49.11 MiB | 11.08 MiB | 11.43 ms | 38.88 MiB |
 
 **Peak** includes the whole Python process. **Decoded size** estimates distinct
 returned objects, counting shared strings once. All rows come from the same
-2026-12-23 run on macOS arm64 with CPython 3.15.3:
+2026-12-29 run on macOS arm64 with CPython 3.15.3:
 five timing rounds and three memory probes per row. These are workload-specific
 medians, not a general speed guarantee.
-[Measured versions, samples and build identity](https://github.com/thomaspsk/cjson5/blob/main/benchmarks/results/v0.1.10-2026-12-23.json) ·
-[All workloads and measurement limits](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#0110-candidate).
+[Measured versions, samples and build identity](https://github.com/thomaspsk/cjson5/blob/main/benchmarks/results/v0.1.11-2026-12-29.json) ·
+[All workloads and measurement limits](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#0111-candidate).
 
 <!-- END GENERATED BENCHMARK COMPARISON -->
 

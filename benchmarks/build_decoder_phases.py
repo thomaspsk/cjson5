@@ -16,14 +16,20 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--ascii-construction', action='store_true',
                         help='Use the 0.1.9 proven-ASCII constructor in conversion timing')
+    parser.add_argument('--strings', action='store_true',
+                        help='Build the 0.1.11 string-content phase diagnostic')
     args = parser.parse_args()
     root = args.repo.resolve()
     command = shlex.split(sysconfig.get_config_var('CXX'))
     if args.ascii_construction:
         command += ['-DCJSON5_ASCII_CONSTRUCTION=1']
+    if args.strings and 'bool ascii_escapes' in (root / 'src/native/parser.hpp').read_text():
+        command += ['-DCJSON5_ASCII_ESCAPES=1']
     command += ['-std=c++14', '-O3', '-g', '-fno-omit-frame-pointer', '-Wall', '-Wextra',
                 '-Wno-unused-variable', '-I' + sysconfig.get_path('include'),
-                str(root / 'benchmarks/decoder_phases.cpp')]
+                '-I' + str(root / 'src/native'),
+                str(Path(__file__).with_name('decoder_string_phases.cpp') if args.strings
+                    else root / 'benchmarks/decoder_phases.cpp')]
     command += [str(root / 'src/native' / name) for name in ('parser.cpp', 'encoder.cpp', 'async.cpp')]
     command += ['-L' + sysconfig.get_config_var('LIBDIR'),
                 '-Wl,-rpath,' + sysconfig.get_config_var('LIBDIR'),

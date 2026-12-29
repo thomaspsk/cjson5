@@ -1,0 +1,169 @@
+{
+  "package_version": "0.1.11",
+  "planned_tag": "v0.1.11",
+  "publication": "pending",
+  "metadata_redacted": true,
+  "based_on_commit": "fe14d4cc30eb1eb54be390aca07c60f73cd2bbf3",
+  "working_diff": true,
+  "platform": "macOS arm64",
+  "python_versions": [
+    "3.15.3",
+    "3.11.5"
+  ],
+  "source_hashes": {
+    "benchmarks/libraries.py": "7000cb48c449cd9a9cec77b4714361d832b8c71be8f18a0e3486c023587e2e05",
+    "pyproject.toml": "72ef45817fea27ffd7ea5cc7e74b6ca17ccd2033fe777edb223664cdf7ebeb2e",
+    "requirements/benchmarks.txt": "56a34299d037fcd56a96d765454c40c943e9592be29ec0fa8b5fc26ea934ad24",
+    "requirements/build.txt": "6e1be31c3b7bb517f8482ccf35ebc070537bea705a9f347f0323587cd5668b70",
+    "setup.py": "6b25ad4e074c470671f7aa64cd9196e68922563439a49a0881693883e137d323",
+    "src/cjson5/__init__.py": "c1f394cbb375bf8bb3c8eefd5608243c3b3ef40c81b9f3de443c3d2a109fe130",
+    "src/cjson5/__init__.pyi": "d188c17dfc90199ca5ad2225b0d279131ecfc2b3562d14d1ba2c889597fc8cbd",
+    "src/cjson5/_async.py": "7428cbcde0977bd5ef94af26cdd9cf2acabec40ac89fb84d9c390a5f4643ba54",
+    "src/cjson5/_encoder.py": "c12c7f410591a50a63b240ccd99307128c20ebd3cffeec79d925f091940fffb4",
+    "src/native/async.cpp": "452703f20e36d71c77c918ad0f6829f5c41662567d2f50bc3b4e407b6b423a14",
+    "src/native/encoder.cpp": "75d60f0ec2abd21bce01958caab7149a964bc78adcd1ca1333f125c63545924a",
+    "src/native/encoder.hpp": "2b0fc34e25f301161723f7a4420367887ee466059476bd4549f224afbed2d12e",
+    "src/native/parser.cpp": "7b715e440ca393a04d85c52dca8dd8d753e25654dbdeb54b8d6b6e75b7e15bc1",
+    "src/native/parser.hpp": "446f763308f53d075c13c21d0b573e0d00fca5972ba4cc341d78aca66ec8a68a",
+    "src/native/python.cpp": "831e7852bcbdc2883e665e79bb6b9448214adce70858007c296fd9b0d165554c",
+    "src/native/unicode.hpp": "472d23e22e3627a0946a661321253680dcf7b2ccab172891b158d9173d350c25"
+  },
+  "test_tool_hashes": {
+    "tests/test_decoding_strings.py": "24b2cf83c460a6e6e49ba8ec4ee67b4b5417a67a5a654960da5c1bc48cbd8fe5",
+    "tests/test_decoding_correctness.py": "3dba303becd83d3a67e91511d3f0653cb5286272ec9f0ea09ddf6bbb7dcb9d47",
+    "tests/native/test_parser.cpp": "94b861f800e6d4914c2cbcb0a5531b90868ad1e1beede98ba49445484a465883",
+    "tests/native/test_encoder.cpp": "3276adb0eaa169eaaccc6ca0400d4df11e265db5b71050bbb21e64df83f9488a",
+    "tools/test_installed.py": "b72d1b4030c56c70b140c25c776c1ecc17cd652ef997c35afc22d74f2e2f8c52",
+    "tools/update_readme.py": "b480821eef6f0b085d91167e4ef542fa1ac40e8670e109ce8aef444eb75f5000",
+    "benchmarks/decoding_strings.py": "8821e86ed0c2ec9017fceb0e3ef083ace1a60c52df336a5dc53b882e421c8e42",
+    "benchmarks/decoding_differential.py": "4b9d6d9c888a789e6a692762ce4008c3e4ad3465e560580fbc3290f4d526fd6a"
+  },
+  "checks": {
+    "shared_verifier": {
+      "exit_code": 0,
+      "tests": 246,
+      "raw_log_sha256": "f4573fe952321542d513806ff0045b0e103082e32db0dde36c7de0885b3005fc",
+      "includes": [
+        "Root discovery",
+        "Native/CMake checks",
+        "Benchmark smoke",
+        "Archive validation and strict metadata",
+        "Fresh wheel and sdist semantic installs"
+      ]
+    },
+    "python311_root": {
+      "exit_code": 0,
+      "tests": 246,
+      "raw_log_sha256": "fdbdbff22254beaf6a3e8b0a0ae3843d0fa85322b4d16f43894f761bbdbb0f67",
+      "raw_build_log_sha256": "0dc6cce2ae2829b65f6446b59e15df8c69b1fe9fd07218b30982690516256460",
+      "setup": "Pinned requirements/build.txt tools and root discovery; full release tooling/shared verifier checked on CPython 3.15 only."
+    },
+    "asan_ubsan_binding_root": {
+      "exit_code": 0,
+      "tests": 246,
+      "raw_log_sha256": "2dc950789cdd31549a696bfdd987f125ec508082573c1c312d7a6b51c99a1b10",
+      "leak_detection": "disabled for unsanitized host Python",
+      "runtime_propagation": "external sitecustomize re-exports DYLD_INSERT_LIBRARIES for subprocess tests",
+      "raw_build_log_sha256": "d3baf4ae77701c95fbed15cc32a225d9e42a9237637001b7bbef24da16d99861"
+    },
+    "asan_ubsan_parser": {
+      "exit_code": 0,
+      "tests": null,
+      "raw_log_sha256": "2af94e99ce264ed2199c9eab36b21075ad4592e3e52bb441ca427b0d515be981",
+      "seeded_cases": 80000,
+      "added_boundary_cases": 560,
+      "raw_build_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "asan_ubsan_encoder": {
+      "exit_code": 0,
+      "tests": null,
+      "raw_log_sha256": "34f9ecf235bba501d24b1f08e56495339b818460241c231707b8e66470b26ae8",
+      "seeded_cases": 20000,
+      "raw_build_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "final_report_and_readme_tests": {
+      "exit_code": 0,
+      "tests": 28,
+      "raw_log_sha256": "65d782a9e23e0b1e3340abbf071ad8865651faf80aaf048d97ca639b03b21793"
+    },
+    "offline_markdown_links": {
+      "exit_code": 0,
+      "errors": 0,
+      "excluded": 177,
+      "raw_log_sha256": "5cbcd2581924f7976c8c2c1919a58c15d10d28b76b0d9945045997d9d30e2401",
+      "limits": "Local files and fragments only; external links excluded."
+    }
+  },
+  "native_sanitizer_commands": {
+    "parser": [
+      "clang++",
+      "-std=c++14",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O1",
+      "-g",
+      "-fsanitize=address,undefined",
+      "-fno-omit-frame-pointer",
+      "-Isrc/native",
+      "src/native/parser.cpp",
+      "src/native/encoder.cpp",
+      "tests/native/test_parser.cpp",
+      "-o",
+      "<scratch>/parser-asan"
+    ],
+    "encoder": [
+      "clang++",
+      "-std=c++14",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-O1",
+      "-g",
+      "-fsanitize=address,undefined",
+      "-fno-omit-frame-pointer",
+      "-Isrc/native",
+      "src/native/parser.cpp",
+      "src/native/encoder.cpp",
+      "tests/native/test_encoder.cpp",
+      "-o",
+      "<scratch>/encoder-asan"
+    ]
+  },
+  "native_sanitizer_driver_sha256": "da4506d635c8ac3871fb0c7cb0a3601ab1bf3a3933147817fab324bff81ff367",
+  "differential": {
+    "seed": 20261223,
+    "corpus_inputs": 2261,
+    "observations": 36176,
+    "unchanged": 36176,
+    "unexpected_differences": 0,
+    "driver_sha256": "4b9d6d9c888a789e6a692762ce4008c3e4ad3465e560580fbc3290f4d526fd6a",
+    "before_sha256": "600f11f95eeaf56b5df941b3095e530450ad07968e5e058bfe44b8071ef372bb",
+    "after_sha256": "600f11f95eeaf56b5df941b3095e530450ad07968e5e058bfe44b8071ef372bb"
+  },
+  "native_sanitizer_binary_sha256": {
+    "parser-asan": "377422277a4e1de1eb661c54a5a31f40f7ee0ea0c59b70aff5f2be4e8a338884",
+    "encoder-asan": "50fc871d47b57397dc5429b9a2c7176d3dee1d6b332998b28b206e2d75e37cce"
+  },
+  "local_verification_artifact_sha256": {
+    "cjson5-0.1.11-cp315-cp315-macosx_27_0_arm64.whl": "2ef25b66f53629b2b24f84599a2275a3d7cc935f7ae7a487266432c533d58c8d",
+    "cjson5-0.1.11.tar.gz": "4f43e5de8f523ff0a57d10e177ff1d245dc2ac09bdb35fff9d6be1ed8ec53012"
+  },
+  "readme_matches_sdist_and_wheel": true,
+  "artifact_runtime_sources_match_working_tree": true,
+  "approved_readme_sha256": "2d9376ffc34cb73330b5cd426b7ee70c381a183b11e3e03288251371b7787b3c",
+  "limits": [
+    "Local checks only; PR CI, portable wheels, tagged runtime and index checks remain pending",
+    "Local verification distributions precede evidence-document finalization; these are not tagged release artifacts",
+    "Bounded fuzzing/sanitizers do not exhaustively prove memory safety or allocation failure handling",
+    "Local timings do not measure hs-utils HTTP throughput; unescaped/tiny cases are unchanged and dense-escape controls take about 3\u20137% more time",
+    "Full comparison uses default JSON5; strict-mode cost is measured separately; memory probes measure independent whole processes"
+  ],
+  "self_review": {
+    "kind": "Implementation agent self-review; not independent approval",
+    "outstanding_correctness_findings": 0,
+    "known_tradeoffs": [
+      "Dense-escape focused controls take about 3\u20137% more time; unescaped/tiny cases are effectively unchanged."
+    ]
+  }
+}
