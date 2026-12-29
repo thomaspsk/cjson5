@@ -69,6 +69,15 @@ to `main`, weekly checks and manual runs. It calls reusable workflows for:
 - [Distribution builds](../.github/workflows/distributions.yml): the source
   archive, all 25 portable wheels and complete artifact/manifest validation.
 
+Source-install verification runs CPython 3.11–3.15 on Linux x86-64/arm64,
+macOS Intel and Windows x64. Standard Intel macOS runners keep this matrix
+moving when the hosted arm64 pool cannot acquire a runner. Apple-silicon
+coverage remains in all five Python versions of the portable-wheel matrix and
+the TestPyPI/PyPI architecture suites. The 20 source-install combinations,
+25 wheels, sanitizer jobs, four-job verification limit and required CI gate are
+unchanged. This routing change follows the documented unassigned-runner
+cancellations during 0.1.11 preparation; it does not waive those checks.
+
 ### Change selection
 
 The entry workflow always runs, so branch protection receives its required

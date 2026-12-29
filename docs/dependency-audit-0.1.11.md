@@ -29,6 +29,15 @@ The benchmark-version guard now checks the README-selected current report agains
 
 ## All audited Python pins
 
+After the dependency audit, source-install CI was routed from the unassigned
+macOS arm64 pool to the existing standard Intel label. The initial source PR
+run's runner metadata and annotations identify three jobs cancelled with no
+runner or executed steps, and a selective retry remained queued. This keeps all
+20 source-install combinations and all test commands; Apple-silicon stays in
+the full 25-wheel matrix and both five-architecture index suites. Action pins,
+permissions, resource limits and required release gates are preserved. See
+[verification routing](verification.md#local-and-ci-verification).
+
 All 44 distinct declared pins were checked, including development transitives, build tools, optional references and cibuildwheel. The release pin matches the latest non-prerelease, non-yanked version available at the checked time.
 
 | Package | Before audit | Release / latest | Source |
