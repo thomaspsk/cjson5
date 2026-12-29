@@ -32,12 +32,15 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-Version **0.1.11** (tag `v0.1.11`) targets escaped-string decoding; see
+Version **0.1.11** (tag `v0.1.11`) is published on
+[PyPI](https://pypi.org/project/cjson5/0.1.11/) and
+[GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.11). It targets
+escaped-string decoding; see
 [decoder measurements](#0111-decoder-strings) and the
-[current full eight-library comparison](#0111-comparison). This README describes
-release preparation; completed gates and index availability are recorded in the
-[live release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#planned-stable-release--0111).
-Run the version-pinned commands below **after that evidence confirms publication**.
+[current full eight-library comparison](#0111-comparison). The
+[release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#published-stable-release--0111)
+records the completed tagged build, exact-artifact promotion and installation
+checks on both indexes.
 
 Version **0.1.10** (tag `v0.1.10`) is published on
 [PyPI](https://pypi.org/project/cjson5/0.1.10/). It fixes
@@ -54,7 +57,7 @@ and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.9), with
 Its [decoder measurements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#019-decoding)
 remain historical; this release makes no new HTTP throughput claim.
 
-After the 0.1.11 release is confirmed on PyPI:
+Install 0.1.11 from PyPI:
 
 ```sh
 python -m pip install cjson5==0.1.11
@@ -73,7 +76,7 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-For the 0.1.11 TestPyPI rehearsal, once its upload is confirmed:
+The same 0.1.11 artifacts are available from the completed TestPyPI rehearsal:
 
 ```sh
 python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.11

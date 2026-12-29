@@ -1,9 +1,11 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
-Planned **0.1.11** (tag `v0.1.11`, unpublished) has
+Released **0.1.11** (tag `v0.1.11`) has
 [string-decoding measurements](#0111-decoding-strings) and the
-[current full comparison](#0111-candidate). Publication remains pending.
+[current full comparison](#0111-candidate).
+[Publication evidence](releasing.md#published-stable-release--0111) records the
+completed gates.
 Released **0.1.10** (tag `v0.1.10`) has
 [local correctness and comparison evidence](#0110-candidate).
 Released **0.1.9** (tag `v0.1.9`) has
@@ -35,7 +37,7 @@ also covers async calls and how to choose limits for your own data.
 
 ## 0.1.11 decoding strings
 
-**Planned tag `v0.1.11`, unpublished.** See the
+**Released as tag `v0.1.11`.** See the
 [scope and acceptance plan](decoder-0.1.11-plan.md). The baseline is a fresh local
 rebuild of published 0.1.10 source at `fe14d4c`; the candidate is the working diff
 on that commit, with `project.version` set before building. Neither build is a
@@ -161,7 +163,9 @@ metadata matched the README used for that decoder experiment; their runtime
 sources match the decoder implementation. Release preparation below checks the
 updated install instructions and dependency pins again.
 Local artifacts precede evidence-document finalization and are not tagged
-release artifacts. PR CI, portable wheels and publication remain pending.
+release artifacts. PR CI, the tagged 25-wheel/sdist build and both five-architecture
+index suites subsequently passed; see
+[release evidence](releasing.md#published-stable-release--0111).
 
 The initial baseline phase batch was discarded because its tiny diagnostic
 overlapped a differential check. The complete baseline phase batch was repeated
@@ -170,13 +174,14 @@ identity. Only isolated runs supply the phase table above.
 
 ## 0.1.11 candidate
 
-**Planned tag `v0.1.11`, unpublished.** The current eight-library comparison
+**Released as tag `v0.1.11`.** The current eight-library comparison
 uses a [fresh full default report](../benchmarks/results/v0.1.11-2026-12-29.json):
 count 100,000, five timing rounds, 50 ms target,
 three independent memory probes and all 368 rows. The report measures the
 working diff based on `fe14d4c` on macOS arm64/M1 Max, GIL-enabled CPython 3.15.3.
 The focused experiment above separates strict JSON from default JSON5; the full
-comparison uses default JSON5. Publication and remote platform checks are pending.
+comparison uses default JSON5. The tagged build and both index installation
+suites subsequently passed; the reports retain their pre-publication identities.
 
 Every source/output fingerprint across all 368 rows matches the historical
 0.1.10 report. The nested-record byte decode median is 9.18 ms versus MeteorJSON

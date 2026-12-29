@@ -174,7 +174,7 @@ timeouts and cancellation of superseded PR runs remain in place.
 ## Repository maintenance checks
 
 [maintenance.yml](../.github/workflows/maintenance.yml) is called by CI and checks
-Markdown file/fragment links with Lychee 0.24.2 and workflows with actionlint 1.7.12. Actions use full commit
+Markdown file/fragment links with Lychee 0.25.0 and workflows with actionlint 1.7.12. Actions use full commit
 SHAs with readable version comments. The actionlint download is checked against
 its committed SHA-256 before execution.
 

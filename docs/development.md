@@ -27,7 +27,7 @@ historical reports do not establish support for an untested runtime or platform.
 
 ## Known limits and follow-up work
 
-- Planned **0.1.11** (tag `v0.1.11`, unpublished) optimizes plain-run scanning
+- Released **0.1.11** (tag `v0.1.11`) optimizes plain-run scanning
   within escaped strings and proves ASCII escapes before direct construction.
   See the [plan](decoder-0.1.11-plan.md),
   [phase profiles and focused benchmarks](benchmarking.md#0111-decoding-strings)
@@ -38,7 +38,8 @@ historical reports do not establish support for an untested runtime or platform.
   binding build. The shared verifier, fresh wheel/source installs, native
   ASan/UBSan and 36,176 unchanged differential observations passed; see the
   [local evidence](../benchmarks/results/decoding-strings-0.1.11-verification.json).
-  Publication and remote platform checks are pending.
+  The tagged 25-wheel/sdist build and both five-architecture index installation
+  suites passed; see [release evidence](releasing.md#published-stable-release--0111).
 
 - Released **0.1.10** (tag `v0.1.10`) normalizes
   malformed binary input to JSON5DecodeError and validates strict-mode string/key

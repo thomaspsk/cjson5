@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.11 — planned, unpublished (tag `v0.1.11`)
+## 0.1.11 — PyPI stable release
 
 - Profile parsing, Python construction/cleanup, binary normalization and call
   overhead separately for ASCII, escaped, Unicode and tiny documents.
@@ -22,7 +22,11 @@ Local verification passed all 246 tests on CPython 3.15.3 and 3.11.5 and under
 binding ASan/UBSan, fresh wheel/source installs and native fuzz/sanitizer checks.
 All 36,176 differential observations are unchanged. See the
 [measurements and verification evidence](docs/benchmarking.md#0111-decoding-strings).
-Publication and remote verification remain pending.
+The tagged build passed all 32 checks, including 25 tested portable wheels and
+the sdist. Exact-artifact TestPyPI and PyPI promotion passed all five architecture
+installation suites. All 26 files and approved README descriptions match the
+manifest. Superseded dependency PRs #58/#59 are closed. See
+[release evidence](docs/releasing.md#published-stable-release--0111).
 
 ## 0.1.10 — PyPI stable release
 
