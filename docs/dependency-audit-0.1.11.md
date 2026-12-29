@@ -16,14 +16,16 @@ The development lock was regenerated with uv 0.9.29 using the documented univers
 
 Lychee 0.25.0 changes GitHub-style fragment generation and fixes link handling; the existing command is checked locally and in maintenance CI. The official local archive digest was verified before executing it. Actionlint remains at 1.7.12. No workflow permissions, trust settings, matrix sizes or publishing path changed.
 
-## Open dependency PRs
+## Dependency PR disposition
 
-Both open PRs have the same sole change, `pyjson5==2.0.1` → `pyjson5==2.1.0` in `requirements/benchmarks.txt`:
+Both PRs had the same sole change, `pyjson5==2.0.1` → `pyjson5==2.1.0` in `requirements/benchmarks.txt`:
 
 | PR | Reviewed head | Disposition |
 | --- | --- | --- |
-| [#59](https://github.com/thomaspsk/cjson5/pull/59) | `a5a9f5d1be45886d31936ff578d01d88b413c6b1` | Included in this release preparation; close after its CI-passing PR merges. |
-| [#58](https://github.com/thomaspsk/cjson5/pull/58) | `275d4d41c3ac349d0c1c92e3ad8b78f426543871` | Included in this release preparation; close after its CI-passing PR merges. |
+| [#59](https://github.com/thomaspsk/cjson5/pull/59) | `a5a9f5d1be45886d31936ff578d01d88b413c6b1` | Closed after [PR #67](https://github.com/thomaspsk/cjson5/pull/67) merged the same update with all 32 CI checks passing. |
+| [#58](https://github.com/thomaspsk/cjson5/pull/58) | `275d4d41c3ac349d0c1c92e3ad8b78f426543871` | Closed after [PR #67](https://github.com/thomaspsk/cjson5/pull/67) merged the same update with all 32 CI checks passing. |
+
+Their current heads and single-file diffs were rechecked before closing; no additional changes were discarded.
 
 The benchmark-version guard now checks the README-selected current report against the optional pins, while the original historical corpus/report/harness checks stay frozen. Changing the reference pin requires a new full eight-library report and regenerated README; the earlier 0.1.11 report retains its measured pyjson5 2.0.1 identity.
 

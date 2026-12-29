@@ -73,7 +73,7 @@ owned input, GIL-held object construction and initialized list slots remain inta
 Object keys, intervening trivia, colon and value are consumed as one parser
 production, with the same EOF checks and source/cancellation accounting.
 
-Planned **0.1.11** (tag `v0.1.11`, unpublished) also records whether every
+Version **0.1.11** (tag `v0.1.11`) also records whether every
 decoded string/key escape in one-byte compact storage remains ASCII. Only an
 independently proven ASCII source plus that parser proof enables direct ASCII
 construction for escaped documents. Non-ASCII escapes in quoted or bare keys
@@ -86,7 +86,7 @@ is shared; mode checks fold out of its inner scanner loops. It restricts scanner
 or delegating to a second parser. The one-byte scanner finds string closing quotes
 with memchr and checks raw control characters in a vectorizable pass, retaining
 explicit lengths and source positions. Unescaped wide documents use vectorizable
-control-character checks. Planned 0.1.11 checks plain runs within escaped strings
+control-character checks. Version 0.1.11 checks plain runs within escaped strings
 in bounded 32-unit blocks, then uses the scalar scanner for flagged blocks and
 tails. Quotes, backslashes, controls, strict surrogates and JSON5 separators flag
 a block, preserving error/warning order. A flagged block is consumed before

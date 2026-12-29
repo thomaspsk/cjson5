@@ -4,7 +4,7 @@ M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
 build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
 adds opt-in service APIs documented in [API semantics](api.md).
 
-Planned **0.1.11** (tag `v0.1.11`, unpublished) targets escaped-string decoding.
+Released **0.1.11** (tag `v0.1.11`) targets escaped-string decoding.
 The [matched profiles and samples](benchmarking.md#0111-decoding-strings) show
 about 34% less time for escaped Unicode bodies, 33% less with one late escape,
 42% less for long escaped fields and 7% less for short ASCII escapes. Plain
@@ -18,7 +18,8 @@ encoder, `dumps_bytes`, unescaped Unicode and per-call costs remain follow-ups.
 Dense-escape controls take about 3–7% more time; short-string controls remain
 within 1–3%. The retained reports include both gains and these costs.
 The [current full comparison](benchmarking.md#0111-candidate) refreshes every
-README row. Publication and remote platform verification remain pending.
+README row. The tagged build and both five-architecture index installation
+suites passed; see [release evidence](releasing.md#published-stable-release--0111).
 
 Released **0.1.10** (tag `v0.1.10`) fixes
 malformed-binary error classification and strict-mode surrogate rejection.
