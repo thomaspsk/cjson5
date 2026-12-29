@@ -1,0 +1,1650 @@
+{
+  "package_version": "0.1.11",
+  "planned_tag": "v0.1.11",
+  "publication": "pending",
+  "metadata_redacted": true,
+  "method": "Separate macOS sample runs: four seconds at one-millisecond intervals. Seven alternating calibrated 50 ms phase rounds with the actual parser/converter embedded in a standalone CPython 3.15 executable.",
+  "limits": [
+    "Profiles diagnose CPU work; self-sample ratios are not elapsed speedups.",
+    "Owned parsing includes a source copy; unescaped one-byte API decoding borrows input instead.",
+    "Construction includes result cleanup; binary normalization is independent, not an additive accounting identity.",
+    "All retained timing/profiling runs were isolated from builds/tests. A discarded diagnostic is recorded separately. No HTTP throughput or cross-platform claim."
+  ],
+  "harness_sha256": {
+    "benchmarks/decoder_string_phases.cpp": "61774231a0ac3b72e132caea6b14f167fe6e6437168bf3b657ab991b03c9c66a",
+    "benchmarks/build_decoder_phases.py": "ad143b98bd1f3c231accc1d4532b0c6f0941342b0fb1c4b82bfc2af98e64f01c",
+    "benchmarks/decoding_strings.py": "8821e86ed0c2ec9017fceb0e3ef083ace1a60c52df336a5dc53b882e421c8e42",
+    "benchmarks/decoding.py": "2079feaa16a754af340082a3d4560225f673f41a3fe7286155f918fbba051502"
+  },
+  "stages": {
+    "before": {
+      "package_version": "0.1.10",
+      "extension_sha256": "7f3f7614d6970fa15bb12634f4d197fb2e4d79a8118c45f46639299bbf28c240",
+      "source_hashes": {
+        "src/cjson5/__init__.py": "c1f394cbb375bf8bb3c8eefd5608243c3b3ef40c81b9f3de443c3d2a109fe130",
+        "src/cjson5/__init__.pyi": "d188c17dfc90199ca5ad2225b0d279131ecfc2b3562d14d1ba2c889597fc8cbd",
+        "src/cjson5/_async.py": "7428cbcde0977bd5ef94af26cdd9cf2acabec40ac89fb84d9c390a5f4643ba54",
+        "src/cjson5/_encoder.py": "c12c7f410591a50a63b240ccd99307128c20ebd3cffeec79d925f091940fffb4",
+        "src/native/async.cpp": "452703f20e36d71c77c918ad0f6829f5c41662567d2f50bc3b4e407b6b423a14",
+        "src/native/encoder.cpp": "75d60f0ec2abd21bce01958caab7149a964bc78adcd1ca1333f125c63545924a",
+        "src/native/encoder.hpp": "2b0fc34e25f301161723f7a4420367887ee466059476bd4549f224afbed2d12e",
+        "src/native/parser.cpp": "00647ef830cb5b5e782d02fd4d936e3a27e2bf718e69db054411b8cd2239f8b0",
+        "src/native/parser.hpp": "2a0d6bda41c2dd28155a1501d84f2691523c2e8f2d898461995ce6469cf9061e",
+        "src/native/python.cpp": "b053714968556b23dd40e5b5b9656e5660891f5c16b89d2f0b8c0dae317efb24",
+        "src/native/unicode.hpp": "472d23e22e3627a0946a661321253680dcf7b2ccab172891b158d9173d350c25"
+      },
+      "raw_profile_sha256": "b6ee6012247d99b882badd63d298d2bc07c5add902d02d114477e78572f5754d",
+      "sampled_case": "unicode_escaped/bytes/strict",
+      "fixture_sha256": "be43a5598dfdff879928c1dbeb820cbb6c189980f7e39bfc755b7545d71a6082",
+      "top_self_samples": [
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char32_t>, true>::string()",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 1624
+        },
+        {
+          "symbol": "ucs4lib_utf8_decode",
+          "image": "libpython3.15.dylib",
+          "samples": 162
+        },
+        {
+          "symbol": "_PyUnicode_FromUCS4",
+          "image": "libpython3.15.dylib",
+          "samples": 150
+        },
+        {
+          "symbol": "(anonymous namespace)::convert_compact<char32_t>(cjson5::CompactDocument<char32_t> const&, (anonymous namespace)::DecodePolicy&, cjson5::BasicTextView<char32_t>, bool, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 142
+        },
+        {
+          "symbol": "_tlv_get_addr",
+          "image": "libdyld.dylib",
+          "samples": 88
+        },
+        {
+          "symbol": "cjson5::parse_compact(std::basic_string<char32_t>&&, unsigned long, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 83
+        },
+        {
+          "symbol": "std::basic_string<char32_t>::__assign_trivial[abi:nqe220106]<unsigned int const*, unsigned int const*>(unsigned int const*, unsigned int const*, unsigned long)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 78
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char32_t>, true>::value()",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 60
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::record<char32_t>(cjson5::CompactDocument<char32_t>&, cjson5::ParsedNode const&, cjson5::(anonymous namespace)::InputView<char32_t>)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 55
+        },
+        {
+          "symbol": "(anonymous namespace)::decode_impl(_object*, long, _object*, _object*, _object*, bool, bool, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 38
+        },
+        {
+          "symbol": "_platform_memcmp",
+          "image": "libsystem_platform.dylib",
+          "samples": 28
+        },
+        {
+          "symbol": "insert_combined_dict",
+          "image": "libpython3.15.dylib",
+          "samples": 27
+        },
+        {
+          "symbol": "insertdict",
+          "image": "libpython3.15.dylib",
+          "samples": 24
+        },
+        {
+          "symbol": "_Py_dict_lookup",
+          "image": "libpython3.15.dylib",
+          "samples": 20
+        },
+        {
+          "symbol": "_platform_memset",
+          "image": "libsystem_platform.dylib",
+          "samples": 19
+        },
+        {
+          "symbol": "_PyObject_Free",
+          "image": "libpython3.15.dylib",
+          "samples": 14
+        },
+        {
+          "symbol": "_xzm_xzone_malloc_tiny",
+          "image": "libsystem_malloc.dylib",
+          "samples": 13
+        },
+        {
+          "symbol": "dictkeys_decref",
+          "image": "libpython3.15.dylib",
+          "samples": 13
+        },
+        {
+          "symbol": "setitem_take2_lock_held",
+          "image": "libpython3.15.dylib",
+          "samples": 11
+        },
+        {
+          "symbol": "unicodekeys_lookup_unicode",
+          "image": "libpython3.15.dylib",
+          "samples": 11
+        },
+        {
+          "symbol": "_PyObject_Malloc",
+          "image": "libpython3.15.dylib",
+          "samples": 10
+        },
+        {
+          "symbol": "_xzm_free_main",
+          "image": "libsystem_malloc.dylib",
+          "samples": 10
+        },
+        {
+          "symbol": "build_indices_unicode",
+          "image": "libpython3.15.dylib",
+          "samples": 10
+        },
+        {
+          "symbol": "siphash13",
+          "image": "libpython3.15.dylib",
+          "samples": 10
+        },
+        {
+          "symbol": "(anonymous namespace)::number<char32_t>(cjson5::Kind, cjson5::BasicTextView<char32_t>, (anonymous namespace)::DecodePolicy&, unsigned long, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 9
+        },
+        {
+          "symbol": "DYLD-STUB$$PyDict_SetItem",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 9
+        },
+        {
+          "symbol": "PyDict_SetItem",
+          "image": "libpython3.15.dylib",
+          "samples": 9
+        },
+        {
+          "symbol": "_Py_Dealloc",
+          "image": "libpython3.15.dylib",
+          "samples": 9
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char32_t>, true>::word<5ul>(char32_t const (&) [5ul])",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 9
+        },
+        {
+          "symbol": "mach_absolute_time",
+          "image": "libsystem_kernel.dylib",
+          "samples": 7
+        }
+      ],
+      "phase_binary_sha256": "065c6753de2807dd54d4d982f04ae37b83affa894dc3b73e89c7ed76ac434cf7",
+      "phase_raw_build_log_sha256": "3f5244f7367adac7c506a537cd3ca13f1deb62655b65490c667c5f8f7296d0a6",
+      "phase_results": [
+        {
+          "case": "tiny",
+          "chars": 20,
+          "nodes": 5,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 250666,
+              "samples_us": [
+                0.19813,
+                0.201764,
+                0.20179,
+                0.198538,
+                0.199326,
+                0.200151,
+                0.199461
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 280910,
+              "samples_us": [
+                0.175961,
+                0.177193,
+                0.177363,
+                0.178153,
+                0.176646,
+                0.176315,
+                0.176469
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 6542508,
+              "samples_us": [
+                0.00761321,
+                0.00768985,
+                0.00762882,
+                0.0076657,
+                0.0076321,
+                0.00764723,
+                0.00767215
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 123705,
+              "samples_us": [
+                0.395001,
+                0.400705,
+                0.395316,
+                0.400222,
+                0.393847,
+                0.3967,
+                0.398664
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 125833,
+              "samples_us": [
+                0.405283,
+                0.400152,
+                0.405941,
+                0.404342,
+                0.399599,
+                0.398963,
+                0.39983
+              ]
+            }
+          }
+        },
+        {
+          "case": "bulk",
+          "chars": 167291,
+          "nodes": 3801,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 616,
+              "samples_us": [
+                79.557,
+                79.7811,
+                80.3362,
+                79.8851,
+                79.1841,
+                79.0301,
+                79.5022
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 541,
+              "samples_us": [
+                92.5738,
+                92.6059,
+                92.7831,
+                92.7929,
+                92.3684,
+                91.9722,
+                93.7517
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 7426,
+              "samples_us": [
+                6.70273,
+                6.65712,
+                6.68918,
+                6.59607,
+                6.67742,
+                6.65336,
+                6.70673
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 284,
+              "samples_us": [
+                175.703,
+                173.814,
+                172.216,
+                174.337,
+                173.372,
+                172.322,
+                174.39
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 276,
+              "samples_us": [
+                184.644,
+                179.705,
+                180.71,
+                178.005,
+                179.258,
+                180.082,
+                178.924
+              ]
+            }
+          }
+        },
+        {
+          "case": "unicode",
+          "chars": 163601,
+          "nodes": 3401,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 282,
+              "samples_us": [
+                174.517,
+                176.803,
+                173.533,
+                176.586,
+                173.147,
+                173.497,
+                175.746
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 468,
+              "samples_us": [
+                108.463,
+                107.761,
+                107.992,
+                107.686,
+                106.949,
+                107.924,
+                107.557
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 1452,
+              "samples_us": [
+                34.6884,
+                34.582,
+                35.0407,
+                34.624,
+                34.6184,
+                34.9481,
+                34.7725
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 176,
+              "samples_us": [
+                284.292,
+                280.03,
+                288.634,
+                282.781,
+                281.168,
+                286.97,
+                280.906
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 156,
+              "samples_us": [
+                323.483,
+                319.147,
+                319.232,
+                322.606,
+                320.343,
+                321.817,
+                317.208
+              ]
+            }
+          }
+        },
+        {
+          "case": "escaped",
+          "chars": 166201,
+          "nodes": 3401,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 566,
+              "samples_us": [
+                87.7426,
+                89.1752,
+                88.0537,
+                89.1471,
+                88.5115,
+                88.7647,
+                89.6541
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 473,
+              "samples_us": [
+                102.318,
+                102.202,
+                102.635,
+                103.115,
+                103.86,
+                102.696,
+                102.977
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 7505,
+              "samples_us": [
+                6.61574,
+                6.67032,
+                6.59156,
+                6.62814,
+                6.69591,
+                6.66111,
+                6.63268
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 262,
+              "samples_us": [
+                190.33,
+                190.721,
+                192.473,
+                190.185,
+                191.729,
+                193.352,
+                193.167
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 255,
+              "samples_us": [
+                196.188,
+                195.554,
+                197.803,
+                197.594,
+                199.357,
+                198.59,
+                196.079
+              ]
+            }
+          }
+        },
+        {
+          "case": "unicode_escaped",
+          "chars": 166291,
+          "nodes": 3801,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 182,
+              "samples_us": [
+                270.918,
+                267.321,
+                263.756,
+                269.53,
+                266.961,
+                265.511,
+                269.336
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 452,
+              "samples_us": [
+                110.238,
+                109.398,
+                108.571,
+                109.687,
+                108.707,
+                109.958,
+                109.989
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 1441,
+              "samples_us": [
+                34.828,
+                33.9041,
+                34.5095,
+                34.4629,
+                34.9357,
+                34.3237,
+                34.512
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 129,
+              "samples_us": [
+                383.687,
+                381.365,
+                379.477,
+                376.044,
+                376.298,
+                376.52,
+                377.216
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 118,
+              "samples_us": [
+                420.039,
+                417.547,
+                421.242,
+                420.195,
+                419.197,
+                418.721,
+                417.967
+              ]
+            }
+          }
+        },
+        {
+          "case": "late_escape",
+          "chars": 164493,
+          "nodes": 3801,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 183,
+              "samples_us": [
+                275.667,
+                273.874,
+                273.086,
+                274.643,
+                272.244,
+                272.76,
+                272.604
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 451,
+              "samples_us": [
+                112.41,
+                112.512,
+                112.043,
+                112.602,
+                111.698,
+                112.183,
+                111.158
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 1570,
+              "samples_us": [
+                32.6714,
+                32.3141,
+                32.2398,
+                32.0947,
+                32.2399,
+                31.7231,
+                31.8916
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 131,
+              "samples_us": [
+                498.786,
+                388.969,
+                384.046,
+                388.467,
+                382.814,
+                386.415,
+                380.457
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 120,
+              "samples_us": [
+                604.502,
+                422.183,
+                415.273,
+                421.827,
+                414.491,
+                416.176,
+                415.843
+              ]
+            }
+          }
+        },
+        {
+          "case": "long_escaped",
+          "chars": 167491,
+          "nodes": 3801,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 208,
+              "samples_us": [
+                246.317,
+                245.437,
+                244.286,
+                243.597,
+                242.39,
+                243.024,
+                246.629
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 478,
+              "samples_us": [
+                107.408,
+                105.686,
+                106.924,
+                105.547,
+                106,
+                105.935,
+                106.719
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 7476,
+              "samples_us": [
+                6.72873,
+                6.64023,
+                6.64523,
+                6.65361,
+                6.65076,
+                6.68788,
+                6.68427
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 141,
+              "samples_us": [
+                349.167,
+                353.127,
+                350.638,
+                348.406,
+                349.4,
+                348.638,
+                355.978
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 143,
+              "samples_us": [
+                359.391,
+                358.348,
+                354.268,
+                354.541,
+                355.673,
+                355.579,
+                363.919
+              ]
+            }
+          }
+        },
+        {
+          "case": "short_strings",
+          "chars": 28891,
+          "nodes": 2001,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 907,
+              "samples_us": [
+                54.223,
+                53.6859,
+                53.5571,
+                53.4837,
+                54.3786,
+                54.1782,
+                53.538
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 867,
+              "samples_us": [
+                58.2028,
+                57.9178,
+                57.7972,
+                57.6929,
+                57.6882,
+                58.1329,
+                58.6751
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 2475,
+              "samples_us": [
+                20.0301,
+                19.7585,
+                19.7695,
+                19.6627,
+                19.8124,
+                19.8724,
+                19.931
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 436,
+              "samples_us": [
+                111.585,
+                112.492,
+                110.925,
+                111.639,
+                110.276,
+                112.962,
+                111.981
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 380,
+              "samples_us": [
+                133.377,
+                130.7,
+                130.617,
+                130.36,
+                129.833,
+                130.37,
+                129.908
+              ]
+            }
+          }
+        },
+        {
+          "case": "dense_escapes",
+          "chars": 65011,
+          "nodes": 3,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 579,
+              "samples_us": [
+                86.2476,
+                86.0963,
+                86.4498,
+                86.2013,
+                86.535,
+                86.2049,
+                86.3609
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 15741,
+              "samples_us": [
+                2.96344,
+                2.96156,
+                2.96923,
+                3.0333,
+                3.10566,
+                3.24341,
+                2.97954
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 1037,
+              "samples_us": [
+                47.7944,
+                47.5639,
+                47.7969,
+                47.8022,
+                47.8326,
+                47.8008,
+                47.7755
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 553,
+              "samples_us": [
+                90.5311,
+                90.6057,
+                90.8993,
+                90.7857,
+                91.0929,
+                91.1219,
+                90.6285
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 360,
+              "samples_us": [
+                139.587,
+                138.698,
+                139.034,
+                139.093,
+                139.454,
+                139.4,
+                139.311
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "after": {
+      "package_version": "0.1.11",
+      "extension_sha256": "a3df4ef934c9e97625fbbec678c536dcc43c49a4198821674f1f1dd6cac5dfd3",
+      "source_hashes": {
+        "src/cjson5/__init__.py": "c1f394cbb375bf8bb3c8eefd5608243c3b3ef40c81b9f3de443c3d2a109fe130",
+        "src/cjson5/__init__.pyi": "d188c17dfc90199ca5ad2225b0d279131ecfc2b3562d14d1ba2c889597fc8cbd",
+        "src/cjson5/_async.py": "7428cbcde0977bd5ef94af26cdd9cf2acabec40ac89fb84d9c390a5f4643ba54",
+        "src/cjson5/_encoder.py": "c12c7f410591a50a63b240ccd99307128c20ebd3cffeec79d925f091940fffb4",
+        "src/native/async.cpp": "452703f20e36d71c77c918ad0f6829f5c41662567d2f50bc3b4e407b6b423a14",
+        "src/native/encoder.cpp": "75d60f0ec2abd21bce01958caab7149a964bc78adcd1ca1333f125c63545924a",
+        "src/native/encoder.hpp": "2b0fc34e25f301161723f7a4420367887ee466059476bd4549f224afbed2d12e",
+        "src/native/parser.cpp": "7b715e440ca393a04d85c52dca8dd8d753e25654dbdeb54b8d6b6e75b7e15bc1",
+        "src/native/parser.hpp": "446f763308f53d075c13c21d0b573e0d00fca5972ba4cc341d78aca66ec8a68a",
+        "src/native/python.cpp": "831e7852bcbdc2883e665e79bb6b9448214adce70858007c296fd9b0d165554c",
+        "src/native/unicode.hpp": "472d23e22e3627a0946a661321253680dcf7b2ccab172891b158d9173d350c25"
+      },
+      "raw_profile_sha256": "86252f19add1a85b5ab78cc818fc98c611e7ca2dc1b90f275aecab905e9a1fad",
+      "sampled_case": "unicode_escaped/bytes/strict",
+      "fixture_sha256": "be43a5598dfdff879928c1dbeb820cbb6c189980f7e39bfc755b7545d71a6082",
+      "top_self_samples": [
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char32_t>, true>::string()",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 875
+        },
+        {
+          "symbol": "ucs4lib_utf8_decode",
+          "image": "libpython3.15.dylib",
+          "samples": 298
+        },
+        {
+          "symbol": "_PyUnicode_FromUCS4",
+          "image": "libpython3.15.dylib",
+          "samples": 265
+        },
+        {
+          "symbol": "(anonymous namespace)::convert_compact<char32_t>(cjson5::CompactDocument<char32_t> const&, (anonymous namespace)::DecodePolicy&, cjson5::BasicTextView<char32_t>, bool, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 193
+        },
+        {
+          "symbol": "std::basic_string<char32_t>::__assign_trivial[abi:nqe220106]<unsigned int const*, unsigned int const*>(unsigned int const*, unsigned int const*, unsigned long)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 142
+        },
+        {
+          "symbol": "_tlv_get_addr",
+          "image": "libdyld.dylib",
+          "samples": 138
+        },
+        {
+          "symbol": "cjson5::parse_compact(std::basic_string<char32_t>&&, unsigned long, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 109
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::Parser<cjson5::CompactDocument<char32_t>, true>::value()",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 85
+        },
+        {
+          "symbol": "cjson5::(anonymous namespace)::record<char32_t>(cjson5::CompactDocument<char32_t>&, cjson5::ParsedNode const&, cjson5::(anonymous namespace)::InputView<char32_t>)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 69
+        },
+        {
+          "symbol": "(anonymous namespace)::decode_impl(_object*, long, _object*, _object*, _object*, bool, bool, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 67
+        },
+        {
+          "symbol": "unicodekeys_lookup_unicode",
+          "image": "libpython3.15.dylib",
+          "samples": 44
+        },
+        {
+          "symbol": "_platform_memcmp",
+          "image": "libsystem_platform.dylib",
+          "samples": 37
+        },
+        {
+          "symbol": "insert_combined_dict",
+          "image": "libpython3.15.dylib",
+          "samples": 35
+        },
+        {
+          "symbol": "insertdict",
+          "image": "libpython3.15.dylib",
+          "samples": 30
+        },
+        {
+          "symbol": "setitem_take2_lock_held",
+          "image": "libpython3.15.dylib",
+          "samples": 29
+        },
+        {
+          "symbol": "_Py_dict_lookup",
+          "image": "libpython3.15.dylib",
+          "samples": 25
+        },
+        {
+          "symbol": "siphash13",
+          "image": "libpython3.15.dylib",
+          "samples": 24
+        },
+        {
+          "symbol": "_PyObject_Free",
+          "image": "libpython3.15.dylib",
+          "samples": 20
+        },
+        {
+          "symbol": "_platform_memset",
+          "image": "libsystem_platform.dylib",
+          "samples": 20
+        },
+        {
+          "symbol": "_xzm_xzone_malloc_tiny",
+          "image": "libsystem_malloc.dylib",
+          "samples": 18
+        },
+        {
+          "symbol": "PyUnicode_New",
+          "image": "libpython3.15.dylib",
+          "samples": 17
+        },
+        {
+          "symbol": "_xzm_free_main",
+          "image": "libsystem_malloc.dylib",
+          "samples": 17
+        },
+        {
+          "symbol": "mach_absolute_time",
+          "image": "libsystem_kernel.dylib",
+          "samples": 16
+        },
+        {
+          "symbol": "(anonymous namespace)::number<char32_t>(cjson5::Kind, cjson5::BasicTextView<char32_t>, (anonymous namespace)::DecodePolicy&, unsigned long, bool)",
+          "image": "_core.cpython-315-darwin.so",
+          "samples": 15
+        },
+        {
+          "symbol": "_malloc_zone_malloc",
+          "image": "libsystem_malloc.dylib",
+          "samples": 13
+        },
+        {
+          "symbol": "PyDict_SetItem",
+          "image": "libpython3.15.dylib",
+          "samples": 12
+        },
+        {
+          "symbol": "dictkeys_decref",
+          "image": "libpython3.15.dylib",
+          "samples": 12
+        },
+        {
+          "symbol": "_Py_Dealloc",
+          "image": "libpython3.15.dylib",
+          "samples": 11
+        },
+        {
+          "symbol": "_PyObject_Malloc",
+          "image": "libpython3.15.dylib",
+          "samples": 10
+        },
+        {
+          "symbol": "list_dealloc",
+          "image": "libpython3.15.dylib",
+          "samples": 9
+        }
+      ],
+      "phase_binary_sha256": "968f5ec0a21212f114e126f342c36143ecac811770a1390f602f80138fad3580",
+      "phase_raw_build_log_sha256": "51ccbd6c1d69510b455654c89028f16c2e598db9eb9abdebcc29b45415fca044",
+      "phase_results": [
+        {
+          "case": "tiny",
+          "chars": 20,
+          "nodes": 5,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 241903,
+              "samples_us": [
+                0.204849,
+                0.203916,
+                0.20609,
+                0.203452,
+                0.205074,
+                0.2057,
+                0.205552
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 272852,
+              "samples_us": [
+                0.180279,
+                0.182913,
+                0.183056,
+                0.182074,
+                0.180553,
+                0.179295,
+                0.180379
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 6546150,
+              "samples_us": [
+                0.00762779,
+                0.00768951,
+                0.0077305,
+                0.00771215,
+                0.00771572,
+                0.00767113,
+                0.00772697
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 121351,
+              "samples_us": [
+                0.411371,
+                0.409451,
+                0.409498,
+                0.415346,
+                0.412903,
+                0.408764,
+                0.411326
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 119381,
+              "samples_us": [
+                0.41269,
+                0.415264,
+                0.418549,
+                0.412717,
+                0.415555,
+                0.417449,
+                0.409676
+              ]
+            }
+          }
+        },
+        {
+          "case": "bulk",
+          "chars": 167291,
+          "nodes": 3801,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 629,
+              "samples_us": [
+                80.509,
+                80.6812,
+                80.0937,
+                80.3209,
+                81.0682,
+                81.0945,
+                81.0439
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 535,
+              "samples_us": [
+                93.7103,
+                93.8439,
+                93.1188,
+                93.3139,
+                94.2113,
+                93.9389,
+                95.5508
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 7512,
+              "samples_us": [
+                6.69648,
+                6.67285,
+                6.65044,
+                6.67971,
+                6.65146,
+                6.68985,
+                6.73438
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 285,
+              "samples_us": [
+                175.364,
+                176.739,
+                175.213,
+                176.623,
+                174.181,
+                178.397,
+                176.011
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 276,
+              "samples_us": [
+                183.061,
+                181.261,
+                181.26,
+                184.145,
+                184.725,
+                184.904,
+                182.414
+              ]
+            }
+          }
+        },
+        {
+          "case": "unicode",
+          "chars": 163601,
+          "nodes": 3401,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 285,
+              "samples_us": [
+                176.433,
+                177.035,
+                176.703,
+                174.257,
+                175.178,
+                172.672,
+                175.261
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 480,
+              "samples_us": [
+                105.292,
+                105.934,
+                103.99,
+                105.75,
+                103.627,
+                104.331,
+                105.689
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 1420,
+              "samples_us": [
+                35.3006,
+                34.872,
+                35.5754,
+                35.0021,
+                35.1623,
+                34.683,
+                35.3099
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 177,
+              "samples_us": [
+                278.927,
+                279.086,
+                282.506,
+                280.01,
+                279.369,
+                277.056,
+                277.483
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 158,
+              "samples_us": [
+                319.174,
+                319.532,
+                322.407,
+                320.489,
+                317.752,
+                315.146,
+                318.546
+              ]
+            }
+          }
+        },
+        {
+          "case": "escaped",
+          "chars": 166201,
+          "nodes": 3401,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 579,
+              "samples_us": [
+                86.7952,
+                88.0954,
+                87.684,
+                88.917,
+                87.1122,
+                89.9505,
+                88.0305
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 563,
+              "samples_us": [
+                89.4745,
+                89.2782,
+                90.275,
+                89.5505,
+                90.333,
+                90.1294,
+                90.1254
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 7684,
+              "samples_us": [
+                6.57017,
+                6.69934,
+                6.7105,
+                6.63535,
+                6.67689,
+                6.65857,
+                6.70114
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 281,
+              "samples_us": [
+                177.796,
+                178.812,
+                180.246,
+                179.239,
+                178.28,
+                176.591,
+                179.52
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 275,
+              "samples_us": [
+                182.676,
+                181.642,
+                185.162,
+                182.654,
+                183.338,
+                183.632,
+                185.424
+              ]
+            }
+          }
+        },
+        {
+          "case": "unicode_escaped",
+          "chars": 166291,
+          "nodes": 3801,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 401,
+              "samples_us": [
+                127.973,
+                123.301,
+                124.77,
+                125.21,
+                125.875,
+                124.76,
+                127.68
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 453,
+              "samples_us": [
+                111.963,
+                110.898,
+                109.548,
+                111.742,
+                110.666,
+                111.127,
+                109.774
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 1435,
+              "samples_us": [
+                34.7781,
+                34.7063,
+                34.6847,
+                34.5259,
+                34.5278,
+                34.5315,
+                34.7437
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 210,
+              "samples_us": [
+                236.251,
+                236.959,
+                234.093,
+                235.583,
+                235.902,
+                237.567,
+                238.396
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 175,
+              "samples_us": [
+                278.776,
+                279.6,
+                274.415,
+                275.446,
+                274.773,
+                272.411,
+                276.148
+              ]
+            }
+          }
+        },
+        {
+          "case": "late_escape",
+          "chars": 164493,
+          "nodes": 3801,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 373,
+              "samples_us": [
+                134.137,
+                134.537,
+                135.341,
+                137.381,
+                136.58,
+                136.087,
+                134.565
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 456,
+              "samples_us": [
+                109.084,
+                110.474,
+                109.61,
+                112.204,
+                110.881,
+                112.098,
+                110.988
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 1578,
+              "samples_us": [
+                31.9568,
+                31.9336,
+                32.0315,
+                32.1663,
+                32.1726,
+                32.4345,
+                32.0537
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 201,
+              "samples_us": [
+                243.21,
+                246.579,
+                246.438,
+                250.245,
+                247.097,
+                249.43,
+                248.107
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 180,
+              "samples_us": [
+                279.313,
+                280.297,
+                280.117,
+                279.052,
+                282.174,
+                286.958,
+                278.193
+              ]
+            }
+          }
+        },
+        {
+          "case": "long_escaped",
+          "chars": 167491,
+          "nodes": 3801,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 457,
+              "samples_us": [
+                109.63,
+                109.957,
+                109.416,
+                109.924,
+                109.304,
+                109.393,
+                109.857
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 523,
+              "samples_us": [
+                94.0331,
+                93.9791,
+                92.8983,
+                94.749,
+                95.0178,
+                95.6848,
+                94.0579
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 7540,
+              "samples_us": [
+                6.6912,
+                6.67986,
+                6.62128,
+                6.63653,
+                6.70196,
+                6.72608,
+                6.65488
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 249,
+              "samples_us": [
+                204.446,
+                204.723,
+                202.16,
+                205.878,
+                203.675,
+                205.776,
+                205.796
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 239,
+              "samples_us": [
+                210.471,
+                211.997,
+                210.803,
+                210.203,
+                211.304,
+                211.471,
+                211.835
+              ]
+            }
+          }
+        },
+        {
+          "case": "short_strings",
+          "chars": 28891,
+          "nodes": 2001,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 534,
+              "samples_us": [
+                54.3515,
+                53.732,
+                54.2914,
+                54.5167,
+                54.1641,
+                54.0641,
+                54.5211
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 387,
+              "samples_us": [
+                57.4521,
+                57.6134,
+                56.6997,
+                57.7485,
+                57.411,
+                56.956,
+                56.8419
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 2249,
+              "samples_us": [
+                19.7947,
+                19.784,
+                19.9465,
+                19.7548,
+                19.6294,
+                19.7076,
+                19.6029
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 441,
+              "samples_us": [
+                112.183,
+                112.031,
+                111.088,
+                112.596,
+                112.11,
+                111.491,
+                112.173
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 378,
+              "samples_us": [
+                130.911,
+                132.779,
+                131.864,
+                131.931,
+                130.992,
+                132.405,
+                130.932
+              ]
+            }
+          }
+        },
+        {
+          "case": "dense_escapes",
+          "chars": 65011,
+          "nodes": 3,
+          "phases": {
+            "owned_parse_and_cleanup": {
+              "loops": 563,
+              "samples_us": [
+                89.3,
+                88.9959,
+                88.1752,
+                89.2141,
+                88.843,
+                89.0939,
+                89.0075
+              ]
+            },
+            "construction_and_cleanup": {
+              "loops": 15751,
+              "samples_us": [
+                3.21012,
+                2.9824,
+                2.98098,
+                3.16734,
+                2.97824,
+                2.97445,
+                2.97417
+              ]
+            },
+            "binary_normalization_and_cleanup": {
+              "loops": 1052,
+              "samples_us": [
+                47.4308,
+                47.5801,
+                47.9082,
+                48.0804,
+                47.8022,
+                47.7501,
+                47.9787
+              ]
+            },
+            "native_text_decode_and_cleanup": {
+              "loops": 536,
+              "samples_us": [
+                92.3106,
+                91.6774,
+                92.401,
+                92.6344,
+                92.5484,
+                92.8461,
+                92.9881
+              ]
+            },
+            "native_bytes_decode_and_cleanup": {
+              "loops": 353,
+              "samples_us": [
+                141.038,
+                140.7,
+                141.392,
+                141.642,
+                141.425,
+                142.108,
+                141.586
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "discarded_diagnostics": {
+    "reason": "Initial tiny diagnostic overlapped a non-timing differential check; repeat the entire baseline phase batch in isolation.",
+    "raw_batch_sha256": "d319701cec597e23e2dbc8accbc6c82f5b1473069112f1a96deda8e5b1336edd",
+    "initial_tiny_result": {
+      "case": "tiny",
+      "chars": 20,
+      "nodes": 5,
+      "phases": {
+        "owned_parse_and_cleanup": {
+          "loops": 250662,
+          "samples_us": [
+            0.199961,
+            0.200121,
+            0.201487,
+            0.205507,
+            0.203585,
+            0.200119,
+            0.202839
+          ]
+        },
+        "construction_and_cleanup": {
+          "loops": 281096,
+          "samples_us": [
+            0.177296,
+            0.178279,
+            0.177414,
+            0.180593,
+            0.180709,
+            0.177725,
+            0.176827
+          ]
+        },
+        "binary_normalization_and_cleanup": {
+          "loops": 6481042,
+          "samples_us": [
+            0.00766656,
+            0.00774522,
+            0.00765994,
+            0.00765944,
+            0.00777984,
+            0.00769158,
+            0.00762901
+          ]
+        },
+        "native_text_decode_and_cleanup": {
+          "loops": 122706,
+          "samples_us": [
+            0.394909,
+            0.399832,
+            0.397646,
+            0.396949,
+            0.399302,
+            0.400319,
+            0.396636
+          ]
+        },
+        "native_bytes_decode_and_cleanup": {
+          "loops": 125960,
+          "samples_us": [
+            0.400657,
+            0.400033,
+            0.39721,
+            0.406765,
+            0.411697,
+            0.400091,
+            0.400748
+          ]
+        }
+      }
+    }
+  }
+}

@@ -37,14 +37,17 @@ class BenchmarkTests(unittest.TestCase):
         archive = BASELINE.parent / 'harness.py'
         self.assertEqual(self.baseline['harness_sha256'], hashlib.sha256(archive.read_bytes()).hexdigest())
 
-    def test_tested_reference_versions_match_optional_pins(self):
+    def test_current_reference_versions_match_optional_pins(self):
+        from tools import update_readme
+        report_path, = update_readme.REPORT.findall((ROOT / 'README.md').read_text(encoding='utf-8'))
+        current = json.loads((ROOT / report_path).read_text(encoding='utf-8'))
         pins = {}
         for line in (ROOT / 'requirements/benchmarks.txt').read_text(encoding='utf-8').splitlines():
             if line and not line.startswith('#'):
                 name, version = line.split('==')
                 pins[name] = version
         expected = {libraries.DISTRIBUTIONS[name]: version
-                    for name, version in self.baseline['versions'].items()
+                    for name, version in current['versions'].items()
                     if name not in ('cjson5', 'json')}
         self.assertEqual(expected, pins)
 

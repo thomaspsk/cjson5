@@ -122,8 +122,8 @@ class StringCache {
 public:
     explicit StringCache(bool known_ascii = false) : ascii(known_ascii) {}
     Owned make(cjson5::BasicTextView<Char> text) {
-        // The caller proves ASCII for the complete unescaped input. Escaped
-        // spans and Latin-1/wider input retain the width-checking constructor.
+        // The caller proves the source and every decoded escape are ASCII.
+        // Other Latin-1/wider spans retain the width-checking constructor.
         // Keep CPython's empty/single-character reuse for those small strings.
         if (sizeof(Char) == 1 && ascii && text.size > 1) {
             Owned result(PyUnicode_New(static_cast<Py_ssize_t>(text.size), 127));
@@ -387,7 +387,9 @@ PyObject* decode_impl(PyObject* input, Py_ssize_t depth, PyObject* policy_arg,
                     compact = cjson5::parse_latin1(std::move(bytes), static_cast<std::size_t>(depth), strict);
                 }
                 const bool unicode_values = !binary && !PyUnicode_IS_ASCII(source_input);
-                if (escaped) return convert_compact(compact, policy, {compact.source.data(), compact.source.size()}, unicode_values);
+                if (escaped) return convert_compact(compact, policy,
+                    {compact.source.data(), compact.source.size()}, unicode_values,
+                    (binary || PyUnicode_IS_ASCII(source_input)) && compact.ascii_escapes);
                 return convert_compact(compact, policy, {data, size}, unicode_values,
                                        binary || PyUnicode_IS_ASCII(source_input));
             } catch (const cjson5::RequiresUnicode&) {

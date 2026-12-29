@@ -205,6 +205,9 @@ int main() {
     const auto escaped_ascii = cjson5::parse_ascii(std::string("{\"\\u0061\":\"\\n\\t\\u0000\"}"), 512, true);
     require(escaped_ascii.nodes.size() == 3);
     require(escaped_ascii.text(escaped_ascii.nodes[2]).size == 3);
+    require(escaped_ascii.ascii_escapes);
+    require(!cjson5::parse_ascii(std::string("{\\u00e9:1}")).ascii_escapes);
+    require(!cjson5::parse_ascii(std::string("[\"\\x80\"]")).ascii_escapes);
     const std::u32string escapes = U"{\"\\u0061\": [\"\\n\\t\\u0000\", \"\\uD83D\\uDE00\"]}";
     for (std::size_t n = 0; n <= escapes.size(); ++n) {
         attempt(escapes.substr(0, n));
@@ -225,6 +228,18 @@ int main() {
     require(!cjson5::identifier_start(0x200c) && cjson5::identifier_part(0x200c));
     require(!cjson5::whitespace(0x85) && cjson5::whitespace(0x3000));
 
+    // Bounded plain runs, overlapping unescape writes and flagged block edges.
+    for (const char32_t width : {U'a', U'é', U'界', U'🙂'}) {
+        for (const std::size_t length : {31u, 32u, 33u, 63u, 64u, 65u, 65537u}) {
+            const std::u32string run(length, width);
+            for (const auto tail : {U"\\n", U"\\\"", U"\\\\", U"\\u0000", U"\\uD83D\\uDE42",
+                                    U"\\uD800", U"\ud7ff", U"\u2028", U"\n", U"\\u12xz"}) {
+                const auto text = U"[\"" + run + tail + run + U"\",\"late\\n\"]";
+                attempt(text);
+                attempt(text, true);
+            }
+        }
+    }
     // All prefix truncations, random lexical inputs and mutations of valid inputs.
     const std::u32string sample = U"/* lead */{\\u0061: [true,false,null,+1,-0xFF,.5,1.e-2,NaN,Infinity,'\\x41\\uD83D\\uDE00',], π: 'x\u2028y',}// end";
     for (std::size_t n = 0; n <= sample.size(); ++n) attempt(sample.substr(0, n));

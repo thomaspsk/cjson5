@@ -66,6 +66,9 @@ template<class Char> struct CompactDocument {
     std::basic_string<Char> source;
     std::vector<Entry> nodes;
     std::size_t raw_separator = std::u32string::npos;
+    // A one-byte document decoded no non-ASCII string/key escape. Combined
+    // with an independently proven ASCII source, all decoded spans are ASCII.
+    bool ascii_escapes = true;
     static BasicTextView<Char> text(BasicTextView<Char> input, const Entry& node) {
         if (node.pos > input.size || node.size > input.size - node.pos)
             throw std::out_of_range("Invalid compact text span");

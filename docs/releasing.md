@@ -1,5 +1,13 @@
 # PyPI rollout and release runbook
 
+Planned **0.1.11** (tag `v0.1.11`) is the current unpublished source candidate.
+It optimizes escaped-string decoding and retains the 0.1.10 input policies.
+The maintainer authorized releasing the existing changes; the
+[0.1.11 evidence](#planned-stable-release--0111) records progress. PR CI, the
+immutable tagged build, both index installation suites and publication are
+pending. The [full comparison](benchmarking.md#0111-candidate) measures this
+candidate; do not use historical results as its release evidence.
+
 Stable **0.1.10** is published on [PyPI](https://pypi.org/project/cjson5/0.1.10/)
 and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.10). It fixes
 malformed-binary error classification and strict-mode surrogate acceptance.
@@ -143,19 +151,19 @@ The SPDX expression describes the existing CC0 project dedication and bundled
 Unicode License v3 data; both original license notices remain included.
 
 1. Complete the [documentation preflight](#documentation-preflight) for
-   `0.1.10`, then merge its preparation PR and any candidate fixes into `main`.
+   `0.1.11`, then merge its preparation PR and any candidate fixes into `main`.
    Published files cannot be replaced; later candidates must use a new version.
 2. Follow [verification setup](verification.md#setup), then retain the checked
    artifacts in a new or empty output directory:
 
    ```sh
-   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.10
+   .venv/bin/python tools/verify.py --output-dir /tmp/cjson5-0.1.11
    ```
 
 3. Review the green aggregate **CI** check, including its distribution builds.
    PR artifacts are previews and cannot be published. Build failures must be resolved rather
    than silently removing a platform or Python version from the advertised matrix.
-4. Create the new immutable tag `v0.1.10` on the reviewed main commit and push
+4. Create the new immutable tag `v0.1.11` on the reviewed main commit and push
    it. The tag, build-run head and artifact manifest must all identify that same
    commit. Do not move or reuse `v0.1.0rc1`; its current provenance mismatch is
    recorded below. Pushing the new tag starts
@@ -226,9 +234,9 @@ trusted publisher was missing; the maintainer configured it before retrying.
 Do not dispatch another upload of that published version.
 
 After the five production index-install jobs pass, publish GitHub release notes
-from the changelog, marking `0.1.10` as a stable release (candidates are prereleases). Record actual support
+from the changelog, marking `0.1.11` as a stable release (candidates are prereleases). Record actual support
 and publication evidence in this runbook and update the changelog status. Confirm
-the PyPI description matches the README approved before the build. For stable `0.1.10`, publish final release notes and record the completed gates.
+the PyPI description matches the README approved before the build. For stable `0.1.11`, publish final release notes and record the completed gates.
 For later candidates, request installation, compatibility and API feedback.
 
 For a stable release, select an unused version, update `project.version` and the
@@ -251,6 +259,26 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 [SECURITY.md](../SECURITY.md) and [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Release evidence
+
+### Planned stable release — 0.1.11
+
+**Unpublished; publication and remote verification pending.** The maintainer
+authorized committing the existing change, PR/CI, merge and release to PyPI.
+Codex performs self-review and release execution; no independent human code
+review is claimed. Existing protection and production environment gates remain.
+
+| Item | Evidence / pending result |
+| --- | --- |
+| Source and authorization | Existing 0.1.11 decoder-string candidate on `codex/decoder-strings-0.1.11`; the maintainer requested the next release. PR, head commit and merge pending. |
+| Local checks and comparison | [Decoder evidence](../benchmarks/results/decoding-strings-0.1.11-verification.json) records 246 passing tests on CPython 3.15.3 and 3.11.5 and instrumented bindings, native sanitizers/fuzzing and 36,176 unchanged differential observations. The [updated release preflight](../benchmarks/results/release-preflight-0.1.11-2026-12-29.json) passed all 246 tests, fresh wheel/source installs, strict metadata, Lychee 0.25 and actionlint with the refreshed pins. Its archives' README/metadata and runtime sources match the reviewed candidate. The [full comparison](benchmarking.md#0111-candidate) refreshes all 368 rows with pyjson5 2.1.0. |
+| Tradeoffs | Escaped Unicode, late-escape and long-field focused cases take 33–42% less time; short ASCII escapes about 7% less. Unescaped/tiny cases are essentially unchanged; dense-escape controls cost 3–7% more. No HTTP gain is claimed. |
+| PR CI | Pending current-head aggregate CI and full runtime/wheel matrix. |
+| Source-check runner routing | The initial PR attempt passed all 25 wheel builds and other executed checks, but three macOS arm64 source jobs were cancelled without a runner or test steps. GitHub reported hosted-arm64 capacity constraints; the selective retry also remained unassigned. The source-install matrix now uses the existing standard Intel macOS label. Its 20 combinations, the full 25-wheel matrix (including all five Apple-silicon versions), both five-architecture index suites, concurrency limits and required CI gate remain. Current-head CI must pass after this workflow change. |
+| Dependency review | [Audit](dependency-audit-0.1.11.md) checked all 44 Python pins, seven CI action pins and maintenance tools. Four Python packages and Lychee are updated; both open dependency PRs (#58/#59) propose the included pyjson5 2.1.0 bump. Close those after this CI-passing preparation merges. |
+| Immutable tag/build and manifest | Pending successful source PR, reviewed main commit, new immutable `v0.1.11` and complete tagged build. |
+| TestPyPI and description | Pending exact-artifact upload, all five architecture installation suites and rendered description/link review. |
+| PyPI and provenance | Pending successful rehearsal and existing production gate; promote the same saved artifacts without rebuilding, then verify all files, description and five architecture installs. |
+| GitHub release | Pending stable notes and original manifest attachment after successful PyPI checks. |
 
 <a id="planned-stable-release--0110"></a>
 

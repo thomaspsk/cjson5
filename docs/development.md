@@ -15,7 +15,7 @@ current development procedure or evidence for a later commit.
 | Area | Implementation | Acceptance evidence |
 | --- | --- | --- |
 | Build and imports (M0) | Setuptools builds the `cjson5._core` extension under the Python facade; CMake tests the independent C++14 core. | `tests/test_bootstrap.py`, `tests/test_verification.py`; fresh wheel/source installation checks. |
-| Decode (M1) | Full JSON5 grammar, opt-in strict JSON syntax, [compact storage](benchmarking.md#decoder-speed-and-memory), [fewer ASCII copies](benchmarking.md#decoder-memory-use), width-aware compact storage, vectorizable unescaped wide-string scans, in-place unescaping, lazy default policies, hooks, Unicode, diagnostics and limits. | `tests/test_cjson5.py`, `tests/test_decoder.py`, `tests/native/test_parser.cpp`, `tests/test_service_options.py`, `tests/test_unicode_calls.py`. |
+| Decode (M1) | Full JSON5 grammar, opt-in strict JSON syntax, [compact storage](benchmarking.md#decoder-speed-and-memory), [fewer ASCII copies](benchmarking.md#decoder-memory-use), width-aware compact storage, vectorizable unescaped wide scans, bounded escaped plain runs, ASCII escape proofs, in-place unescaping, lazy default policies, hooks, Unicode, diagnostics and limits. | `tests/test_cjson5.py`, `tests/test_decoder.py`, `tests/native/test_parser.cpp`, `tests/test_service_options.py`, `tests/test_unicode_calls.py`, `tests/test_decoding_strings.py`. |
 | Encode and streams (M2) | Compact native tokens for common sync inputs and default replacements, opt-in datetime/date/UUID/dataclass conversions with native sync field traversal, extended keys, UTF-8 bytes output, general Python snapshots, shared formatting, limits and streams. | `tests/test_encoder.py`, `tests/test_service_options.py`, `tests/test_service_gaps.py`, `tests/test_native_formatting.py`, `tests/test_mixed_encoding.py`, `tests/test_baseline_encoding.py`, `tests/test_unicode_encoding.py`, `tests/test_streams.py`, `tests/native/test_encoder.cpp`. |
 | Asyncio (M3) | Cooperative Python conversion, native workers, cancellation and async streams. | `tests/test_async.py`; phase heartbeat, cancellation, concurrency, hook context and worker cleanup checks. |
 | Performance (M4) | [Timing, peak process memory and retained result size](benchmarking.md#memory-kept-by-the-result) across eight libraries. | [Performance record](performance.md), [benchmark tracking](benchmarking.md), archived reports and `tests/test_benchmarks.py` (wheel identity, measurement and comparison checks). |
@@ -26,6 +26,19 @@ is built. Confirm both facade and native import paths in its output. Tests and
 historical reports do not establish support for an untested runtime or platform.
 
 ## Known limits and follow-up work
+
+- Planned **0.1.11** (tag `v0.1.11`, unpublished) optimizes plain-run scanning
+  within escaped strings and proves ASCII escapes before direct construction.
+  See the [plan](decoder-0.1.11-plan.md),
+  [phase profiles and focused benchmarks](benchmarking.md#0111-decoding-strings)
+  and [full comparison](benchmarking.md#0111-candidate). Encoding detection,
+  strict scalar validation, hooks and async policies remain unchanged.
+  Unescaped Unicode, tiny calls, byte normalization and encoder costs remain.
+  All 246 tests passed on CPython 3.15.3 and 3.11.5 and in the instrumented 3.15
+  binding build. The shared verifier, fresh wheel/source installs, native
+  ASan/UBSan and 36,176 unchanged differential observations passed; see the
+  [local evidence](../benchmarks/results/decoding-strings-0.1.11-verification.json).
+  Publication and remote platform checks are pending.
 
 - Released **0.1.10** (tag `v0.1.10`) normalizes
   malformed binary input to JSON5DecodeError and validates strict-mode string/key

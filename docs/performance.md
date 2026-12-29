@@ -4,6 +4,22 @@ M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
 build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
 adds opt-in service APIs documented in [API semantics](api.md).
 
+Planned **0.1.11** (tag `v0.1.11`, unpublished) targets escaped-string decoding.
+The [matched profiles and samples](benchmarking.md#0111-decoding-strings) show
+about 34% less time for escaped Unicode bodies, 33% less with one late escape,
+42% less for long escaped fields and 7% less for short ASCII escapes. Plain
+ASCII, unescaped Unicode and tiny calls are effectively unchanged (about ±2%).
+The largest measured cost was parsing: escaped Unicode owned parsing falls
+from 267 to 125 µs, with construction/normalization largely unchanged. ASCII
+escape proofs also remove redundant construction width scans. These local
+CPython 3.15.3 measurements do not establish hs-utils throughput or speed on
+other hosts. UTF-8/16/32 detection and 0.1.10 validation policies are retained;
+encoder, `dumps_bytes`, unescaped Unicode and per-call costs remain follow-ups.
+Dense-escape controls take about 3–7% more time; short-string controls remain
+within 1–3%. The retained reports include both gains and these costs.
+The [current full comparison](benchmarking.md#0111-candidate) refreshes every
+README row. Publication and remote platform verification remain pending.
+
 Released **0.1.10** (tag `v0.1.10`) fixes
 malformed-binary error classification and strict-mode surrogate rejection.
 The [API contract](api.md#strict-json-decoding) records the compatibility policy;
@@ -41,7 +57,7 @@ on CPython 3.15 and 3.12, plus a fresh full-suite comparison.
 
 For a quick comparison across eight libraries, see the
 [README](../README.md#speed-and-memory) and its
-[0.1.10 measured report](benchmarking.md#0110-candidate).
+[0.1.11 candidate report](benchmarking.md#0111-candidate).
 Released **0.1.4** (tag `v0.1.4`) has a focused
 [response-encoding comparison](benchmarking.md#014-response-encoding),
 including the unused-option overhead fix and the measured ASCII bottleneck.

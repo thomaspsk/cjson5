@@ -1,6 +1,9 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
+Planned **0.1.11** (tag `v0.1.11`, unpublished) has
+[string-decoding measurements](#0111-decoding-strings) and the
+[current full comparison](#0111-candidate). Publication remains pending.
 Released **0.1.10** (tag `v0.1.10`) has
 [local correctness and comparison evidence](#0110-candidate).
 Released **0.1.9** (tag `v0.1.9`) has
@@ -29,6 +32,173 @@ separately labelled.
 You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
 also covers async calls and how to choose limits for your own data.
+
+## 0.1.11 decoding strings
+
+**Planned tag `v0.1.11`, unpublished.** See the
+[scope and acceptance plan](decoder-0.1.11-plan.md). The baseline is a fresh local
+rebuild of published 0.1.10 source at `fe14d4c`; the candidate is the working diff
+on that commit, with `project.version` set before building. Neither build is a
+downloaded wheel. Compiler commands, source/extension identities and fixture
+digests are retained in the [before](../benchmarks/results/decoding-strings-0.1.11-before.json)
+and [after](../benchmarks/results/decoding-strings-0.1.11-after.json) reports and
+redacted [baseline](../benchmarks/results/decoding-strings-0.1.11-before-build.txt)
+and [candidate](../benchmarks/results/decoding-strings-0.1.11-after-build.txt) build logs.
+
+The [frozen harness](../benchmarks/decoding_strings.py) has 14 fixtures and 126
+timed variants: text/bytes, JSON5/strict JSON, MeteorJSON/stdlib controls and a
+direct native entry. All results are checked outside timing. Seven alternating
+calibrated 50 ms rounds run separately from builds, profiles, tests and memory
+probes. The same harness, inputs and reference versions are used before/after.
+
+### Matched strict UTF-8 byte decoding
+
+| Workload | 0.1.10 | 0.1.11 candidate | Change in time |
+| --- | ---: | ---: | ---: |
+| ASCII body | 181.23 µs | 180.28 µs | −0.5% |
+| Short quote/backslash/newline escapes | 194.82 µs | 181.33 µs | −6.9% |
+| Raw Unicode, no escapes | 317.23 µs | 318.51 µs | +0.4% |
+| Unicode plus newline escapes | 418.07 µs | 274.45 µs | −34.4% |
+| BMP body with one late escape | 414.02 µs | 278.81 µs | −32.7% |
+| Long ASCII fields with trailing escapes | 358.29 µs | 209.33 µs | −41.6% |
+| Short-string array | 130.68 µs | 132.04 µs | +1.0% |
+| Dense escapes | 139.43 µs | 143.21 µs | +2.7% |
+| Tiny body | 0.703 µs | 0.690 µs | −1.8% |
+
+The largest gains apply to long escaped fields and escaped wide documents.
+Unescaped Latin-1/BMP/astral, plain ASCII and tiny calls are effectively unchanged
+(about ±2% here). This is not a blanket Unicode speedup. The established wide
+unescaped path is retained. Native UTF-8 normalization, wide Python-string
+construction and per-call overhead remain; no encoder or `dumps_bytes` change
+is included. These synthetic serialization results do not measure hs-utils HTTP
+throughput and do not establish speed on other machines or runtimes.
+Short-string controls stay within 1–3% across text/bytes and JSON5/strict modes;
+dense escaping costs about 3–7% more (the largest increase is JSON5 text input).
+Scalar-first admission limits extra lookahead on short strings; the remaining
+dense-escape cost is a measured tradeoff, not a claimed win.
+
+### Parsing, construction and call overhead
+
+The [phase/profile record](../benchmarks/results/decoding-strings-0.1.11-profile.json)
+embeds seven raw calibrated samples per phase and two separate four-second
+macOS sampling profiles. The
+[standalone diagnostic](../benchmarks/decoder_string_phases.cpp) embeds the actual
+parser and converter, built by [this helper](../benchmarks/build_decoder_phases.py).
+Redacted [before](../benchmarks/results/decoding-strings-0.1.11-phases-before-build.txt)
+and [after](../benchmarks/results/decoding-strings-0.1.11-phases-after-build.txt)
+commands retain the original raw-log digests. Self-sample proportions diagnose
+work; they are not elapsed speed ratios.
+
+| Phase, µs | Short escapes, before → after | Unicode + escapes | Long escaped fields |
+| --- | ---: | ---: | ---: |
+| Owned parsing and cleanup | 88.76 → 88.03 | 267.32 → 125.21 | 244.29 → 109.63 |
+| Python construction and cleanup | 102.70 → 90.13 | 109.69 → 110.90 | 106.00 → 94.06 |
+| Binary normalization and cleanup | 6.63 → 6.68 | 34.51 → 34.68 | 6.65 → 6.68 |
+
+Before optimization, parsing dominates escaped wide/long bodies. The change
+validates plain 32-unit runs in vectorizable blocks and keeps the existing
+scalar scanner for flagged blocks/tails. Lookahead begins only after a scalar
+pass leaves the read/write gap unchanged, avoiding extra scans of short strings
+and dense escapes. Quotes, backslashes, controls, strict
+surrogates and JSON5 separators cannot be skipped. A flagged block is consumed
+before another lookahead; dense escapes stay linear. In-place copies use memmove
+for overlap, retain checked lengths and keep cancellation polling between blocks.
+
+For ASCII input, the parser also proves whether every decoded string/key escape
+remains ASCII. Only both proofs enable direct Python ASCII allocation/copy;
+non-ASCII escapes in values, quoted keys or bare keys disable it. This removes
+the width rescan on common newline/quote escapes without weakening validation.
+The general checked Unicode constructors, GIL boundaries, owned source lifetime,
+RAII cleanup, initialized list slots and syntax-before-hooks behavior remain.
+
+Tiny native decoding is about 0.42 µs, versus 0.69 µs through the public API;
+construction and owned parsing separately take about 0.18 and 0.21 µs. This
+isolates the call/control cost but does not optimize it. Phase medians include
+cleanup and need not add exactly; owned-parse diagnostics include a source copy,
+whereas the unescaped one-byte API path borrows immutable input.
+
+Reproduce the focused comparison with separately built source roots:
+
+```sh
+.venv/bin/python benchmarks/decoding_strings.py --source-root BASELINE --source-commit BASELINE_COMMIT --publication published --build-log /tmp/before-build.txt --output /tmp/before.json
+.venv/bin/python benchmarks/decoding_strings.py --source-root . --source-commit BASE_COMMIT --working-diff --build-log /tmp/after-build.txt --output /tmp/after.json
+.venv/bin/python benchmarks/build_decoder_phases.py --repo . --strings --output /tmp/string-phases
+/tmp/string-phases "$PWD" "$PWD/benchmarks" unicode_escaped
+```
+
+Each root needs its own importable extension and matching distribution metadata.
+The diagnostic requires a Unix-style C++14 compiler and this Python's embedding
+library; it is not part of the package build. Use identical interpreter/compiler
+flags for baseline/candidate and retain complete fixture/sample identities.
+
+The hs-utils 0.1.10 review confirms malformed bodies now return 400 and all 24
+decode-parity cases match, aside from intentionally exact large integers. It
+reports unchanged endpoint throughput from 0.1.9, an escaped-body cost of 485 µs
+versus 425 µs without escapes, and about a 42% saturated POST /bulk throughput
+gap versus MeteorJSON. These are caller-supplied service measurements, not local
+0.1.11 results. UTF-8/16/32 autodetection is intentionally preserved; choosing a
+UTF-8-only transport policy would be a separate compatibility decision.
+
+### Correctness and local verification
+
+The [verification record](../benchmarks/results/decoding-strings-0.1.11-verification.json)
+records all 246 tests passing on CPython 3.15.3 and 3.11.5, plus all 246 under
+ASan/UBSan in the instrumented 3.15 binding build. The shared 3.15 verifier also
+passed native/CMake checks, archive validation, strict package metadata checks
+and fresh wheel/source semantic installs. The older runtime uses the pinned
+build tools and root discovery, rather than the full release-tool environment.
+Native sanitizers passed 80,000 seeded parser cases, 560 added boundary cases
+and 20,000 randomized encoder cases. Bounded checks do not prove exhaustive
+memory safety or allocation-failure behavior; LeakSanitizer is disabled for the
+unsanitized host Python.
+
+All 36,176 differential observations on 2,261 seeded inputs are unchanged from
+0.1.10: values, errors/positions, warnings and hook events. New regressions cover
+32-unit edges, dense escaping, overlapping compaction, width changes, strict
+surrogates/controls before hooks, JSON5 separators/continuations and callback
+GC/reentry, mutable snapshots and exception identity. Wheel/sdist README and
+metadata matched the README used for that decoder experiment; their runtime
+sources match the decoder implementation. Release preparation below checks the
+updated install instructions and dependency pins again.
+Local artifacts precede evidence-document finalization and are not tagged
+release artifacts. PR CI, portable wheels and publication remain pending.
+
+The initial baseline phase batch was discarded because its tiny diagnostic
+overlapped a differential check. The complete baseline phase batch was repeated
+in isolation; the profile record retains the discard reason and original data
+identity. Only isolated runs supply the phase table above.
+
+## 0.1.11 candidate
+
+**Planned tag `v0.1.11`, unpublished.** The current eight-library comparison
+uses a [fresh full default report](../benchmarks/results/v0.1.11-2026-12-29.json):
+count 100,000, five timing rounds, 50 ms target,
+three independent memory probes and all 368 rows. The report measures the
+working diff based on `fe14d4c` on macOS arm64/M1 Max, GIL-enabled CPython 3.15.3.
+The focused experiment above separates strict JSON from default JSON5; the full
+comparison uses default JSON5. Publication and remote platform checks are pending.
+
+Every source/output fingerprint across all 368 rows matches the historical
+0.1.10 report. The nested-record byte decode median is 9.18 ms versus MeteorJSON
+6.42 ms and stdlib JSON 12.05 ms. cjson5's whole-process peak is 51.05 MiB and
+retained result size 7.03 MiB; encode-to-UTF-8 takes 5.00 ms with a 48.78 MiB
+process peak. This mostly unescaped record workload is effectively unchanged;
+the focused escaped cases above show where the optimization applies. The full
+comparison is a fresh current snapshot, not evidence of a universal speedup.
+Process peaks include imports, inputs and intermediates and are not allocation
+budgets. Retained sizes count shared strings once. Encoder measurements still
+use the harness's text-to-UTF-8 adapter, separately from direct `dumps_bytes`.
+
+This 2026-12-29 refresh uses pyjson5 2.1.0 after the
+[dependency audit](dependency-audit-0.1.11.md). The original
+[2026-12-24 comparison](../benchmarks/results/v0.1.11-2026-12-24.json) remains
+historical with its actual pyjson5 2.0.1 version and measured source identity.
+All 368 input/output fingerprints match that earlier report, including the
+updated reference. Cross-date timing differences include host/run variation;
+the matched decoder experiment above establishes the optimization's gains.
+The [final release preflight](../benchmarks/results/release-preflight-0.1.11-2026-12-29.json)
+passed all 246 tests, updated-tool checks and fresh wheel/source installs; its
+artifact README/metadata match the version-pinned release instructions.
 
 ## 0.1.10 candidate
 

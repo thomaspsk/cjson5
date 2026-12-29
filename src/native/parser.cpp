@@ -36,6 +36,11 @@ std::size_t record(ParsedDocument& doc, const ParsedNode& node, InputView<Char>)
 void complete(ParsedDocument& doc, const Frame& frame) {
     doc.nodes.push_back(frame.node);
 }
+void escaped_unit(ParsedDocument&, char32_t) {}
+template<class Char>
+void escaped_unit(CompactDocument<Char>& doc, char32_t c) {
+    if (sizeof(Char) == 1 && c > 127) doc.ascii_escapes = false;
+}
 template<class Char>
 std::size_t record(CompactDocument<Char>& doc, const ParsedNode& node, InputView<Char> source) {
     static_assert(static_cast<unsigned>(Kind::null) < 8, "Too many compact node kinds");
@@ -188,68 +193,97 @@ class Parser {
         }
         auto write = start;
         while (pos < source.size()) {
-            poll();
-            const auto at = pos;
-            char32_t c = unit(pos++);
-            if (c == quote) return write - start;
-            if (c == U'\r' || c == U'\n') throw ParseError("Unescaped line break", at);
-            if (strict && c < 0x20) throw ParseError("Unescaped control character", at);
-            if (c != U'\\') {
-                if (strict && surrogate(c)) throw ParseError("Unpaired surrogate", at);
-                if ((c == 0x2028 || c == 0x2029) && !strict && doc.raw_separator == std::u32string::npos)
-                    doc.raw_separator = at;
-                // Escapes only shorten the token. Leave plain runs untouched
-                // until the write cursor falls behind the read cursor.
-                if (write != at) doc.source[write] = static_cast<typename Source::value_type>(c);
-                ++write;
-                continue;
-            }
-            if (pos == source.size()) throw ParseError("Incomplete escape", pos);
-            c = unit(pos++);
-            if (line_end(c) && !strict) {
-                if (c == U'\r') take(U'\n');
-                continue;
-            }
-            if (strict && c != U'"' && c != U'\\' && c != U'/' && c != U'b' &&
-                c != U'f' && c != U'n' && c != U'r' && c != U't' && c != U'u')
-                throw ParseError("Invalid JSON escape", pos - 1);
-            switch (c) {
-                case U'b': c = U'\b'; break;
-                case U'f': c = U'\f'; break;
-                case U'n': c = U'\n'; break;
-                case U'r': c = U'\r'; break;
-                case U't': c = U'\t'; break;
-                case U'v': c = U'\v'; break;
-                case U'0':
-                    if (digit(peek())) throw ParseError("Digit after zero escape", pos);
-                    c = U'\0'; break;
-                case U'x': c = hex_escape(2); break;
-                case U'u': {
-                    c = hex_escape(4);
-                    // Combine only adjacent escaped UTF-16 surrogate pairs.
-                    if (c >= 0xd800 && c <= 0xdbff && source.size() - pos >= 6 &&
-                        source[pos] == U'\\' && source[pos + 1] == U'u') {
-                        char32_t low = 0;
-                        bool valid = true;
-                        for (std::size_t j = 2; j < 6; ++j) {
-                            const int h = hex(source[pos + j]);
-                            if (h < 0) { valid = false; break; }
-                            low = low * 16 + static_cast<char32_t>(h);
-                        }
-                        if (valid && low >= 0xdc00 && low <= 0xdfff) {
-                            c = 0x10000 + (c - 0xd800) * 0x400 + low - 0xdc00;
-                            pos += 6;
-                        }
-                    }
-                    break;
+            // Start with scalar work: short strings and dense escapes should
+            // not pay for a block lookahead. An unchanged read/write gap proves
+            // this block was plain; only then speculate on further plain runs.
+            constexpr std::size_t block = 32;
+            const auto scalar_end = pos + std::min(block, source.size() - pos);
+            const auto gap = pos - write;
+            while (pos < scalar_end) {
+                poll();
+                const auto at = pos;
+                char32_t c = unit(pos++);
+                if (c == quote) return write - start;
+                if (c == U'\r' || c == U'\n') throw ParseError("Unescaped line break", at);
+                if (strict && c < 0x20) throw ParseError("Unescaped control character", at);
+                if (c != U'\\') {
+                    if (strict && surrogate(c)) throw ParseError("Unpaired surrogate", at);
+                    if ((c == 0x2028 || c == 0x2029) && !strict && doc.raw_separator == std::u32string::npos)
+                        doc.raw_separator = at;
+                    // Escapes only shorten the token. Leave plain runs untouched
+                    // until the write cursor falls behind the read cursor.
+                    if (write != at) doc.source[write] = static_cast<typename Source::value_type>(c);
+                    ++write;
+                    continue;
                 }
-                default:
-                    if (digit(c)) throw ParseError("Invalid decimal escape", pos - 1);
+                if (pos == source.size()) throw ParseError("Incomplete escape", pos);
+                c = unit(pos++);
+                if (line_end(c) && !strict) {
+                    if (c == U'\r') take(U'\n');
+                    continue;
+                }
+                if (strict && c != U'"' && c != U'\\' && c != U'/' && c != U'b' &&
+                    c != U'f' && c != U'n' && c != U'r' && c != U't' && c != U'u')
+                    throw ParseError("Invalid JSON escape", pos - 1);
+                switch (c) {
+                    case U'b': c = U'\b'; break;
+                    case U'f': c = U'\f'; break;
+                    case U'n': c = U'\n'; break;
+                    case U'r': c = U'\r'; break;
+                    case U't': c = U'\t'; break;
+                    case U'v': c = U'\v'; break;
+                    case U'0':
+                        if (digit(peek())) throw ParseError("Digit after zero escape", pos);
+                        c = U'\0'; break;
+                    case U'x': c = hex_escape(2); break;
+                    case U'u': {
+                        c = hex_escape(4);
+                        // Combine only adjacent escaped UTF-16 surrogate pairs.
+                        if (c >= 0xd800 && c <= 0xdbff && source.size() - pos >= 6 &&
+                            source[pos] == U'\\' && source[pos + 1] == U'u') {
+                            char32_t low = 0;
+                            bool valid = true;
+                            for (std::size_t j = 2; j < 6; ++j) {
+                                const int h = hex(source[pos + j]);
+                                if (h < 0) { valid = false; break; }
+                                low = low * 16 + static_cast<char32_t>(h);
+                            }
+                            if (valid && low >= 0xdc00 && low <= 0xdfff) {
+                                c = 0x10000 + (c - 0xd800) * 0x400 + low - 0xdc00;
+                                pos += 6;
+                            }
+                        }
+                        break;
+                    }
+                    default:
+                        if (digit(c)) throw ParseError("Invalid decimal escape", pos - 1);
+                }
+                if (strict && surrogate(c)) throw ParseError("Unpaired surrogate", at);
+                if ((sizeof(typename Source::value_type) == 1 && c > 0xff) ||
+                    (sizeof(typename Source::value_type) == 2 && c > 0xffff)) throw RequiresUnicode();
+                escaped_unit(doc, c);
+                doc.source[write++] = static_cast<typename Source::value_type>(c);
             }
-            if (strict && surrogate(c)) throw ParseError("Unpaired surrogate", at);
-            if ((sizeof(typename Source::value_type) == 1 && c > 0xff) ||
-                (sizeof(typename Source::value_type) == 2 && c > 0xffff)) throw RequiresUnicode();
-            doc.source[write++] = static_cast<typename Source::value_type>(c);
+            if (pos - write != gap) continue;
+            while (source.size() - pos >= block) {
+                poll();
+                unsigned flags = 0;
+                for (std::size_t i = 0; i < block; ++i) {
+                    const auto c = unit(pos + i);
+                    flags |= (c == quote || c == U'\\') |
+                        ((strict ? c < 0x20 : c == U'\r' || c == U'\n') ? 2u : 0u) |
+                        ((!strict && (c == 0x2028 || c == 0x2029)) ? 4u : 0u) |
+                        ((strict && surrogate(c)) ? 8u : 0u);
+                }
+                // Consume a flagged block scalarly before another lookahead,
+                // preserving diagnostic/warning order and linear dense escapes.
+                if (flags) break;
+                if (write != pos)
+                    std::memmove(&doc.source[write], source.data() + pos,
+                                 block * sizeof(typename Source::value_type));
+                write += block;
+                pos += block;
+            }
         }
         throw ParseError("Unterminated string", pos);
     }
@@ -268,6 +302,7 @@ class Parser {
                 c = hex_escape(4);
                 if (!key_character(c, write == start))
                     throw ParseError("Invalid escaped identifier character", at);
+                escaped_unit(doc, c);
             } else {
                 if (!key_character(c, write == start)) break;
                 ++pos;
