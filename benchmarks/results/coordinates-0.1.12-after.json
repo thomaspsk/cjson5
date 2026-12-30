@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "corpus_version": 1,
+  "python": "3.15.3 (main, Dec 18 2026, 15:38:09) [Clang 21.0.0 (clang-2100.5.3.3)]",
+  "python_compiler": "Clang 21.0.0 (clang-2100.5.3.3)",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "processor": "arm",
+  "cpu": "Apple M1 Max",
+  "native_compiler": null,
+  "build_config": {
+    "CC": "clang",
+    "CXX": "/usr/bin/clang++",
+    "CFLAGS": "-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer  -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk"
+  },
+  "build_environment": {
+    "CC": null,
+    "CXX": null,
+    "CFLAGS": null,
+    "CXXFLAGS": null,
+    "LDFLAGS": null
+  },
+  "git_commit": "f0484a4aaacd6fda2b151f595ee4dca2a01dffc9",
+  "git_status": "dirty",
+  "count": 100000,
+  "warmup": 1,
+  "repeat": 5,
+  "results": [
+    {
+      "case": "invalid",
+      "operation": "loads",
+      "samples": [
+        {
+          "case": "invalid",
+          "operation": "loads",
+          "source_sha256": "efab3e1f51d33a87f390f98fb41a7784e380aff0822f316b6aac8868db31d383",
+          "source_chars": 6400002,
+          "chars": 6400002,
+          "iterations": 1,
+          "seconds": 0.006534415762871504,
+          "chars_per_second": 979429872.8839322,
+          "source_object_bytes": 6400043,
+          "python_graph_bytes": 16,
+          "baseline_rss_bytes": 31948800,
+          "peak_rss_bytes": 44515328,
+          "peak_growth_per_char": 1.9635193864001919
+        },
+        {
+          "case": "invalid",
+          "operation": "loads",
+          "source_sha256": "efab3e1f51d33a87f390f98fb41a7784e380aff0822f316b6aac8868db31d383",
+          "source_chars": 6400002,
+          "chars": 6400002,
+          "iterations": 1,
+          "seconds": 0.006554292049258947,
+          "chars_per_second": 976459692.6564492,
+          "source_object_bytes": 6400043,
+          "python_graph_bytes": 16,
+          "baseline_rss_bytes": 32079872,
+          "peak_rss_bytes": 44646400,
+          "peak_growth_per_char": 1.9635193864001919
+        },
+        {
+          "case": "invalid",
+          "operation": "loads",
+          "source_sha256": "efab3e1f51d33a87f390f98fb41a7784e380aff0822f316b6aac8868db31d383",
+          "source_chars": 6400002,
+          "chars": 6400002,
+          "iterations": 1,
+          "seconds": 0.006545792333781719,
+          "chars_per_second": 977727626.1837211,
+          "source_object_bytes": 6400043,
+          "python_graph_bytes": 16,
+          "baseline_rss_bytes": 31916032,
+          "peak_rss_bytes": 44482560,
+          "peak_growth_per_char": 1.9635193864001919
+        },
+        {
+          "case": "invalid",
+          "operation": "loads",
+          "source_sha256": "efab3e1f51d33a87f390f98fb41a7784e380aff0822f316b6aac8868db31d383",
+          "source_chars": 6400002,
+          "chars": 6400002,
+          "iterations": 1,
+          "seconds": 0.00694704195484519,
+          "chars_per_second": 921255700.1381489,
+          "source_object_bytes": 6400043,
+          "python_graph_bytes": 16,
+          "baseline_rss_bytes": 32374784,
+          "peak_rss_bytes": 44941312,
+          "peak_growth_per_char": 1.9635193864001919
+        },
+        {
+          "case": "invalid",
+          "operation": "loads",
+          "source_sha256": "efab3e1f51d33a87f390f98fb41a7784e380aff0822f316b6aac8868db31d383",
+          "source_chars": 6400002,
+          "chars": 6400002,
+          "iterations": 1,
+          "seconds": 0.0066273752599954605,
+          "chars_per_second": 965691808.4346387,
+          "source_object_bytes": 6400043,
+          "python_graph_bytes": 16,
+          "baseline_rss_bytes": 32096256,
+          "peak_rss_bytes": 44662784,
+          "peak_growth_per_char": 1.9635193864001919
+        }
+      ],
+      "median_seconds": 0.006554292049258947
+    }
+  ],
+  "metadata_redacted": true
+}

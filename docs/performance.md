@@ -4,6 +4,12 @@ M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
 build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
 adds opt-in service APIs documented in [API semantics](api.md).
 
+The **0.1.12 candidate** replaces the pure-Python `_coordinates` error scan
+with C-level counting and searches. The malformed-body decode median falls
+from 205.43 ms to 6.55/6.65 ms (−96.8%, about 31×) on the measured workload; valid-input
+throughput is unchanged within run-to-run variance. See the
+[current eight-library comparison](benchmarking.md#0112-candidate).
+
 Released **0.1.11** (tag `v0.1.11`) targets escaped-string decoding.
 The [matched profiles and samples](benchmarking.md#0111-decoding-strings) show
 about 34% less time for escaped Unicode bodies, 33% less with one late escape,

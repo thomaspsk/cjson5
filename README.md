@@ -32,12 +32,17 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
+Version **0.1.12** candidate (planned tag `v0.1.12`) is measured on branch
+`codex/performance-0.1.12`; it optimizes the malformed-document error path
+and refreshes the [current full eight-library comparison](#0112-comparison)
+below. Publication follows the normal release process.
+
 Version **0.1.11** (tag `v0.1.11`) is published on
 [PyPI](https://pypi.org/project/cjson5/0.1.11/) and
 [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.11). It targets
 escaped-string decoding; see
-[decoder measurements](#0111-decoder-strings) and the
-[current full eight-library comparison](#0111-comparison). The
+[decoder measurements](#0111-decoder-strings) and its
+[historical comparison](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#0111-candidate). The
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#published-stable-release--0111)
 records the completed tagged build, exact-artifact promotion and installation
 checks on both indexes.
@@ -231,15 +236,15 @@ Strict Unicode checks add about 4% on the measured Unicode body; tiny, ASCII
 and escaped-body medians change about 1–2%. See the
 [matched policy-cost measurements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#valid-input-cost-of-the-correctness-policies).
 The 0.1.10 correctness patch did not establish new HTTP throughput gains;
-the current source comparison below measures 0.1.11 separately.
+the current source comparison below measures the 0.1.12 candidate.
 
 <!-- BEGIN GENERATED BENCHMARK COMPARISON -->
-<!-- benchmark-report: benchmarks/results/v0.1.11-2026-12-29.json -->
+<!-- benchmark-report: benchmarks/results/v0.1.12-2026-12-30.json -->
 
-### 0.1.11 comparison
+### 0.1.12 comparison
 
-For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.11**
-(tag name `v0.1.11`) was measured from source commit `fe14d4c`.
+For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.12**
+(tag name `v0.1.12`) was measured from source commit `d4b0b67`.
 Publication status is recorded in [installation and release status](#installation-and-release-status).
 Each encode produces compact UTF-8 bytes. This cross-library harness
 retains its text-to-UTF-8 adapter for cjson5. The benchmark guide
@@ -247,22 +252,22 @@ separately records direct `dumps_bytes` and native-type workloads.
 
 | Library | Decode | Decode peak | Decoded size | Encode | Encode peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| orjson | 5.76 ms | 49.36 MiB | 7.39 MiB | 1.42 ms | 38.50 MiB |
-| msgspec | 6.21 ms | 45.53 MiB | 7.55 MiB | 1.80 ms | 39.61 MiB |
-| MeteorJSON | 6.42 ms | 49.44 MiB | 7.39 MiB | 2.11 ms | 38.84 MiB |
-| ujson | 8.56 ms | 48.86 MiB | 11.08 MiB | 6.90 ms | 39.48 MiB |
-| **cjson5 (0.1.11)** | 9.18 ms | 51.05 MiB | 7.03 MiB | 5.00 ms | 48.78 MiB |
-| python-rapidjson | 11.80 ms | 47.72 MiB | 7.55 MiB | 6.19 ms | 40.64 MiB |
-| Python’s `json` | 12.05 ms | 46.20 MiB | 7.55 MiB | 8.83 ms | 39.98 MiB |
-| pyjson5 | 13.45 ms | 49.11 MiB | 11.08 MiB | 11.43 ms | 38.88 MiB |
+| orjson | 5.66 ms | 58.80 MiB | 7.39 MiB | 1.40 ms | 48.28 MiB |
+| msgspec | 5.98 ms | 55.27 MiB | 7.55 MiB | 1.76 ms | 49.42 MiB |
+| MeteorJSON | 6.37 ms | 58.97 MiB | 7.39 MiB | 2.10 ms | 49.25 MiB |
+| ujson | 8.36 ms | 58.42 MiB | 11.08 MiB | 6.74 ms | 50.05 MiB |
+| **cjson5 (0.1.12)** | 9.06 ms | 60.61 MiB | 7.03 MiB | 4.91 ms | 58.98 MiB |
+| python-rapidjson | 11.44 ms | 57.34 MiB | 7.55 MiB | 6.04 ms | 50.20 MiB |
+| Python’s `json` | 11.81 ms | 55.72 MiB | 7.55 MiB | 8.63 ms | 49.78 MiB |
+| pyjson5 | 12.81 ms | 58.67 MiB | 11.08 MiB | 11.29 ms | 49.05 MiB |
 
 **Peak** includes the whole Python process. **Decoded size** estimates distinct
 returned objects, counting shared strings once. All rows come from the same
-2026-12-29 run on macOS arm64 with CPython 3.15.3:
+2026-12-30 run on macOS arm64 with CPython 3.15.3:
 five timing rounds and three memory probes per row. These are workload-specific
 medians, not a general speed guarantee.
-[Measured versions, samples and build identity](https://github.com/thomaspsk/cjson5/blob/main/benchmarks/results/v0.1.11-2026-12-29.json) ·
-[All workloads and measurement limits](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#0111-candidate).
+[Measured versions, samples and build identity](https://github.com/thomaspsk/cjson5/blob/main/benchmarks/results/v0.1.12-2026-12-30.json) ·
+[All workloads and measurement limits](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#0112-candidate).
 
 <!-- END GENERATED BENCHMARK COMPARISON -->
 

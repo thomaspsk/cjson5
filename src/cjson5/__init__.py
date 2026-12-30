@@ -12,15 +12,40 @@ __all__ = ['loads', 'load', 'dumps', 'dumps_bytes', 'dump', 'aloads', 'aload', '
 
 
 def _coordinates(doc, pos):
-    line, start, i = 1, 0, 0
-    while i < pos:
-        c = doc[i]
-        if c in '\r\n\u2028\u2029':
-            if c == '\r' and i + 1 < pos and doc[i + 1] == '\n':
-                i += 1
-            line, start = line + 1, i + 1
-        i += 1
-    return line, pos - start + 1
+    """1-based line and column for a position. A break is \\n, a lone \\r,
+    \\u2028 or \\u2029, with \\r\\n counting once. Equivalent to the historical
+    per-character scan, using C-level counting and searches.
+    """
+    line = 1 + doc.count('\n', 0, pos)
+    cr = doc.count('\r', 0, pos)
+    if cr:
+        line += cr - doc.count('\r\n', 0, pos)
+    ls = doc.count('\u2028', 0, pos)
+    if ls:
+        line += ls
+    ps = doc.count('\u2029', 0, pos)
+    if ps:
+        line += ps
+    end = 0
+    p = doc.rfind('\n', 0, pos)
+    if p >= 0:
+        end = p + 1
+    if cr:
+        p = doc.rfind('\r', 0, pos)
+        if p >= 0 and p + 1 > end and (p + 1 >= pos or doc[p + 1] != '\n'):
+            end = p + 1
+        p = doc.rfind('\r\n', 0, pos)
+        if p >= 0 and p + 2 > end:
+            end = p + 2
+    if ls:
+        p = doc.rfind('\u2028', 0, pos)
+        if p >= 0 and p + 1 > end:
+            end = p + 1
+    if ps:
+        p = doc.rfind('\u2029', 0, pos)
+        if p >= 0 and p + 1 > end:
+            end = p + 1
+    return line, pos - end + 1
 
 
 class JSON5DecodeError(json.JSONDecodeError):
