@@ -4,7 +4,7 @@ M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
 build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
 adds opt-in service APIs documented in [API semantics](api.md).
 
-The **0.1.12 candidate** replaces the pure-Python `_coordinates` error scan
+Released **0.1.12** (tag `v0.1.12`) replaces the pure-Python `_coordinates` error scan
 with C-level counting and searches. The malformed-body decode median falls
 from 205.43 ms to 6.55/6.65 ms (−96.8%, about 31×) on the measured workload; valid-input
 throughput is unchanged within run-to-run variance. See the
@@ -64,7 +64,9 @@ on CPython 3.15 and 3.12, plus a fresh full-suite comparison.
 
 For a quick comparison across eight libraries, see the
 [README](../README.md#speed-and-memory) and its
-[0.1.11 candidate report](benchmarking.md#0111-candidate).
+[0.1.12 candidate report](benchmarking.md#0112-candidate). The tagged build and
+both five-architecture index installation suites passed; see
+[release evidence](releasing.md#published-stable-release--0112).
 Released **0.1.4** (tag `v0.1.4`) has a focused
 [response-encoding comparison](benchmarking.md#014-response-encoding),
 including the unused-option overhead fix and the measured ASCII bottleneck.

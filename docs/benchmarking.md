@@ -1,6 +1,10 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
+Released **0.1.12** (tag `v0.1.12`) has
+[error-path measurements and the current full comparison](#0112-candidate).
+[Publication evidence](releasing.md#published-stable-release--0112) records the
+completed gates.
 Released **0.1.11** (tag `v0.1.11`) has
 [string-decoding measurements](#0111-decoding-strings) and the
 [current full comparison](#0111-candidate).

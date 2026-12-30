@@ -32,10 +32,14 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-Version **0.1.12** candidate (planned tag `v0.1.12`) is measured on branch
-`codex/performance-0.1.12`; it optimizes the malformed-document error path
-and refreshes the [current full eight-library comparison](#0112-comparison)
-below. Publication follows the normal release process.
+Version **0.1.12** (tag `v0.1.12`) is published on
+[PyPI](https://pypi.org/project/cjson5/0.1.12/) and
+[GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.12).
+It optimizes the malformed-document error path and refreshes the
+[current full eight-library comparison](#0112-comparison). The
+[release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#published-stable-release--0112)
+records the completed tagged build, exact-artifact promotion and installation
+checks on both indexes.
 
 Version **0.1.11** (tag `v0.1.11`) is published on
 [PyPI](https://pypi.org/project/cjson5/0.1.11/) and
@@ -62,7 +66,7 @@ and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.9), with
 Its [decoder measurements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#019-decoding)
 remain historical; this release makes no new HTTP throughput claim.
 
-After the 0.1.12 release is confirmed on PyPI:
+Install 0.1.12 from PyPI:
 
 ```sh
 python -m pip install cjson5==0.1.12
@@ -81,7 +85,7 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-For the 0.1.12 TestPyPI rehearsal, once its upload is confirmed:
+The same 0.1.12 artifacts are available from the completed TestPyPI rehearsal:
 
 ```sh
 python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.12

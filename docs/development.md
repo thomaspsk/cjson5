@@ -27,6 +27,15 @@ historical reports do not establish support for an untested runtime or platform.
 
 ## Known limits and follow-up work
 
+- Released **0.1.12** (tag `v0.1.12`) moves the malformed-document error
+  scan to C-level counting and searches; malformed-body decode errors no longer
+  pay a per-character Python loop. Error values, coordinates and messages are
+  unchanged (157,336 exhaustive/randomized comparisons, zero mismatches);
+  encoding detection, strict scalar validation, hooks and async policies remain
+  unchanged. Unescaped Unicode, tiny calls, byte normalization and encoder costs
+  remain. All 251 tests passed on CPython 3.15.3; the tagged 25-wheel/sdist
+  build and both five-architecture index installation suites passed; see
+  [release evidence](releasing.md#published-stable-release--0112).
 - Released **0.1.11** (tag `v0.1.11`) optimizes plain-run scanning
   within escaped strings and proves ASCII escapes before direct construction.
   See the [plan](decoder-0.1.11-plan.md),

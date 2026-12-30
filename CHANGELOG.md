@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.12 candidate
+## 0.1.12 — PyPI stable release
 
 - Replace the pure-Python `_coordinates` error scan with C-level counting and
   searches. Malformed-body decode errors no longer pay a per-character Python
@@ -12,6 +12,13 @@
   throughput is unchanged within run-to-run variance.
 - Refresh the complete eight-library README comparison from a 2026-12-30
   measurement of this candidate (macOS arm64, CPython 3.15.3).
+
+The tagged build passed all 32 checks, including 25 tested portable wheels and
+the sdist. Exact-artifact TestPyPI and PyPI promotion passed all five architecture
+installation suites. All 26 files and approved README descriptions match the
+manifest. Error values, coordinates and messages are unchanged (157,336
+exhaustive/randomized comparisons, zero mismatches). See
+[release evidence](docs/releasing.md#published-stable-release--0112).
 
 ## 0.1.11 — PyPI stable release
 
