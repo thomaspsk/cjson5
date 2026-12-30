@@ -62,17 +62,17 @@ and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.9), with
 Its [decoder measurements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#019-decoding)
 remain historical; this release makes no new HTTP throughput claim.
 
-Install 0.1.11 from PyPI:
+After the 0.1.12 release is confirmed on PyPI:
 
 ```sh
-python -m pip install cjson5==0.1.11
+python -m pip install cjson5==0.1.12
 ```
 
 If `uv` reports that a newly published version is unavailable, refresh its
 cached package metadata:
 
 ```sh
-uv pip install --refresh-package cjson5 cjson5==0.1.11
+uv pip install --refresh-package cjson5 cjson5==0.1.12
 ```
 
 For a source checkout, use Python 3.11+ and a C++14 compiler:
@@ -81,10 +81,10 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-The same 0.1.11 artifacts are available from the completed TestPyPI rehearsal:
+For the 0.1.12 TestPyPI rehearsal, once its upload is confirmed:
 
 ```sh
-python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.11
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.12
 ```
 
 The wheel targets are GIL-enabled CPython 3.11–3.15 on:
