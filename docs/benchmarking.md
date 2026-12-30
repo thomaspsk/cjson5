@@ -35,6 +35,36 @@ You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
 also covers async calls and how to choose limits for your own data.
 
+## 0.1.12 candidate
+
+The candidate replaces the pure-Python `_coordinates` error scan in
+`src/cjson5/__init__.py` with C-level counting and searches (`str.count`,
+`str.rfind`). Malformed documents raise the same errors at the same
+coordinates; only the error path's implementation changes.
+
+Protocol: macOS arm64 (Apple M1 Max, 64 GiB), CPython 3.15.3, source checkout
+at commit `d4b0b67` with `project.version` set to 0.1.12 before the forced
+native rebuild; 100,000-record workloads, five timing rounds and three memory
+probes per row, with timing iterations calibrated independently per row
+against the 50 ms target. The complete eight-library comparison is the
+[retained report](../benchmarks/results/v0.1.12-2026-12-30.json), rendered
+into the [README comparison](../README.md).
+
+Focused before/after (`benchmarks/suite.py`, same machine, `invalid` case at
+count 100,000, five rounds) is retained in the
+[before](../benchmarks/results/coordinates-0.1.12-before.json),
+[after](../benchmarks/results/coordinates-0.1.12-after.json) and
+[independent repeat](../benchmarks/results/coordinates-0.1.12-after-repeat.json)
+reports: the malformed-body (`invalid`) decode median falls from 205.43 ms to
+6.55/6.65 ms (−96.8%, about 31×), reproduced across independent runs.
+Valid-input rows are unchanged within run-to-run variance (±7% between
+repeated runs of the same build). Error values, coordinates and messages are
+unchanged: 157,336 exhaustive and randomized old/new comparisons produced
+zero mismatches, and [tests/test_coordinates.py](../tests/test_coordinates.py)
+now pins the rewrite against the historical coordinate scan on a deterministic
+grid of mixed line breaks (repeated CRs, positions between CR and LF,
+U+2028/U+2029) and exercises the error, limit and warning surfaces.
+
 ## 0.1.11 decoding strings
 
 **Released as tag `v0.1.11`.** See the

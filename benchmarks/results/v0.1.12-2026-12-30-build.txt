@@ -1,0 +1,86 @@
+Using pip 26.3.1 from <repo>/.venv/lib/python3.15/site-packages/pip (python 3.15)
+Obtaining file://<repo>
+  Checking if build backend supports build_editable: started
+  Running command Checking if build backend supports build_editable
+  Checking if build backend supports build_editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Running command Preparing editable metadata (pyproject.toml)
+  running dist_info
+  creating /private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-modern-metadata-mvlmsdau/cjson5.egg-info
+  writing /private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-modern-metadata-mvlmsdau/cjson5.egg-info/PKG-INFO
+  writing dependency_links to /private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-modern-metadata-mvlmsdau/cjson5.egg-info/dependency_links.txt
+  writing top-level names to /private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-modern-metadata-mvlmsdau/cjson5.egg-info/top_level.txt
+  writing manifest file '/private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-modern-metadata-mvlmsdau/cjson5.egg-info/SOURCES.txt'
+  reading manifest file '/private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-modern-metadata-mvlmsdau/cjson5.egg-info/SOURCES.txt'
+  reading manifest template 'MANIFEST.in'
+  adding license file 'LICENSE'
+  adding license file 'docs/UNICODE-LICENSE.txt'
+  writing manifest file '/private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-modern-metadata-mvlmsdau/cjson5.egg-info/SOURCES.txt'
+  creating '/private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-modern-metadata-mvlmsdau/cjson5-0.1.12.dist-info'
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: cjson5
+  Building editable for cjson5 (pyproject.toml): started
+  Running command Building editable for cjson5 (pyproject.toml)
+  running editable_wheel
+  creating /private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-ephem-wheel-cache-7h5cf1sq/wheels/20/4d/6e/abe044d860d114d6c5213657b4475cd082ca59974b44f5f7e3/tmpgm_ev6pk/.tmp-778oo7yq/cjson5.egg-info
+  writing /private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-ephem-wheel-cache-7h5cf1sq/wheels/20/4d/6e/abe044d860d114d6c5213657b4475cd082ca59974b44f5f7e3/tmpgm_ev6pk/.tmp-778oo7yq/cjson5.egg-info/PKG-INFO
+  writing dependency_links to /private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-ephem-wheel-cache-7h5cf1sq/wheels/20/4d/6e/abe044d860d114d6c5213657b4475cd082ca59974b44f5f7e3/tmpgm_ev6pk/.tmp-778oo7yq/cjson5.egg-info/dependency_links.txt
+  writing top-level names to /private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-ephem-wheel-cache-7h5cf1sq/wheels/20/4d/6e/abe044d860d114d6c5213657b4475cd082ca59974b44f5f7e3/tmpgm_ev6pk/.tmp-778oo7yq/cjson5.egg-info/top_level.txt
+  writing manifest file '/private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-ephem-wheel-cache-7h5cf1sq/wheels/20/4d/6e/abe044d860d114d6c5213657b4475cd082ca59974b44f5f7e3/tmpgm_ev6pk/.tmp-778oo7yq/cjson5.egg-info/SOURCES.txt'
+  reading manifest file '/private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-ephem-wheel-cache-7h5cf1sq/wheels/20/4d/6e/abe044d860d114d6c5213657b4475cd082ca59974b44f5f7e3/tmpgm_ev6pk/.tmp-778oo7yq/cjson5.egg-info/SOURCES.txt'
+  reading manifest template 'MANIFEST.in'
+  adding license file 'LICENSE'
+  adding license file 'docs/UNICODE-LICENSE.txt'
+  writing manifest file '/private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-ephem-wheel-cache-7h5cf1sq/wheels/20/4d/6e/abe044d860d114d6c5213657b4475cd082ca59974b44f5f7e3/tmpgm_ev6pk/.tmp-778oo7yq/cjson5.egg-info/SOURCES.txt'
+  creating '/private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-ephem-wheel-cache-7h5cf1sq/wheels/20/4d/6e/abe044d860d114d6c5213657b4475cd082ca59974b44f5f7e3/tmpgm_ev6pk/.tmp-778oo7yq/cjson5-0.1.12.dist-info'
+  creating /private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-ephem-wheel-cache-7h5cf1sq/wheels/20/4d/6e/abe044d860d114d6c5213657b4475cd082ca59974b44f5f7e3/tmpgm_ev6pk/.tmp-778oo7yq/cjson5-0.1.12.dist-info/WHEEL
+  running build_py
+  running build_ext
+  building 'cjson5._core' extension
+  /usr/bin/clang++ -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -I<repo>/.venv/include -I<home>/.pyenv/versions/3.15.3/include/python3.15 -c src/native/async.cpp -o /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/src/native/async.o -std=c++14 -Wall -Wextra
+  /usr/bin/clang++ -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -I<repo>/.venv/include -I<home>/.pyenv/versions/3.15.3/include/python3.15 -c src/native/encoder.cpp -o /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/src/native/encoder.o -std=c++14 -Wall -Wextra
+  /usr/bin/clang++ -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -I<repo>/.venv/include -I<home>/.pyenv/versions/3.15.3/include/python3.15 -c src/native/parser.cpp -o /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/src/native/parser.o -std=c++14 -Wall -Wextra
+  /usr/bin/clang++ -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -I<repo>/.venv/include -I<home>/.pyenv/versions/3.15.3/include/python3.15 -c src/native/python.cpp -o /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/src/native/python.o -std=c++14 -Wall -Wextra
+  /usr/bin/clang++ -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -fno-strict-overflow -Wsign-compare -Wunreachable-code -DNDEBUG -g -O3 -Wall -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -bundle -undefined dynamic_lookup -L/opt/homebrew/opt/readline/lib -L/opt/homebrew/opt/readline/lib -L/opt/homebrew/opt/openssl@3/lib -Wl,-rpath,/opt/homebrew/opt/openssl@3/lib -L<home>/.pyenv/versions/3.15.3/lib -Wl,-rpath,<home>/.pyenv/versions/3.15.3/lib -L/opt/homebrew/opt/mysql-client@8.0/lib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -L/opt/homebrew/lib -Wl,-rpath,/opt/homebrew/lib -L/opt/homebrew/opt/readline/lib -L/opt/homebrew/opt/readline/lib -L/opt/homebrew/opt/openssl@3/lib -Wl,-rpath,/opt/homebrew/opt/openssl@3/lib -L<home>/.pyenv/versions/3.15.3/lib -Wl,-rpath,<home>/.pyenv/versions/3.15.3/lib -L/opt/homebrew/opt/mysql-client@8.0/lib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk -L/opt/homebrew/lib -Wl,-rpath,/opt/homebrew/lib /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/src/native/async.o /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/src/native/encoder.o /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/src/native/parser.o /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/src/native/python.o -L<home>/.pyenv/versions/3.15.3/lib -o /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpf8f_xp3v.build-lib/cjson5/_core.cpython-315-darwin.so
+  ld: warning: duplicate -rpath '/opt/homebrew/opt/openssl@3/lib' ignored
+  ld: warning: duplicate -rpath '/opt/homebrew/lib' ignored
+  ld: warning: duplicate -rpath '<home>/.pyenv/versions/3.15.3/lib' ignored
+  copying /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpf8f_xp3v.build-lib/cjson5/_core.cpython-315-darwin.so -> src/cjson5
+  running egg_info
+  creating /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/cjson5.egg-info
+  writing /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/cjson5.egg-info/PKG-INFO
+  writing dependency_links to /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/cjson5.egg-info/dependency_links.txt
+  writing top-level names to /var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/cjson5.egg-info/top_level.txt
+  writing manifest file '/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/cjson5.egg-info/SOURCES.txt'
+  reading manifest file '/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/cjson5.egg-info/SOURCES.txt'
+  reading manifest template 'MANIFEST.in'
+  adding license file 'LICENSE'
+  adding license file 'docs/UNICODE-LICENSE.txt'
+  writing manifest file '/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmpcus89tob.build-temp/cjson5.egg-info/SOURCES.txt'
+
+          Editable install will be performed using .pth file to extend `sys.path` with:
+          ['src']
+
+  Options like `package-data`, `include/exclude-package-data` or
+  `packages.find.exclude/include` may have no effect.
+
+  adding '__editable__.cjson5-0.1.12.pth'
+  creating '/private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-ephem-wheel-cache-7h5cf1sq/wheels/20/4d/6e/abe044d860d114d6c5213657b4475cd082ca59974b44f5f7e3/tmpgm_ev6pk/.tmp-778oo7yq/cjson5-0.1.12-0.editable-cp315-cp315-macosx_27_0_arm64.whl' and adding '/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/tmp3f0nfsd6cjson5-0.1.12-0.editable-cp315-cp315-macosx_27_0_arm64.whl' to it
+  adding 'cjson5-0.1.12.dist-info/licenses/LICENSE'
+  adding 'cjson5-0.1.12.dist-info/licenses/docs/UNICODE-LICENSE.txt'
+  adding 'cjson5-0.1.12.dist-info/METADATA'
+  adding 'cjson5-0.1.12.dist-info/WHEEL'
+  adding 'cjson5-0.1.12.dist-info/top_level.txt'
+  adding 'cjson5-0.1.12.dist-info/RECORD'
+  Building editable for cjson5 (pyproject.toml): finished with status 'done'
+  Created wheel for cjson5: filename=cjson5-0.1.12-0.editable-cp315-cp315-macosx_27_0_arm64.whl size=11475 sha256=10832bab41ac36af9f145b182bc3587a019837c588b611fb62e811620cb7b4ec
+  Stored in directory: /private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-ephem-wheel-cache-7h5cf1sq/wheels/20/4d/6e/abe044d860d114d6c5213657b4475cd082ca59974b44f5f7e3
+Successfully built cjson5
+Installing collected packages: cjson5
+  Attempting uninstall: cjson5
+    Found existing installation: cjson5 0.1.12
+    Uninstalling cjson5-0.1.12:
+      Removing file or directory <repo>/.venv/lib/python3.15/site-packages/__editable__.cjson5-0.1.12.pth
+      Removing file or directory <repo>/.venv/lib/python3.15/site-packages/cjson5-0.1.12.dist-info/
+      Successfully uninstalled cjson5-0.1.12
+Successfully installed cjson5-0.1.12

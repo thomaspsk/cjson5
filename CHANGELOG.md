@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.12 candidate
+
+- Replace the pure-Python `_coordinates` error scan with C-level counting and
+  searches. Malformed-body decode errors no longer pay a per-character Python
+  loop: the measured 6.4 MiB `invalid` workload falls from 205.43 ms to
+  6.55/6.65 ms medians (−96.8%, about 31×), reproduced across independent
+  runs and retained in the benchmark reports. Error values, coordinates and
+  messages are unchanged (157,336 exhaustive/randomized comparisons, zero
+  mismatches; committed boundary tests guard the rewrite); valid-input
+  throughput is unchanged within run-to-run variance.
+- Refresh the complete eight-library README comparison from a 2026-12-30
+  measurement of this candidate (macOS arm64, CPython 3.15.3).
+
 ## 0.1.11 — PyPI stable release
 
 - Profile parsing, Python construction/cleanup, binary normalization and call
