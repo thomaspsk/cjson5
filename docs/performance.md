@@ -7,8 +7,8 @@ adds opt-in service APIs documented in [API semantics](api.md).
 The **0.1.13 candidate** fuses the default encoding path: one native pass
 replaces the two-stage builtin copy plus UTF-8 render, with byte-identical
 output. Interleaved A/B against the 0.1.12 build puts default-path `dumps`
-medians at 0.71–0.72×; the untouched configured path moves within
-run-to-run variance. See the [current eight-library comparison](benchmarking.md#0113-candidate).
+medians at 0.71–0.73×; the untouched configured path moves within ±7%
+run-to-run variance (unchanged code). See the [current eight-library comparison](benchmarking.md#0113-candidate).
 
 Released **0.1.12** (tag `v0.1.12`) replaces the pure-Python `_coordinates` error scan
 with C-level counting and searches. The malformed-body decode median falls

@@ -253,7 +253,7 @@ the current source comparison below measures the 0.1.12 candidate.
 ### 0.1.13 comparison
 
 For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.13**
-(tag name `v0.1.13`) was measured from source commit `5d09112`.
+(tag name `v0.1.13`) was measured from source commit `4b9a05f`.
 Publication status is recorded in [installation and release status](#installation-and-release-status).
 Each encode produces compact UTF-8 bytes. This cross-library harness
 retains its text-to-UTF-8 adapter for cjson5. The benchmark guide
@@ -261,14 +261,14 @@ separately records direct `dumps_bytes` and native-type workloads.
 
 | Library | Decode | Decode peak | Decoded size | Encode | Encode peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| orjson | 5.74 ms | 58.92 MiB | 7.39 MiB | 1.42 ms | 48.23 MiB |
-| msgspec | 6.23 ms | 55.30 MiB | 7.55 MiB | 1.82 ms | 48.47 MiB |
-| MeteorJSON | 6.51 ms | 58.98 MiB | 7.39 MiB | 2.13 ms | 49.17 MiB |
-| ujson | 8.74 ms | 58.38 MiB | 11.08 MiB | 6.92 ms | 50.09 MiB |
-| **cjson5 (0.1.13)** | 9.26 ms | 60.70 MiB | 7.03 MiB | 5.24 ms | 58.89 MiB |
-| python-rapidjson | 11.70 ms | 57.48 MiB | 7.55 MiB | 6.19 ms | 50.05 MiB |
-| Python’s `json` | 12.06 ms | 55.81 MiB | 7.55 MiB | 8.83 ms | 49.75 MiB |
-| pyjson5 | 13.30 ms | 58.72 MiB | 11.08 MiB | 11.47 ms | 49.12 MiB |
+| orjson | 5.82 ms | 58.92 MiB | 7.39 MiB | 1.42 ms | 48.20 MiB |
+| msgspec | 6.28 ms | 55.44 MiB | 7.55 MiB | 1.81 ms | 49.50 MiB |
+| MeteorJSON | 6.49 ms | 58.97 MiB | 7.39 MiB | 2.13 ms | 49.44 MiB |
+| ujson | 8.66 ms | 58.34 MiB | 11.08 MiB | 6.89 ms | 50.30 MiB |
+| **cjson5 (0.1.13)** | 9.27 ms | 60.78 MiB | 7.03 MiB | 5.30 ms | 58.89 MiB |
+| python-rapidjson | 11.77 ms | 57.44 MiB | 7.55 MiB | 6.18 ms | 50.28 MiB |
+| Python’s `json` | 12.17 ms | 55.75 MiB | 7.55 MiB | 8.83 ms | 49.98 MiB |
+| pyjson5 | 13.35 ms | 58.59 MiB | 11.08 MiB | 11.48 ms | 49.09 MiB |
 
 **Peak** includes the whole Python process. **Decoded size** estimates distinct
 returned objects, counting shared strings once. All rows come from the same
