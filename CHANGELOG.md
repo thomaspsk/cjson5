@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.13 candidate
+
+- Fuse the default encoding path: one native pass replaces the two-stage
+  builtin copy plus UTF-8 render. Documents the fused walker rejects (cycles,
+  depth past 512, non-builtin containers, non-string keys, overflowing ints,
+  non-finite floats and unpaired surrogates) keep the unchanged configured
+  path. Interleaved A/B against the 0.1.12 build: default-path `dumps`
+  medians fall to 0.71–0.72×; the untouched configured path moves 3.7–3.9%,
+  within the 3.7–4.9% band observed between repeated same-build runs. Output
+  stays byte-identical (16/16 differential corpus); the full test suite passes.
+- Refresh the complete eight-library README comparison from a 2026-12-31
+  measurement of this candidate (macOS arm64, CPython 3.15.3).
+
 ## 0.1.12 — PyPI stable release
 
 - Replace the pure-Python `_coordinates` error scan with C-level counting and

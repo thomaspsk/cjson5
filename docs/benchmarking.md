@@ -39,6 +39,32 @@ You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
 also covers async calls and how to choose limits for your own data.
 
+## 0.1.13 candidate
+
+The candidate fuses the default encoding path. The 0.1.12 build encoded default
+`dumps` in two stages — a Python-level builtin copy feeding a UTF-8 render pass
+— and the candidate replaces that with a single-pass native renderer for
+builtin-shaped documents. Documents the fused walker rejects (cycles, depth past
+512, non-builtin containers, non-string keys, overflowing ints, non-finite
+floats, unpaired surrogates) keep the unchanged configured path; accept/reject
+behavior mirrors the two-stage path, so output stays byte-identical (16/16
+differential corpus).
+
+Protocol: macOS arm64 (Apple M1 Max, 64 GiB), CPython 3.15.3, source checkout
+at commit `5d09112` (branch `perf/encoder-fusion`) with `project.version` set
+to 0.1.13 before the forced native rebuild; 100,000-record workloads, five
+timing rounds and three memory probes per row, with timing iterations
+calibrated independently per row against the 50 ms target. The complete
+eight-library comparison is the
+[retained report](../benchmarks/results/v0.1.13-2026-12-31.json), rendered
+into the [README comparison](../README.md).
+
+Focused interleaved A/B (five rounds, alternating builds per round) against the
+0.1.12 `main` build: default-path `dumps` medians fall to 0.71–0.72× at both
+1,000- and 10,000-record batches. The untouched configured path moves
+3.7–3.9%, within the 3.7–4.9% band observed between repeated runs of the same
+build.
+
 ## 0.1.12 candidate
 
 The candidate replaces the pure-Python `_coordinates` error scan in

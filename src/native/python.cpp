@@ -3,6 +3,7 @@
 #include <datetime.h>
 #include "parser.hpp"
 #include "encoder.hpp"
+#include "output.hpp"
 #include <algorithm>
 #include <cfenv>
 #include <cfloat>
@@ -1292,6 +1293,133 @@ PyObject* encode_impl(PyObject* args, bool direct) {
 PyObject* encode(PyObject*, PyObject* args) { return encode_impl(args, false); }
 PyObject* try_encode(PyObject*, PyObject* args) { return encode_impl(args, true); }
 
+// Fused default encode: one walk of the Python object graph emitting JSON
+// straight through the same Output writer the two-stage path uses, so
+// escaping, number formatting and separator policy keep one source of truth.
+// The accept/reject set matches copy_builtins exactly: anything it rejects
+// (cycles beyond the shallow scan, depth > 512, non-builtin containers,
+// non-str keys, overflowing ints, non-finite floats, unpaired surrogates)
+// returns false and the caller falls back to the facade slow path.
+bool encode_fused_default(PyObject* value, std::string& output) {
+    cjson5::EncodeOptions options;  // Default identity: ensure_ascii, spaced separators.
+    options.max_size = static_cast<std::size_t>(PY_SSIZE_T_MAX);
+    // Prechecked=true mirrors the proven render path: max_size is PY_SSIZE_T_MAX
+    // and cancel is null, so the per-write poll/room checks are vacuous and the
+    // bulk quoted_ascii fast path becomes available.
+    cjson5::Output<std::string, true, false> out(options, nullptr);
+    struct Frame { PyObject* container; Py_ssize_t cursor; bool first; };
+    std::vector<Frame> stack;
+    // Avoid a hash allocation for every shallow container. Index deeper
+    // ancestors to keep cycle detection linear for large custom depth caps.
+    constexpr std::size_t shallow = 16;
+    constexpr std::size_t max_depth = 512;
+    std::unordered_set<PyObject*> deep;
+    std::u32string scratch, literal;
+
+    // Mirrors copy_builtins::add_text plus the renderer's write_string:
+    // ASCII takes the checked-ASCII writer, 4-byte strings are borrowed in
+    // place, 2-byte strings widen once into scratch.
+    auto emit_string = [&](PyObject* obj, bool key) -> bool {
+        const auto length = PyUnicode_GetLength(obj);
+        if (length < 0) return false;
+        if (PyUnicode_IS_ASCII(obj)) {
+            out.quoted_ascii(reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(obj)),
+                             static_cast<std::size_t>(length));
+            if (key) out.separator(options.key_separator);
+            return true;
+        }
+        if (PyUnicode_KIND(obj) == PyUnicode_4BYTE_KIND) {
+            const cjson5::TextView view{reinterpret_cast<const char32_t*>(PyUnicode_4BYTE_DATA(obj)),
+                                        static_cast<std::size_t>(length)};
+            if (key) out.key(view);
+            else out.quoted(view);
+            return true;
+        }
+        scratch.clear();
+        if (!append_unicode(obj, scratch)) return false;
+        const cjson5::TextView view{scratch.data(), scratch.size()};
+        if (key) out.key(view);
+        else out.quoted(view);
+        return true;
+    };
+
+    while (true) {
+        if (PyDict_CheckExact(value) || PyList_CheckExact(value) || PyTuple_CheckExact(value)) {
+            if (stack.size() >= max_depth) return false;
+            for (std::size_t i = 0; i < shallow && i < stack.size(); ++i)
+                if (stack[i].container == value) return false;
+            if (stack.size() >= shallow && !deep.insert(value).second) return false;
+            const bool object = PyDict_CheckExact(value);
+            out.ascii(object ? U'{' : U'[');
+            stack.push_back({value, 0, true});
+        } else if (PyUnicode_CheckExact(value)) {
+            if (!emit_string(value, false)) return false;
+        } else if (value == Py_None) {
+            out.add(U"null");
+        } else if (PyBool_Check(value)) {
+            if (value == Py_True) out.add(U"true");
+            else out.add(U"false");
+        } else if (PyLong_CheckExact(value)) {
+            // Larger integers need the facade's interpreter digit-limit policy.
+            int overflow = 0;
+            const auto number = PyLong_AsLongLongAndOverflow(value, &overflow);
+            if (overflow || PyErr_Occurred()) return false;
+            out.integer(number);
+        } else if (PyFloat_CheckExact(value)) {
+            const auto number = PyFloat_AS_DOUBLE(value);
+            if (!std::isfinite(number)) return false;
+            unsigned long long coefficient;
+            bool negative;
+            unsigned places;
+            if (cjson5::fixed_decimal(number, coefficient, negative, places)) {
+                out.decimal(coefficient, negative, places);
+            } else {
+                Owned text(PyObject_Repr(value));
+                if (!text) return false;
+                literal.clear();
+                if (!append_unicode(text.get(), literal)) return false;
+                cjson5::validate_literal(literal);
+                out.add(literal);
+            }
+        } else return false;
+
+        while (!stack.empty()) {
+            auto& frame = stack.back();
+            auto* container = frame.container;
+            if (PyDict_CheckExact(container)) {
+                PyObject* key;
+                if (PyDict_Next(container, &frame.cursor, &key, &value)) {
+                    out.item(frame.first, stack.size());
+                    frame.first = false;
+                    if (!PyUnicode_CheckExact(key) || !emit_string(key, true)) return false;
+                    break;
+                }
+            } else if (PyList_CheckExact(container)) {
+                if (frame.cursor < PyList_GET_SIZE(container)) {
+                    out.item(frame.first, stack.size());
+                    frame.first = false;
+                    value = PyList_GET_ITEM(container, frame.cursor);
+                    ++frame.cursor;
+                    break;
+                }
+            } else if (frame.cursor < PyTuple_GET_SIZE(container)) {
+                out.item(frame.first, stack.size());
+                frame.first = false;
+                value = PyTuple_GET_ITEM(container, frame.cursor);
+                ++frame.cursor;
+                break;
+            }
+            if (stack.size() > shallow) deep.erase(container);
+            out.close(PyDict_CheckExact(container), frame.first, stack.size() - 1);
+            stack.pop_back();
+        }
+        if (stack.empty()) break;
+    }
+    output = out.finish();
+    return true;
+}
+
+
 // The Python facade has already checked the full default-option identities.
 // A small vectorcall entry avoids rebuilding/parsing a fifteen-item arg tuple.
 PyObject* encode_default(PyObject*, PyObject* const* args, Py_ssize_t count) {
@@ -1305,20 +1433,10 @@ PyObject* encode_default(PyObject*, PyObject* const* args, Py_ssize_t count) {
         return nullptr;
     }
     try {
-        cjson5::Builtins doc;
-        bool large_unicode = false;
-        if (!copy_builtins(args[0], 512, doc, large_unicode)) {
+        std::string output;
+        if (!encode_fused_default(args[0], output)) {
             if (PyErr_Occurred()) return nullptr;
             Py_RETURN_NONE;
-        }
-        cjson5::EncodeOptions options;
-        options.max_size = static_cast<std::size_t>(PY_SSIZE_T_MAX);
-        const bool small = doc.tokens.size() <= 64 && doc.text.size() <= 4096 &&
-                           doc.ascii.size() <= 4096 - doc.text.size();
-        std::string output;
-        {
-            Detached detached(!small);
-            output = cjson5::render_utf8(doc, options);
         }
         if (output.size() > static_cast<std::size_t>(PY_SSIZE_T_MAX)) throw std::bad_alloc();
         return args[2] == Py_True ?

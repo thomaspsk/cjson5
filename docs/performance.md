@@ -4,6 +4,12 @@ M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
 build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
 adds opt-in service APIs documented in [API semantics](api.md).
 
+The **0.1.13 candidate** fuses the default encoding path: one native pass
+replaces the two-stage builtin copy plus UTF-8 render, with byte-identical
+output. Interleaved A/B against the 0.1.12 build puts default-path `dumps`
+medians at 0.71–0.72×; the untouched configured path moves within
+run-to-run variance. See the [current eight-library comparison](benchmarking.md#0113-candidate).
+
 Released **0.1.12** (tag `v0.1.12`) replaces the pure-Python `_coordinates` error scan
 with C-level counting and searches. The malformed-body decode median falls
 from 205.43 ms to 6.55/6.65 ms (−96.8%, about 31×) on the measured workload; valid-input
