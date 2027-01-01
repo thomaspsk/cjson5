@@ -40,8 +40,8 @@ follows the normal release process.
 Version **0.1.12** (tag `v0.1.12`) is published on
 [PyPI](https://pypi.org/project/cjson5/0.1.12/) and
 [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.12).
-It optimizes the malformed-document error path and refreshes the
-[current full eight-library comparison](#0112-comparison). The
+It optimizes the malformed-document error path and refreshed its
+[full eight-library comparison](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#0112-candidate). The
 [release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#published-stable-release--0112)
 records the completed tagged build, exact-artifact promotion and installation
 checks on both indexes.
@@ -253,7 +253,7 @@ the current source comparison below measures the 0.1.12 candidate.
 ### 0.1.13 comparison
 
 For 10,000 nested records as UTF-8 JSON, **cjson5 0.1.13**
-(tag name `v0.1.13`) was measured from source commit `4b9a05f`.
+(tag name `v0.1.13`) was measured from source commit `c32700d`.
 Publication status is recorded in [installation and release status](#installation-and-release-status).
 Each encode produces compact UTF-8 bytes. This cross-library harness
 retains its text-to-UTF-8 adapter for cjson5. The benchmark guide
@@ -261,18 +261,18 @@ separately records direct `dumps_bytes` and native-type workloads.
 
 | Library | Decode | Decode peak | Decoded size | Encode | Encode peak |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| orjson | 5.82 ms | 58.92 MiB | 7.39 MiB | 1.42 ms | 48.20 MiB |
-| msgspec | 6.28 ms | 55.44 MiB | 7.55 MiB | 1.81 ms | 49.50 MiB |
-| MeteorJSON | 6.49 ms | 58.97 MiB | 7.39 MiB | 2.13 ms | 49.44 MiB |
-| ujson | 8.66 ms | 58.34 MiB | 11.08 MiB | 6.89 ms | 50.30 MiB |
-| **cjson5 (0.1.13)** | 9.27 ms | 60.78 MiB | 7.03 MiB | 5.30 ms | 58.89 MiB |
-| python-rapidjson | 11.77 ms | 57.44 MiB | 7.55 MiB | 6.18 ms | 50.28 MiB |
-| Python’s `json` | 12.17 ms | 55.75 MiB | 7.55 MiB | 8.83 ms | 49.98 MiB |
-| pyjson5 | 13.35 ms | 58.59 MiB | 11.08 MiB | 11.48 ms | 49.09 MiB |
+| orjson | 5.64 ms | 49.11 MiB | 7.39 MiB | 1.39 ms | 38.53 MiB |
+| msgspec | 6.05 ms | 45.47 MiB | 7.55 MiB | 1.76 ms | 39.55 MiB |
+| MeteorJSON | 6.26 ms | 49.31 MiB | 7.39 MiB | 2.07 ms | 38.95 MiB |
+| ujson | 8.32 ms | 48.67 MiB | 11.08 MiB | 6.65 ms | 39.88 MiB |
+| **cjson5 (0.1.13)** | 9.00 ms | 50.97 MiB | 7.03 MiB | 5.12 ms | 48.52 MiB |
+| python-rapidjson | 11.42 ms | 47.72 MiB | 7.55 MiB | 5.99 ms | 40.41 MiB |
+| Python’s `json` | 11.74 ms | 45.94 MiB | 7.55 MiB | 8.60 ms | 39.97 MiB |
+| pyjson5 | 12.94 ms | 49.02 MiB | 11.08 MiB | 11.25 ms | 39.19 MiB |
 
 **Peak** includes the whole Python process. **Decoded size** estimates distinct
 returned objects, counting shared strings once. All rows come from the same
-2026-12-31 run on macOS arm64 with CPython 3.15.3:
+2027-01-01 run on macOS arm64 with CPython 3.15.3:
 five timing rounds and three memory probes per row. These are workload-specific
 medians, not a general speed guarantee.
 [Measured versions, samples and build identity](https://github.com/thomaspsk/cjson5/blob/main/benchmarks/results/v0.1.13-2026-12-31.json) ·

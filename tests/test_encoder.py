@@ -469,6 +469,25 @@ class EncoderTests(unittest.TestCase):
             start.set()
             helper.join()
 
+    def test_gil_released_during_default_encode(self):
+        # PR #70 review: large default encodes keep the two-stage route, so a
+        # helper thread runs while the main thread encodes through dumps().
+        value = 'x' * 16_000_000
+        start, ran = threading.Event(), threading.Event()
+        helper = threading.Thread(target=lambda: (start.wait(), ran.set()))
+        helper.start()
+        interval = sys.getswitchinterval()
+        try:
+            sys.setswitchinterval(10)
+            start.set()
+            output = cjson5.dumps(value)
+            self.assertTrue(ran.is_set())
+            self.assertEqual(16_000_002, len(output))
+        finally:
+            sys.setswitchinterval(interval)
+            start.set()
+            helper.join()
+
     def test_seeded_strict_json_differential(self):
         rng = random.Random(20261214)
         def tree(depth):

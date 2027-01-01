@@ -2,14 +2,20 @@
 
 ## 0.1.13 candidate
 
-- Fuse the default encoding path: one native pass replaces the two-stage
-  builtin copy plus UTF-8 render. Documents the fused walker rejects (cycles,
-  depth past 512, non-builtin containers, non-string keys, overflowing ints,
-  non-finite floats and unpaired surrogates) keep the unchanged configured
-  path. Interleaved A/B against the 0.1.12 build: default-path `dumps`
-  medians fall to 0.71–0.73×; the untouched configured path moves within
-  ±7% run-to-run variance (unchanged code). Output stays byte-identical
-  (16/16 differential corpus); the full test suite passes.
+- Fuse the default encoding path behind a size gate: builtin-shaped documents
+  up to 64 nodes and 4,096 text characters render in one native pass; larger
+  documents and walker rejections (cycles, depth past 512, non-builtin
+  containers, non-string keys, overflowing ints, non-finite floats, unpaired
+  surrogates) keep the unchanged two-stage builtin copy plus UTF-8 render, so
+  large default encodes retain GIL release. Interleaved A/B against the 0.1.12
+  build: default-path `dumps` medians track the untouched configured path
+  within ±1 percentage point (parity within run-to-run variance). Output stays
+  byte-identical (42/42 differential probe); the full test suite passes.
+- Make the native encoder header self-contained (`<cstddef>`, `<cstring>`,
+  `<type_traits>`) so builds no longer depend on include order, and widen
+  astral strings by value instead of aliasing `Py_UCS4*` storage as
+  `char32_t*`; add a GIL-release regression test through the default entry
+  point.
 - Refresh the complete eight-library README comparison from a 2026-12-31
   measurement of this candidate (macOS arm64, CPython 3.15.3).
 

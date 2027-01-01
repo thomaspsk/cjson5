@@ -1300,7 +1300,13 @@ PyObject* try_encode(PyObject*, PyObject* args) { return encode_impl(args, true)
 // (cycles beyond the shallow scan, depth > 512, non-builtin containers,
 // non-str keys, overflowing ints, non-finite floats, unpaired surrogates)
 // returns false and the caller falls back to the facade slow path.
-bool encode_fused_default(PyObject* value, std::string& output) {
+// `large` reports documents beyond the fused size gate (more than 64 nodes
+// or 4096 string characters): those take the two-stage route in
+// encode_default, which releases the GIL for the render phase, matching the
+// configured path. The walk itself holds borrowed container pointers, so
+// the GIL must not be released inside it.
+bool encode_fused_default(PyObject* value, std::string& output, bool& large) {
+    large = false;
     cjson5::EncodeOptions options;  // Default identity: ensure_ascii, spaced separators.
     options.max_size = static_cast<std::size_t>(PY_SSIZE_T_MAX);
     // Prechecked=true mirrors the proven render path: max_size is PY_SSIZE_T_MAX
@@ -1315,24 +1321,26 @@ bool encode_fused_default(PyObject* value, std::string& output) {
     constexpr std::size_t max_depth = 512;
     std::unordered_set<PyObject*> deep;
     std::u32string scratch, literal;
+    // Size gate mirroring the configured path's small_builtin condition
+    // (at most 64 tokens and 4096 string characters). Documents beyond it
+    // set `large` and abort the walk; encode_default then runs the
+    // two-stage route, whose render phase releases the GIL.
+    std::size_t nodes = 0, text_chars = 0;
+    constexpr std::size_t max_nodes = 64, max_chars = 4096;
 
     // Mirrors copy_builtins::add_text plus the renderer's write_string:
-    // ASCII takes the checked-ASCII writer, 4-byte strings are borrowed in
-    // place, 2-byte strings widen once into scratch.
+    // ASCII takes the checked-ASCII writer; wider strings widen once into
+    // scratch. Py_UCS4 storage is uint32_t, not char32_t, so wide strings
+    // are copied by value rather than read through a cast pointer.
     auto emit_string = [&](PyObject* obj, bool key) -> bool {
         const auto length = PyUnicode_GetLength(obj);
         if (length < 0) return false;
+        text_chars += static_cast<std::size_t>(length);
+        if (text_chars > max_chars) { large = true; return false; }
         if (PyUnicode_IS_ASCII(obj)) {
             out.quoted_ascii(reinterpret_cast<const char*>(PyUnicode_1BYTE_DATA(obj)),
                              static_cast<std::size_t>(length));
             if (key) out.separator(options.key_separator);
-            return true;
-        }
-        if (PyUnicode_KIND(obj) == PyUnicode_4BYTE_KIND) {
-            const cjson5::TextView view{reinterpret_cast<const char32_t*>(PyUnicode_4BYTE_DATA(obj)),
-                                        static_cast<std::size_t>(length)};
-            if (key) out.key(view);
-            else out.quoted(view);
             return true;
         }
         scratch.clear();
@@ -1344,6 +1352,7 @@ bool encode_fused_default(PyObject* value, std::string& output) {
     };
 
     while (true) {
+        if (++nodes > max_nodes) { large = true; return false; }
         if (PyDict_CheckExact(value) || PyList_CheckExact(value) || PyTuple_CheckExact(value)) {
             if (stack.size() >= max_depth) return false;
             for (std::size_t i = 0; i < shallow && i < stack.size(); ++i)
@@ -1434,9 +1443,28 @@ PyObject* encode_default(PyObject*, PyObject* const* args, Py_ssize_t count) {
     }
     try {
         std::string output;
-        if (!encode_fused_default(args[0], output)) {
-            if (PyErr_Occurred()) return nullptr;
-            Py_RETURN_NONE;
+        bool large = false;
+        if (!encode_fused_default(args[0], output, large)) {
+            if (!large) {
+                if (PyErr_Occurred()) return nullptr;
+                Py_RETURN_NONE;
+            }
+            // Large-document route preserved from the two-stage path: snapshot
+            // under the GIL, then release it for the render phase, exactly as
+            // encode_impl gates on small_builtin. The pretty/separator terms of
+            // that condition are constant-true for the default identity.
+            cjson5::Builtins doc;
+            bool large_unicode = false;
+            if (!copy_builtins(args[0], 512, doc, large_unicode)) {
+                if (PyErr_Occurred()) return nullptr;
+                Py_RETURN_NONE;
+            }
+            const bool small_builtin = doc.tokens.size() <= 64 &&
+                doc.text.size() <= 4096 &&
+                doc.ascii.size() <= 4096 - doc.text.size();
+            cjson5::EncodeOptions options;  // Default identity, as in the walker.
+            options.max_size = static_cast<std::size_t>(PY_SSIZE_T_MAX);
+            { Detached detached(!small_builtin); output = cjson5::render_utf8(doc, options); }
         }
         if (output.size() > static_cast<std::size_t>(PY_SSIZE_T_MAX)) throw std::bad_alloc();
         return args[2] == Py_True ?
