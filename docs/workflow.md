@@ -88,8 +88,12 @@ The repository uses these additional controls:
   build groups for recognized documentation/maintenance changes; build/test
   workflow edits exercise the affected group and unknown paths run the full
   suite. Selection and maintenance always run and the required **CI** check
-  validates each selected result. These controls are not account-wide compute
-  quotas or a substitute for the approval policy, and a PR can propose changing them.
+  validates each selected result. When a build group is selected, one Linux
+  runner executes the full shared verification suite first. Both this test gate
+  and maintenance lint checks must pass before either platform matrix starts;
+  maintenance-only changes skip the test gate. These controls are not
+  account-wide compute quotas or a substitute for the approval policy, and a PR
+  can propose changing them.
 - Protect `main` with the required **CI** check from GitHub Actions and strict
   up-to-date checks. Pull requests remain required, with zero required approving
   reviews and no mandatory code-owner approval, so the maintainer can merge their

@@ -35,22 +35,46 @@ jobs:
         id: plan
         run: python3 tools/ci.py plan
 
-  verification:
+  preflight:
+    name: Linux test gate
     needs: changes
-    if: needs.changes.outputs.verification == 'true'
-    uses: ./.github/workflows/verification.yml
+    if: needs.changes.outputs.verification == 'true' || needs.changes.outputs.distributions == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements/dev.txt
+            requirements/build.txt
+      - name: Install pinned development tools
+        run: python -m pip install --require-hashes -r requirements/dev.txt
+      - name: Run the full suite before the platform builds
+        run: python tools/verify.py
 
   maintenance:
     uses: ./.github/workflows/maintenance.yml
 
+  # Both the full Linux suite and maintenance lint checks must pass before
+  # allocating runners for either platform matrix (including sanitizers).
+  verification:
+    needs: [changes, preflight, maintenance]
+    if: needs.changes.outputs.verification == 'true'
+    uses: ./.github/workflows/verification.yml
+
   distributions:
-    needs: changes
+    needs: [changes, preflight, maintenance]
     if: needs.changes.outputs.distributions == 'true'
     uses: ./.github/workflows/distributions.yml
 
   ci:
     name: CI
-    needs: [changes, verification, maintenance, distributions]
+    needs: [changes, preflight, verification, maintenance, distributions]
     # A default success() condition would skip this check after a failed job.
     # Accept skipped groups only when the successful selector excluded them.
     if: ${{ always() }}

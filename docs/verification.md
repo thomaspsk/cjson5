@@ -60,7 +60,16 @@ updates only the active Python environment and the checkout's generated build
 files; run in a virtual environment. Do not run two builds in one checkout at once.
 
 [ci.yml](../.github/workflows/ci.yml) is the single CI entry point for PRs, pushes
-to `main`, weekly checks and manual runs. It calls reusable workflows for:
+to `main`, weekly checks and manual runs. When either build group is selected,
+a single Ubuntu 24.04 / CPython 3.12 **Linux test gate** runs the complete shared
+verifier, including root unittest discovery, native tests and fresh distribution
+installs. Repository maintenance runs in parallel with selection and the test
+gate. Both the test gate and maintenance (including actionlint and Markdown
+checks) must succeed before either platform group starts. A failure, cancellation
+or unexpected skip prevents platform jobs from starting and fails the final
+required check. Lint coverage remains workflow and documentation checks.
+
+CI calls reusable workflows for:
 
 - [Library verification](../.github/workflows/verification.yml): the same shared
   command across the existing runtime/OS matrix, plus native/binding sanitizers.
@@ -68,6 +77,11 @@ to `main`, weekly checks and manual runs. It calls reusable workflows for:
   and workflow validation.
 - [Distribution builds](../.github/workflows/distributions.yml): the source
   archive, all 25 portable wheels and complete artifact/manifest validation.
+
+The early Linux run supplements the complete platform matrices and sanitizer
+checks; it does not replace their platform-specific evidence. It uses the same
+hashed development requirements and has a 20-minute timeout, without uploading
+preview artifacts.
 
 Source-install verification runs CPython 3.11–3.15 on Linux x86-64/arm64,
 macOS Intel and Windows x64. Standard Intel macOS runners keep this matrix
@@ -100,8 +114,11 @@ the full suite.
 | `ci.yml`, library code/tests, packaging, build requirements, other licenses or unclassified paths | Both groups |
 | Weekly, manual and release-tag builds | Both groups, regardless of changed paths |
 
-Mixed changes take the union of their selected checks. Maintenance always checks
-Markdown links, actionlint and the selector/required-check regression tests.
+Mixed changes take the union of their selected checks. The Linux test gate runs
+when verification, distributions or both are selected, including a
+distribution-only change. It is skipped for maintenance-only changes.
+Maintenance always checks Markdown links, actionlint and the
+selector/required-check regression tests.
 Changes to build/test workflows exercise their affected jobs even when the
 library source is unchanged. This policy skips rebuilding preview artifacts for
 documentation and benchmark changes even though those files are included in
@@ -123,9 +140,11 @@ for 90 days. These YAML limits reduce waste but cannot enforce trust against a
 PR that changes them; the repository's external-contributor approval setting
 provides that boundary.
 
-The final job is named **CI**. It runs after selection and all three groups,
-including when a prerequisite fails. Selection and maintenance must succeed;
-each selected build group must succeed and each excluded group must be skipped.
+The final job is named **CI**. It runs after selection, the test gate and all
+three groups, including when a prerequisite fails. Selection and maintenance must succeed;
+the test gate must succeed when either build group is selected and must be
+skipped otherwise. Each selected build group must succeed and each excluded
+group must be skipped.
 An unexpected skip, missing selection output, failure, cancellation or abandoned
 selected job fails the check. Selection and results appear in the run summary. In
 branch protection, select the **CI** status check from GitHub Actions; individual

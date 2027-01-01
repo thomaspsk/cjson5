@@ -93,6 +93,10 @@ def check_results(needs):
         if needs.get(job, {}).get('result') != 'success':
             errors.append(f'{job} must succeed')
     outputs = needs.get('changes', {}).get('outputs', {})
+    expected_gate = 'success' if any(outputs.get(group) == 'true' for group in GROUPS) else 'skipped'
+    gate_result = needs.get('preflight', {}).get('result')
+    if gate_result != expected_gate:
+        errors.append(f'preflight: result={gate_result!r}, expected={expected_gate!r}')
     for group in GROUPS:
         selected = outputs.get(group)
         result = needs.get(group, {}).get('result')
