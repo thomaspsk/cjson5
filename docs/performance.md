@@ -4,7 +4,7 @@ M4 tracks SAFE-04 and QA-01. Measurements describe a particular machine and
 build, not a speed guarantee. Existing defaults and limits remain stable; 0.1.2
 adds opt-in service APIs documented in [API semantics](api.md).
 
-The **0.1.13 candidate** fuses the default encoding path behind a size gate:
+Released **0.1.13** (tag `v0.1.13`) fuses the default encoding path behind a size gate:
 small builtin-shaped documents render in one native pass; larger documents keep
 the unchanged two-stage builtin copy plus UTF-8 render, so large default encodes
 retain GIL release. Output stays byte-identical. Interleaved A/B against the

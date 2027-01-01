@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.13 candidate
+## 0.1.13 — PyPI stable release
 
 - Fuse the default encoding path behind a size gate: builtin-shaped documents
   up to 64 nodes and 4,096 text characters render in one native pass; larger
@@ -18,6 +18,13 @@
   point.
 - Refresh the complete eight-library README comparison from a 2026-12-31
   measurement of this candidate (macOS arm64, CPython 3.15.3).
+
+The tagged build passed all 32 checks, including 25 tested portable wheels and
+the sdist. Exact-artifact TestPyPI and PyPI promotion passed all five
+architecture installation suites. All 26 files and approved README descriptions
+match the manifest. Encoding output stays byte-identical to 0.1.12 (42/42
+differential probe); error values, coordinates and messages are unchanged. See
+[release evidence](docs/releasing.md#published-stable-release--0113).
 
 ## 0.1.12 — PyPI stable release
 

@@ -273,6 +273,30 @@ or delete/reuse filenames to disguise a bad release. Address reports through
 
 ## Release evidence
 
+<a id="planned-stable-release--0113"></a>
+### Published stable release — 0.1.13
+
+The alias preserves the link from the
+[approved tag README](https://github.com/thomaspsk/cjson5/blob/v0.1.13/README.md),
+which remains identical to uploaded metadata. Main now records completed
+publication; these prose changes do not alter index descriptions. Acceptance
+checked on 2027-01-01 UTC. [Machine-readable release evidence](../benchmarks/results/release-0.1.13-2027-01-01.json)
+retains the artifact and index verification results.
+
+| Item | Observed result |
+| --- | --- |
+| Source and authorization | The maintainer authorized the 0.1.13 preparation PR, merge and PyPI publication. [PR #70](https://github.com/thomaspsk/cjson5/pull/70) merged as `e441c883ab8393ce36b655d0867e34fb113494e9`. Codex performed self-review and release execution; no independent human code review is claimed. No protection or environment settings changed. |
+| Local checks and benchmarks | All 252 tests passed on CPython 3.15.3; the fused default path is byte-identical to 0.1.12 across a 42-document differential probe ([A/B evidence](../benchmarks/results/encoding-fused-ab-0.1.13.json)), and sanitized ASan/UBSan builds produced no instrumentation findings. The [full eight-library comparison](benchmarking.md#0113-candidate) refreshes the README comparison from the 2026-12-31 measurement. |
+| Measured limits | Interleaved A/B: gated default-path `dumps` medians track the untouched configured path within ±1 percentage point (parity within run-to-run variance); large default batches take the unchanged two-stage route by design. Local serialization timings do not establish HTTP or cross-platform gains. |
+| PR CI | An earlier draft-head run [52898267064](https://github.com/thomaspsk/cjson5/actions/runs/52898267064) failed on missing C++ includes in the new fused writer header; the fix landed before merge. [CI 53072477038](https://github.com/thomaspsk/cjson5/actions/runs/53072477038), attempt 1, passed all 32 checks at head `0165c5332ef79ff5136d3c988c2975972892a446`. No submitted reviews or inline comments were outstanding at final inspection. |
+| Dependency review and PRs | No dependency changes were made for 0.1.13; the [0.1.11 audit](dependency-audit-0.1.11.md) remains in force. No dependency PRs were open. |
+| Immutable tag/build | Annotated `v0.1.13` object `9e0ec19962cb9698a823f501a6a58401d9807d74` identifies `e441c883ab8393ce36b655d0867e34fb113494e9`. [Tagged build 53083399593](https://github.com/thomaspsk/cjson5/actions/runs/53083399593), attempt 1, passed all 32 checks, CPython 3.11–3.15 source verification, sanitizers and 25 tested portable wheels from one sdist. |
+| Artifact identity | Artifact `18380066093` contains all 26 files and the original [manifest](https://github.com/thomaspsk/cjson5/releases/download/v0.1.13/manifest.json). Manifest SHA-256 `f07786bc536994d4d308e72021e2c5beb1875baac6c98945106e92aa723c2a53`; ZIP SHA-256 `53a23bd261ddd191f5db7df1b860fc040de0892fb2d1c3aed2482a26a98c183f` matches GitHub. Safe paths, complete matrix, metadata, licenses, dependency policy, all hashes and approved README descriptions passed validation. Facade/sdist runtime sources match the tag, accounting for the exact standard delvewheel 1.13.4 Windows DLL-loader repair. |
+| TestPyPI | [Rehearsal 53086166297](https://github.com/thomaspsk/cjson5/actions/runs/53086166297), attempt 1, passed exact-artifact upload and all five binary-only architecture installation/semantic/async suites. All 26 advertised and independently downloaded hashes match the manifest; none are yanked. The JSON API description matches the approved tag README byte-for-byte. |
+| PyPI | [Promotion 53086451549](https://github.com/thomaspsk/cjson5/actions/runs/53086451549), attempt 1, passed verification, exact-artifact upload and all five production installation suites. The same saved artifacts were promoted without rebuilding. All 26 [production files](https://pypi.org/project/cjson5/0.1.13/) and independently downloaded bytes match the original manifest; none are yanked. The JSON API description matches the approved README byte-for-byte. |
+| Approval and provenance | The existing production environment gate was approved under explicit maintainer release authorization after successful TestPyPI rehearsal and exact-file checks. Both indexes supply provenance metadata for all 26 files; repository/workflow/environment and statement subject digests match the manifest. Independent cryptographic signature verification was not performed. |
+| GitHub | [Stable release v0.1.13](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.13) is public, non-draft and not a prerelease, with the original manifest attached and its independently downloaded bytes checked. |
+
 <a id="planned-stable-release--0112"></a>
 ### Published stable release — 0.1.12
 

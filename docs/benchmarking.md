@@ -1,6 +1,10 @@
 # Comparing library performance over time
 
 For a quick comparison, see [speed and memory](../README.md#speed-and-memory).
+Released **0.1.13** (tag `v0.1.13`) has
+[fused-encoder A/B measurements and the current full comparison](#0113-candidate).
+[Publication evidence](releasing.md#published-stable-release--0113) records the
+completed gates.
 Released **0.1.12** (tag `v0.1.12`) has
 [error-path measurements and the current full comparison](#0112-candidate).
 [Publication evidence](releasing.md#published-stable-release--0112) records the

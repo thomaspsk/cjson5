@@ -32,10 +32,14 @@ when dumping. It does not preserve annotated files through a load/edit/dump cycl
 
 ## Installation and release status
 
-Version **0.1.13** candidate (planned tag `v0.1.13`) is measured on branch
-`perf/encoder-fusion`; it fuses the default encoding path and refreshes the
-[current full eight-library comparison](#0113-comparison) below. Publication
-follows the normal release process.
+Version **0.1.13** (tag `v0.1.13`) is published on
+[PyPI](https://pypi.org/project/cjson5/0.1.13/) and
+[GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.13).
+It fuses the default encoding path behind a size gate and refreshed its
+[full eight-library comparison](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#0113-candidate). The
+[release evidence](https://github.com/thomaspsk/cjson5/blob/main/docs/releasing.md#published-stable-release--0113)
+records the completed tagged build, exact-artifact promotion and installation
+checks on both indexes.
 
 Version **0.1.12** (tag `v0.1.12`) is published on
 [PyPI](https://pypi.org/project/cjson5/0.1.12/) and
@@ -71,17 +75,17 @@ and [GitHub](https://github.com/thomaspsk/cjson5/releases/tag/v0.1.9), with
 Its [decoder measurements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#019-decoding)
 remain historical; this release makes no new HTTP throughput claim.
 
-Install 0.1.12 from PyPI:
+Install 0.1.13 from PyPI:
 
 ```sh
-python -m pip install cjson5==0.1.12
+python -m pip install cjson5==0.1.13
 ```
 
 If `uv` reports that a newly published version is unavailable, refresh its
 cached package metadata:
 
 ```sh
-uv pip install --refresh-package cjson5 cjson5==0.1.12
+uv pip install --refresh-package cjson5 cjson5==0.1.13
 ```
 
 For a source checkout, use Python 3.11+ and a C++14 compiler:
@@ -90,10 +94,10 @@ For a source checkout, use Python 3.11+ and a C++14 compiler:
 python -m pip install .
 ```
 
-The same 0.1.12 artifacts are available from the completed TestPyPI rehearsal:
+The same 0.1.13 artifacts are available from the completed TestPyPI rehearsal:
 
 ```sh
-python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.12
+python -m pip install --index-url https://test.pypi.org/simple/ --only-binary=:all: --no-deps cjson5==0.1.13
 ```
 
 The wheel targets are GIL-enabled CPython 3.11–3.15 on:
@@ -245,7 +249,7 @@ Strict Unicode checks add about 4% on the measured Unicode body; tiny, ASCII
 and escaped-body medians change about 1–2%. See the
 [matched policy-cost measurements](https://github.com/thomaspsk/cjson5/blob/main/docs/benchmarking.md#valid-input-cost-of-the-correctness-policies).
 The 0.1.10 correctness patch did not establish new HTTP throughput gains;
-the current source comparison below measures the 0.1.12 candidate.
+the current source comparison below measures the 0.1.13 candidate.
 
 <!-- BEGIN GENERATED BENCHMARK COMPARISON -->
 <!-- benchmark-report: benchmarks/results/v0.1.13-2026-12-31.json -->

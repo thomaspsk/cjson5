@@ -27,6 +27,13 @@ historical reports do not establish support for an untested runtime or platform.
 
 ## Known limits and follow-up work
 
+- Released **0.1.13** (tag `v0.1.13`) fuses the default encoding path behind a size gate:
+  small builtin-shaped documents render in one native pass; larger documents and
+  walker rejections keep the unchanged two-stage path, retaining GIL release.
+  Output stays byte-identical to 0.1.12 (42/42 differential probe). All 252 tests
+  passed on CPython 3.15.3; the tagged 25-wheel/sdist build and both
+  five-architecture index installation suites passed; see
+  [release evidence](releasing.md#published-stable-release--0113).
 - Released **0.1.12** (tag `v0.1.12`) moves the malformed-document error
   scan to C-level counting and searches; malformed-body decode errors no longer
   pay a per-character Python loop. Error values, coordinates and messages are
