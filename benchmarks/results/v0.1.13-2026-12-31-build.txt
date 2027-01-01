@@ -1,0 +1,17 @@
+Obtaining file://<repo>
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: cjson5
+  Building editable for cjson5 (pyproject.toml): started
+  Building editable for cjson5 (pyproject.toml): finished with status 'done'
+  Created wheel for cjson5: filename=cjson5-0.1.13-0.editable-cp315-cp315-macosx_27_0_arm64.whl size=11616 sha256=a44e966ecbb051d50b73576cba842d7c98ae14f16c24fc392e2416d2884008b5
+  Stored in directory: /private/var/folders/r5/7mmh9f_s49v4_4q8m92lyrd00000gn/T/pip-ephem-wheel-cache-5ve4o9el/wheels/20/4d/6e/abe044d860d114d6c5213657b4475cd082ca59974b44f5f7e3
+Successfully built cjson5
+Installing collected packages: cjson5
+  Attempting uninstall: cjson5
+    Found existing installation: cjson5 0.1.13
+    Uninstalling cjson5-0.1.13:
+      Successfully uninstalled cjson5-0.1.13
+Successfully installed cjson5-0.1.13

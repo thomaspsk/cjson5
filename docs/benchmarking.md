@@ -39,6 +39,35 @@ You can [run the benchmarks yourself](#run-and-retain-a-baseline) with
 [libraries.py](../benchmarks/libraries.py). The [performance guide](performance.md)
 also covers async calls and how to choose limits for your own data.
 
+## 0.1.13 candidate
+
+The candidate fuses the default encoding path behind a size gate. The 0.1.12
+build encoded default `dumps` in two stages — a Python-level builtin copy
+feeding a UTF-8 render pass — and the candidate renders builtin-shaped
+documents up to 64 nodes and 4,096 text characters in a single native pass.
+Larger documents and walker rejections (cycles, depth past 512, non-builtin
+containers, non-string keys, overflowing ints, non-finite floats, unpaired
+surrogates) keep the unchanged two-stage path, so large default encodes retain
+GIL release; accept/reject behavior mirrors the two-stage path, so output stays
+byte-identical (42/42 differential probe).
+
+Protocol: macOS arm64 (Apple M1 Max, 64 GiB), CPython 3.15.3, source checkout
+at commit `c32700d` (branch `perf/encoder-fusion`, working tree carrying the
+review fixes) with `project.version` set to 0.1.13 before the forced native
+rebuild; 100,000-record workloads, five timing rounds and three memory probes
+per row, with timing iterations calibrated independently per row against the
+50 ms target. The complete eight-library comparison is the
+[retained report](../benchmarks/results/v0.1.13-2026-12-31.json), rendered
+into the [README comparison](../README.md).
+
+Focused interleaved A/B (five rounds, alternating builds per round) against the
+0.1.12 `main` build: the gated default path tracks the untouched configured
+path within ±1 percentage point at both 1,000- and 10,000-record batches
+(min ratios 1.042–1.047× vs 1.043–1.051×) — parity within run-to-run variance,
+because large default batches take the unchanged two-stage route by design.
+The retained A/B rounds live in
+[encoding-fused-ab-0.1.13.json](../benchmarks/results/encoding-fused-ab-0.1.13.json).
+
 ## 0.1.12 candidate
 
 The candidate replaces the pure-Python `_coordinates` error scan in

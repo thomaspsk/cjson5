@@ -1,0 +1,107 @@
+{
+  "metadata_redacted": true,
+  "schema": 1,
+  "label": "v0.1.13",
+  "planned_tag": "v0.1.13",
+  "purpose": "Interleaved A/B of the gated 0.1.13 default encoding path vs the 0.1.12 two-stage path (small documents fused; large default documents keep the two-stage GIL-releasing route)",
+  "machine": "Apple M1 Max (64 GiB)",
+  "platform": "macOS 27.2.1 arm64",
+  "python": "3.15.3",
+  "date_utc": "2026-12-31",
+  "git_commit": "c32700d241de5549cbb7260a12f3e7312f8832e6",
+  "git_status": "dirty",
+  "rounds": 5,
+  "reps_per_round": 5,
+  "timer": "time.perf_counter_ns, min of 5 reps per round, interleaved build order per round",
+  "harness": "scratch ab_fusion.py (not repo-hashed; probes builds via sys.path in subprocesses)",
+  "workloads": {
+    "configured_1000": {
+      "main_min_us": 361.7,
+      "fusion_min_us": 377.2,
+      "fusion_over_main_min": 1.0431,
+      "main_median_us": 362.1,
+      "fusion_median_us": 378.7,
+      "fusion_over_main_median": 1.0458,
+      "main_rounds_min_us": [
+        364.2,
+        362.0,
+        361.7,
+        362.1,
+        379.4
+      ],
+      "fusion_rounds_min_us": [
+        379.9,
+        378.0,
+        377.2,
+        378.8,
+        378.7
+      ]
+    },
+    "configured_10000": {
+      "main_min_us": 3610.4,
+      "fusion_min_us": 3793.0,
+      "fusion_over_main_min": 1.0506,
+      "main_median_us": 3644.6,
+      "fusion_median_us": 3794.6,
+      "fusion_over_main_median": 1.0412,
+      "main_rounds_min_us": [
+        3793.2,
+        3644.6,
+        3661.2,
+        3610.4,
+        3614.3
+      ],
+      "fusion_rounds_min_us": [
+        3825.6,
+        3794.6,
+        3793.0,
+        3814.7,
+        3794.6
+      ]
+    },
+    "default_1000": {
+      "main_min_us": 344.3,
+      "fusion_min_us": 360.5,
+      "fusion_over_main_min": 1.047,
+      "main_median_us": 345.5,
+      "fusion_median_us": 362.3,
+      "fusion_over_main_median": 1.0486,
+      "main_rounds_min_us": [
+        346.2,
+        345.5,
+        344.8,
+        344.3,
+        356.2
+      ],
+      "fusion_rounds_min_us": [
+        364.8,
+        362.3,
+        360.5,
+        366.8,
+        361.0
+      ]
+    },
+    "default_10000": {
+      "main_min_us": 3447.4,
+      "fusion_min_us": 3594.0,
+      "fusion_over_main_min": 1.0425,
+      "main_median_us": 3474.2,
+      "fusion_median_us": 3638.0,
+      "fusion_over_main_median": 1.0472,
+      "main_rounds_min_us": [
+        3611.8,
+        3486.5,
+        3455.8,
+        3447.4,
+        3474.2
+      ],
+      "fusion_rounds_min_us": [
+        3638.0,
+        3684.6,
+        3608.5,
+        3649.2,
+        3594.0
+      ]
+    }
+  }
+}
