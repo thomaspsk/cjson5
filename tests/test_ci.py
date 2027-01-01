@@ -3,6 +3,7 @@ import copy
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -184,12 +185,49 @@ class ChangeRangeTests(unittest.TestCase):
         self.assertIn('unavailable', reason)
 
 
+class WorkflowGateTests(unittest.TestCase):
+    def setUp(self):
+        workflow = Path(ci.__file__).resolve().parents[1] / '.github/workflows/ci.yml'
+        # Inspect the job graph without adding a YAML dependency to maintenance
+        # checks. actionlint validates the complete workflow syntax separately.
+        parts = re.split(r'^  ([a-z][a-z-]*):\s*$', workflow.read_text(), flags=re.MULTILINE)
+        self.jobs = dict(zip(parts[1::2], parts[2::2]))
+
+    def dependencies(self, name):
+        match = re.search(r'^    needs: (.+)$', self.jobs[name], flags=re.MULTILINE)
+        self.assertIsNotNone(match, name)
+        return {item.strip() for item in match[1].strip('[]').split(',')}
+
+    def test_both_platform_groups_wait_for_tests_and_lint(self):
+        for group in ci.GROUPS:
+            with self.subTest(group=group):
+                self.assertTrue({'changes', 'preflight', 'maintenance'} <= self.dependencies(group))
+                # Keep the implicit success() guard; always() would bypass a
+                # failed or skipped test/lint prerequisite.
+                self.assertRegex(self.jobs[group],
+                                 rf"(?m)^    if: needs.changes.outputs.{group} == 'true'$")
+
+    def test_test_gate_runs_for_either_selected_group(self):
+        gate = self.jobs['preflight']
+        self.assertEqual({'changes'}, self.dependencies('preflight'))
+        self.assertIn("if: needs.changes.outputs.verification == 'true' || "
+                      "needs.changes.outputs.distributions == 'true'", gate)
+        self.assertIn('run: python tools/verify.py\n', gate)
+        self.assertNotIn('continue-on-error:', gate)
+        self.assertNotIn('strategy:', gate)
+
+    def test_required_check_observes_the_gate_even_after_failure(self):
+        self.assertIn('preflight', self.dependencies('ci'))
+        self.assertIn('if: ${{ always() }}', self.jobs['ci'])
+
+
 class RequiredCheckTests(unittest.TestCase):
     def needs(self, selected):
         return {
             'changes': {'result': 'success', 'outputs': {
                 group: str(group in selected).lower() for group in ci.GROUPS}},
             'maintenance': {'result': 'success'},
+            'preflight': {'result': 'success' if selected else 'skipped'},
             **{group: {'result': 'success' if group in selected else 'skipped'}
                for group in ci.GROUPS},
         }
@@ -205,6 +243,28 @@ class RequiredCheckTests(unittest.TestCase):
                         invalid = copy.deepcopy(needs)
                         invalid[group]['result'] = result
                         self.assertTrue(ci.check_results(invalid))
+
+    def test_failed_cancelled_skipped_or_missing_gate_cannot_pass(self):
+        for selected in (set(), {'verification'}, {'distributions'}, set(ci.GROUPS)):
+            for result in ('failure', 'cancelled', 'abandoned', '',
+                           'skipped' if selected else 'success', None):
+                with self.subTest(selected=selected, result=result):
+                    needs = self.needs(selected)
+                    if result is None:
+                        del needs['preflight']
+                    else:
+                        needs['preflight']['result'] = result
+                    self.assertTrue(any('preflight' in error for error in ci.check_results(needs)))
+
+    def test_gate_failure_with_skipped_platform_jobs_fails_required_check(self):
+        needs = self.needs(set(ci.GROUPS))
+        needs['preflight']['result'] = 'failure'
+        for group in ci.GROUPS:
+            needs[group]['result'] = 'skipped'
+        errors = ci.check_results(needs)
+        self.assertTrue(any('preflight' in error for error in errors))
+        for group in ci.GROUPS:
+            self.assertTrue(any(group in error for error in errors))
 
     def test_missing_failed_or_cancelled_selection_and_maintenance_are_rejected(self):
         for group in ('changes', 'maintenance'):
