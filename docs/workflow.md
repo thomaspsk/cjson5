@@ -72,12 +72,20 @@ or treat prior contributions or AI summaries as evidence of safety.
 The repository uses these additional controls:
 
 - Default `GITHUB_TOKEN` permissions are read-only and Actions cannot create or
-  approve PRs. CI explicitly requests only `contents: read`, persists no checkout
-  credentials and receives no publishing secrets or OIDC permission.
+  approve PRs. Build/test CI requests only `contents: read`, persists no checkout
+  credentials and receives no publishing secrets or OIDC permission. The
+  [bounded acquisition-only controller](ci-retry.md) is a separate metadata-only
+  exception: its trusted default-branch job gets `actions: write` solely to
+  implement the reviewed rerun policy, plus read-only metadata access. It makes
+  no approval calls, excludes fork runs and never checks out or executes the
+  triggering PR's code.
 - Run contributor code only through `pull_request` on GitHub-hosted standard
   runners. Do not add self-hosted runners or execute fork code through privileged
   `pull_request_target`, `workflow_run` or comment-triggered workflows. See
   [GitHub's secure-use guidance](https://docs.github.com/en/actions/reference/security/secure-use#mitigating-the-risks-of-untrusted-code-checkout).
+  The retry controller uses `workflow_run` only to read API metadata and execute
+  its helper from the default-branch SHA. It restores no triggering-run caches
+  or artifacts. Forks and CI-editing PRs stay under manual recovery.
 - Actions are pinned to full commit SHAs, with repository policy requiring SHA
   pins. Review updates and continue hash-checking downloaded verification tools.
   Action pins or allowlists do not constrain arbitrary shell code in a PR.
@@ -94,6 +102,12 @@ The repository uses these additional controls:
   maintenance-only changes skip the test gate. These controls are not
   account-wide compute quotas or a substitute for the approval policy, and a PR
   can propose changing them.
+- Automatic runner recovery is bounded to one extra attempt per original CI or
+  release-build run, with a 60-second cooldown and live head/budget rechecks.
+  Every non-gate failure must be a proven unassigned macOS job. Actual test,
+  build and sanitizer failures are never automatically retried. The original
+  aggregate **CI** check must still pass after native recovery; the controller
+  has no status/check write permission. Publishing remains outside this policy.
 - Protect `main` with the required **CI** check from GitHub Actions and strict
   up-to-date checks. Pull requests remain required, with zero required approving
   reviews and no mandatory code-owner approval, so the maintainer can merge their

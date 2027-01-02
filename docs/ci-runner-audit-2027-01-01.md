@@ -85,10 +85,16 @@ intra-run matrix contention is not the whole explanation.
   [they are billed even for public repositories](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
   They also share the account's macOS concurrency limit. No paid pool or
   self-hosted runner is enabled by this change.
-- Do not add privileged automatic retry workflows. The existing read-only CI
-  token, external-fork approval policy and required checks remain intact.
+- The initial mitigation kept recovery manual. The later
+  [bounded acquisition-only controller](ci-retry.md) adds an isolated,
+  metadata-only recovery exception; build tokens, fork approval and the
+  required CI gate remain intact.
 
 ## Targeted recovery
+
+The [automatic controller](ci-retry.md) may first use its one-attempt budget for
+eligible same-repository runs. The procedure below remains available when
+automatic eligibility is not met or the budget is exhausted.
 
 1. Inspect the current approved commit, the failed job and its check annotations.
    Confirm no runner was assigned, no steps executed, and GitHub explicitly

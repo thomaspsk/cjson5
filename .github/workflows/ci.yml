@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
       - name: Select checks from the complete change range
         id: plan
-        run: python3 tools/ci.py plan
+        run: python3 -I tools/ci.py plan
 
   preflight:
     name: Linux test gate
@@ -87,4 +87,4 @@ jobs:
       - name: Require every selected check group to succeed
         env:
           CI_NEEDS: ${{ toJSON(needs) }}
-        run: python3 tools/ci.py check
+        run: python3 -I tools/ci.py check
