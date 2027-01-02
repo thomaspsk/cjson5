@@ -221,6 +221,35 @@ class WorkflowGateTests(unittest.TestCase):
         self.assertIn('if: ${{ always() }}', self.jobs['ci'])
 
 
+class WheelSchedulingTests(unittest.TestCase):
+    def setUp(self):
+        workflow = Path(ci.__file__).resolve().parents[1] / '.github/workflows/distributions.yml'
+        self.workflow = workflow.read_text(encoding='utf-8')
+        self.hosts = re.findall(r'^          - \{os: ([^,]+), arch: ([^}]+)\}$',
+                                self.workflow, flags=re.MULTILINE)
+
+    def test_all_five_native_wheel_targets_remain_required(self):
+        self.assertCountEqual([
+            ('ubuntu-24.04', 'x86_64'), ('ubuntu-24.04-arm', 'aarch64'),
+            ('macos-15', 'arm64'), ('macos-15-intel', 'x86_64'),
+            ('windows-2025', 'AMD64'),
+        ], self.hosts)
+        self.assertNotIn('continue-on-error:', self.workflow)
+        self.assertNotIn('CIBW_TEST_SKIP', self.workflow)
+
+    def test_scarce_macos_hosts_are_listed_first(self):
+        self.assertEqual([('macos-15', 'arm64'), ('macos-15-intel', 'x86_64')], self.hosts[:2])
+        self.assertIn('max-parallel: 2', self.workflow)
+        self.assertIn('fail-fast: false', self.workflow)
+
+    def test_apple_silicon_host_is_checked_before_wheel_builds(self):
+        guard = self.workflow.index('- name: Require native Apple-silicon wheel tests')
+        build = self.workflow.index('- name: Build, repair and test wheels from the sdist')
+        self.assertLess(guard, build)
+        self.assertIn("if: matrix.arch == 'arm64'", self.workflow[guard:build])
+        self.assertIn('run: test "$(uname -m)" = arm64', self.workflow[guard:build])
+
+
 class RequiredCheckTests(unittest.TestCase):
     def needs(self, selected):
         return {

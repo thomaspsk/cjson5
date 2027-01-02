@@ -52,10 +52,12 @@ jobs:
       max-parallel: 2
       matrix:
         include:
-          - {os: ubuntu-24.04, arch: x86_64}
-          - {os: ubuntu-24.04-arm, arch: aarch64}
+          # List scarce macOS hosts first under the two-job limit. Creation
+          # order cannot guarantee dispatch order or hosted-runner capacity.
           - {os: macos-15, arch: arm64}
           - {os: macos-15-intel, arch: x86_64}
+          - {os: ubuntu-24.04, arch: x86_64}
+          - {os: ubuntu-24.04-arm, arch: aarch64}
           - {os: windows-2025, arch: AMD64}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -67,6 +69,10 @@ jobs:
         with:
           name: cjson5-source
           path: source-dist
+      - name: Require native Apple-silicon wheel tests
+        if: matrix.arch == 'arm64'
+        shell: bash
+        run: test "$(uname -m)" = arm64
       - name: Build, repair and test wheels from the sdist
         uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
         with:

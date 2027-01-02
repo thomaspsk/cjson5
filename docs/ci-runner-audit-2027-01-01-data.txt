@@ -1,0 +1,99 @@
+{
+  "audited_on": "2027-01-01",
+  "repository": "thomaspsk/cjson5",
+  "sample": "Ten selected recent CI/release runs inspected; eight contained Apple-silicon wheel jobs, yielding nine executed or unassigned attempts. Retained results whose first step predates the new attempt's creation are excluded.",
+  "units": "seconds",
+  "wait_definition": "Job creation to first executed step, including matrix/account scheduling and hosted acquisition. For an unassigned cancellation: creation to cancellation.",
+  "attempts": [
+    {
+      "run": 53195925656,
+      "job": 164732758761,
+      "attempt": 1,
+      "result": "success",
+      "waitSeconds": 178,
+      "runSeconds": 210,
+      "runner": "GitHub Actions 1000004583",
+      "steps": 8
+    },
+    {
+      "run": 53191238923,
+      "job": 164717756001,
+      "attempt": 1,
+      "result": "cancelled",
+      "waitSeconds": 1203,
+      "runSeconds": null,
+      "runner": "",
+      "steps": 0
+    },
+    {
+      "run": 53191238923,
+      "job": 164726095433,
+      "attempt": 2,
+      "result": "success",
+      "waitSeconds": 605,
+      "runSeconds": 206,
+      "runner": "GitHub Actions 1000004563",
+      "steps": 8
+    },
+    {
+      "run": 53083399593,
+      "job": 164378431116,
+      "attempt": 1,
+      "result": "success",
+      "waitSeconds": 477,
+      "runSeconds": 171,
+      "runner": "GitHub Actions 1000004486",
+      "steps": 8
+    },
+    {
+      "run": 53083148310,
+      "job": 164377660758,
+      "attempt": 1,
+      "result": "success",
+      "waitSeconds": 211,
+      "runSeconds": 206,
+      "runner": "GitHub Actions 1000004477",
+      "steps": 8
+    },
+    {
+      "run": 53072477038,
+      "job": 164343220925,
+      "attempt": 1,
+      "result": "success",
+      "waitSeconds": 161,
+      "runSeconds": 196,
+      "runner": "GitHub Actions 1000004428",
+      "steps": 8
+    },
+    {
+      "run": 52843924548,
+      "job": 163584678608,
+      "attempt": 1,
+      "result": "success",
+      "waitSeconds": 473,
+      "runSeconds": 172,
+      "runner": "GitHub Actions 1000004358",
+      "steps": 8
+    },
+    {
+      "run": 52670828959,
+      "job": 163002040680,
+      "attempt": 1,
+      "result": "success",
+      "waitSeconds": 573,
+      "runSeconds": 211,
+      "runner": "GitHub Actions 1000004289",
+      "steps": 8
+    },
+    {
+      "run": 52428980394,
+      "job": 162183730244,
+      "attempt": 1,
+      "result": "success",
+      "waitSeconds": 177,
+      "runSeconds": 193,
+      "runner": "GitHub Actions 1000004130",
+      "steps": 8
+    }
+  ]
+}

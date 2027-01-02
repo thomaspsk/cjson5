@@ -182,9 +182,20 @@ These are infrastructure failures, not passing tests. Selective runs reduce
 unnecessary demand; OS pins reduce image drift, but neither eliminates hosted
 capacity incidents. Keep the full runtime/architecture coverage for build changes.
 
+The [2027-01-01 runner audit](ci-runner-audit-2027-01-01.md) separates
+runner acquisition from execution using job/attempt metadata. Wheel builds
+request macOS arm64 and Intel first under the existing two-job matrix limit,
+to avoid placing their requests behind Linux builds. Matrix creation order
+does not guarantee dispatch order or GitHub capacity. The arm64 job checks
+the host architecture before cibuildwheel builds and tests all five Python
+wheels natively. All 20 source-install combinations, 25 wheels and required
+checks remain in place.
+
 For an incomplete run, inspect the failed job and its annotations before changing
 timeouts or code. A job with no runner assignment/steps needs a GitHub capacity
-check and a manual **Re-run failed jobs** after capacity recovers. Increasing a
+check and a targeted manual retry after capacity recovers; use the
+[recovery procedure](ci-runner-audit-2027-01-01.md#targeted-recovery) to retain
+successful jobs. Increasing a
 job's execution timeout cannot repair runner acquisition. Compilation, dependency,
 semantic and sanitizer failures require diagnosis and fixes. Do not retry tests
 automatically or accept abandoned jobs as success. Existing matrix limits,
