@@ -193,13 +193,21 @@ checks remain in place.
 
 For an incomplete run, inspect the failed job and its annotations before changing
 timeouts or code. A job with no runner assignment/steps needs a GitHub capacity
-check and a targeted manual retry after capacity recovers; use the
+check. The [bounded acquisition-only controller](ci-retry.md) can make one
+automatic retry after a 60-second cooldown for eligible same-repository runs.
+It requires positive GitHub acquisition evidence and rejects any actual
+build/test failure. Forks, CI-editing PRs and exhausted budgets remain manual;
+use the
 [recovery procedure](ci-runner-audit-2027-01-01.md#targeted-recovery) to retain
 successful jobs. Increasing a
 job's execution timeout cannot repair runner acquisition. Compilation, dependency,
 semantic and sanitizer failures require diagnosis and fixes. Do not retry tests
 automatically or accept abandoned jobs as success. Existing matrix limits,
 timeouts and cancellation of superseded PR runs remain in place.
+
+The retry controller has a separate metadata-only permission boundary and does
+not replace or relax the required **CI** check. See its [eligibility and security
+contract](ci-retry.md) for the one-attempt bound, trusted checkout and race limits.
 
 ## Repository maintenance checks
 
